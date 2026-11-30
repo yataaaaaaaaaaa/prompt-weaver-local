@@ -16,6 +16,7 @@ import {
 	boardAnnouncer,
 	boardCards,
 	boardCommands,
+	boardMenuItem,
 	boardScroller,
 	boardSearch,
 	boardStateFilter,
@@ -124,10 +125,14 @@ test('collapse and expand a card, Collapse all and Expand all; persisted across 
 	await expect(app.categoryCard('Outfit').getByRole('list', { name: 'Sub-prompts' })).toBeVisible();
 
 	const allCollapsed = boardWritten(page, (board) => board.collapsed.length === FIXTURE_KEYS.length);
-	await boardCommands(app).getByRole('button', { name: 'Collapse all' }).click();
+	await (await boardMenuItem(app, 'Collapse all')).click();
 	await allCollapsed;
 	await expect(app.createRegion('board').getByRole('list', { name: 'Sub-prompts' })).toHaveCount(0);
-	await expect(boardCommands(app).getByRole('button', { name: 'Collapse all' })).toBeDisabled();
+	// The menu offers Expand all now, not Collapse all.
+	await expect(await boardMenuItem(app, 'Collapse all')).toHaveAttribute('aria-disabled', 'true');
+	await expect(page.getByRole('menu').getByRole('menuitem', { name: 'Expand all' })).not.toHaveAttribute('aria-disabled', 'true');
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('menu')).toHaveCount(0);
 	// Every collapsed card keeps its header: name, count, priority, commands.
 	for (const name of FIXTURE_CATEGORIES) {
 		await expect(app.categoryCard(name).getByRole('button', { name: `Expand ${name}` })).toBeVisible();
@@ -139,7 +144,7 @@ test('collapse and expand a card, Collapse all and Expand all; persisted across 
 	await expectBaseline(app.createRegion('board'), 'board-collapsed.png');
 
 	const allExpanded = boardWritten(page, (board) => board.collapsed.length === 0);
-	await boardCommands(app).getByRole('button', { name: 'Expand all' }).click();
+	await (await boardMenuItem(app, 'Expand all')).click();
 	await allExpanded;
 	await expect(app.createRegion('board').getByRole('list', { name: 'Sub-prompts' })).toHaveCount(FIXTURE_CATEGORIES.length);
 });
@@ -235,7 +240,9 @@ test('Sort by priority (button and Ctrl+O) renumbers the priorities and makes th
 	await expect.poll(async () => (await shownCategoryNames(app)).at(-1)).toBe('Subject');
 
 	const sorted = categoriesWritten(page, (categories) => categories.find((category) => category.text === 'Mood')?.priority === 1);
-	await boardCommands(app).getByRole('button', { name: 'Sort by priority' }).click();
+	const sortItem = await boardMenuItem(app, 'Sort by priority');
+	await expect(sortItem).toContainText('Ctrl+O');
+	await sortItem.click();
 	await sorted;
 	const byPriority = ['Mood', 'Subject', 'Outfit', 'Background', 'Weather effects', 'Lighting', 'Sea creatures'];
 	await expect.poll(() => shownCategoryNames(app)).toEqual(byPriority);

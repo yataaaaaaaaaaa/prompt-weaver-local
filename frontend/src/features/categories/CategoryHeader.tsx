@@ -1,63 +1,52 @@
-// The header of a category card (<header>, tinted by the card's state: src/ui/stateStyles.tsx frame.header). First
-// row: the reorder handle, the expand / collapse toggle, the inline-editable name, the sub-prompt count and the state
-// icon; second row: the category's commands (CategoryActions). A collapsed card shows only this header.
-import { Badge, Button, makeStyles, mergeClasses, Tooltip, tokens } from '@fluentui/react-components';
+// The header of a category card (<header>, tinted by the card's state: src/ui/stateStyles.tsx frame.header), one row:
+// the reorder handle and, over the end of the header, the category's commands (CategoryActions), both revealed when
+// the card is hovered or focused (src/ui/HoverActions.tsx: the name fades out under the commands while they show, and
+// uses the whole row at rest); the expand / collapse toggle, the inline-editable name (in the state's text style), the
+// sub-prompt count (shown while collapsed) and the state icon. A collapsed card shows only this header.
+import { Button, makeStyles, mergeClasses, Tooltip, tokens } from '@fluentui/react-components';
 import { ChevronDownRegular, ChevronRightRegular } from '@fluentui/react-icons';
-import type { Ref } from 'react';
+import { useState, type Ref } from 'react';
 import type { CategoryKey } from '../../domain/categories';
 import { useBoardStore, useIsCardCollapsed } from '../../stores/boardStore';
 import { findCategory, useCategoriesStore } from '../../stores/categoriesStore';
+import { HoverActions, useRevealFade } from '../../ui/HoverActions';
 import { STATE_COLORS, type VisualState } from '../../ui/stateColors';
-import { STATE_ICONS, useStateAccentClasses, useStateFrameClasses } from '../../ui/stateStyles';
+import { STATE_ICONS, useStateAccentClasses, useStateFrameClasses, useStateTextClasses } from '../../ui/stateStyles';
+import { useTextStyles } from '../../ui/Surface';
+import { useVisuallyHiddenClass } from '../../ui/visuallyHidden';
 import { CategoryActions } from './CategoryActions';
 import { InlineEditableText, type InlineEditableTextHandle } from './InlineEditableText';
 import { ReorderHandle } from './ReorderHandle';
-import { useVisuallyHiddenClass } from '../../ui/visuallyHidden';
+
+/** The room the revealed commands take over the end of the header (priority, Add sub-prompt, More). */
+const CATEGORY_ACTIONS_WIDTH = '128px';
 
 const useStyles = makeStyles({
 	header: {
-		display: 'flex',
-		flexDirection: 'column',
-		gap: tokens.spacingVerticalXXS,
-		flexShrink: 0,
-		paddingTop: tokens.spacingVerticalXXS,
-		paddingBottom: tokens.spacingVerticalXS,
-		paddingLeft: tokens.spacingHorizontalXXS,
-		paddingRight: tokens.spacingHorizontalS,
-		backgroundColor: tokens.colorNeutralBackground3,
-		borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-	},
-	// A collapsed card is only its header: no divider under it.
-	collapsed: {
-		borderBottomColor: 'transparent',
-	},
-	titleRow: {
+		position: 'relative',
 		display: 'flex',
 		alignItems: 'flex-start',
 		gap: tokens.spacingHorizontalXXS,
-		minWidth: 0,
-	},
-	// The 24 px controls centered on the first line of the name.
-	control: {
 		flexShrink: 0,
-		marginTop: tokens.spacingVerticalXXS,
+		minWidth: 0,
+		paddingTop: tokens.spacingVerticalXS,
+		paddingBottom: tokens.spacingVerticalXS,
+		paddingLeft: tokens.spacingHorizontalXXS,
+		paddingRight: tokens.spacingHorizontalXS,
+	},
+	// The 24 px controls centered on the first line of the name (28 px).
+	control: {
+		display: 'flex',
+		alignItems: 'center',
+		flexShrink: 0,
+		minHeight: '28px',
 	},
 	name: {
 		flex: '1 1 auto',
 		minWidth: 0,
 	},
-	meta: {
-		display: 'flex',
-		alignItems: 'center',
-		flexShrink: 0,
-		gap: tokens.spacingHorizontalXS,
-		minHeight: '32px',
-	},
 	stateIcon: {
 		fontSize: tokens.fontSizeBase400,
-	},
-	actions: {
-		paddingLeft: tokens.spacingHorizontalXS,
 	},
 });
 
@@ -70,71 +59,76 @@ export type CategoryHeaderProps = {
 	/** The name editor (the card focuses it, or opens it, when revealed). */
 	nameRef: Ref<InlineEditableTextHandle>;
 	onEditAll: () => void;
+	onEditActivation: () => void;
 };
 
-export function CategoryHeader({ categoryKey, cardState, bodyId, nameRef, onEditAll }: CategoryHeaderProps): JSX.Element | null {
+export function CategoryHeader({ categoryKey, cardState, bodyId, nameRef, onEditAll, onEditActivation }: CategoryHeaderProps): JSX.Element | null {
 	const styles = useStyles();
 	const frame = useStateFrameClasses();
 	const accent = useStateAccentClasses();
+	const stateText = useStateTextClasses();
+	const text = useTextStyles();
 	const visuallyHidden = useVisuallyHiddenClass();
-	const text = useCategoriesStore((state) => findCategory(state.categories, categoryKey)?.text);
+	const fade = useRevealFade('card', CATEGORY_ACTIONS_WIDTH);
+	// Ephemeral: while the name is edited, the commands step aside (they would cover the end of the editor).
+	const [editingName, setEditingName] = useState(false);
+	const name = useCategoriesStore((state) => findCategory(state.categories, categoryKey)?.text);
 	const count = useCategoriesStore((state) => findCategory(state.categories, categoryKey)?.subPrompts.length ?? 0);
 	const renameCategory = useCategoriesStore((state) => state.renameCategory);
 	const collapsed = useIsCardCollapsed(categoryKey);
 	const toggleCollapsed = useBoardStore((state) => state.toggleCollapsed);
 	const moveCategory = useBoardStore((state) => state.moveCategory);
 
-	if (text === undefined) {
+	if (name === undefined) {
 		return null;
 	}
-	const name = text || 'Unnamed category';
+	const shownName = name || 'Unnamed category';
 	const StateIcon = cardState ? STATE_ICONS[cardState] : null;
 	const stateLabel = cardState ? STATE_COLORS[cardState].label : '';
-	const toggleLabel = `${collapsed ? 'Expand' : 'Collapse'} ${name}`;
+	const toggleLabel = `${collapsed ? 'Expand' : 'Collapse'} ${shownName}`;
 
 	return (
-		<header className={mergeClasses(styles.header, collapsed && styles.collapsed, cardState ? frame.header[cardState] : undefined)}>
-			<div className={styles.titleRow}>
-				<span className={styles.control}>
-					<ReorderHandle itemKey={categoryKey} name={name} onMove={(move) => moveCategory(categoryKey, move)} />
-				</span>
+		<header className={mergeClasses(styles.header, cardState ? frame.header[cardState] : undefined)}>
+			<HoverActions scope="card" className={styles.control}>
+				<ReorderHandle itemKey={categoryKey} name={shownName} onMove={(move) => moveCategory(categoryKey, move)} />
+			</HoverActions>
+			<span className={styles.control}>
 				<Tooltip content={toggleLabel} relationship="label">
 					<Button
 						appearance="subtle"
 						size="small"
-						className={styles.control}
 						icon={collapsed ? <ChevronRightRegular /> : <ChevronDownRegular />}
 						aria-expanded={!collapsed}
 						aria-controls={collapsed ? undefined : bodyId}
 						onClick={() => toggleCollapsed(categoryKey)}
 					/>
 				</Tooltip>
-				<div className={styles.name}>
-					<InlineEditableText
-						ref={nameRef}
-						value={text}
-						label="Category name"
-						placeholder="Unnamed category"
-						variant="title"
-						rows={1}
-						onCommit={(next) => renameCategory(categoryKey, next)}
-					/>
-				</div>
-				<div className={styles.meta}>
-					<Badge appearance="outline" color="informative" shape="rounded" size="medium">
-						{count}
-						<span className={visuallyHidden}>{count === 1 ? ' sub-prompt' : ' sub-prompts'}</span>
-					</Badge>
-					{StateIcon && cardState ? (
-						<Tooltip content={stateLabel} relationship="inaccessible">
-							<StateIcon role="img" aria-label={stateLabel} className={mergeClasses(styles.stateIcon, accent[cardState])} />
-						</Tooltip>
-					) : null}
-				</div>
+			</span>
+			<div {...fade} className={mergeClasses(styles.name, fade.className)}>
+				<InlineEditableText
+					ref={nameRef}
+					value={name}
+					label="Category name"
+					placeholder="Unnamed category"
+					variant="title"
+					rows={1}
+					displayClassName={cardState ? stateText[cardState] : undefined}
+					onCommit={(next) => renameCategory(categoryKey, next)}
+					onEditingChange={setEditingName}
+				/>
 			</div>
-			<div className={styles.actions}>
-				<CategoryActions categoryKey={categoryKey} onEditAll={onEditAll} />
-			</div>
+			<span className={mergeClasses(styles.control, collapsed ? text.meta : visuallyHidden)}>
+				{count}
+				<span className={visuallyHidden}>{count === 1 ? ' sub-prompt' : ' sub-prompts'}</span>
+			</span>
+			{StateIcon && cardState ? (
+				<span className={styles.control}>
+					<Tooltip content={stateLabel} relationship="inaccessible">
+						<StateIcon role="img" aria-label={stateLabel} className={mergeClasses(styles.stateIcon, accent[cardState])} />
+					</Tooltip>
+				</span>
+			) : null}
+			<CategoryActions categoryKey={categoryKey} onEditAll={onEditAll} onEditActivation={onEditActivation} hidden={editingName} />
 		</header>
 	);
 }

@@ -1,30 +1,36 @@
-// One sub-prompt of a category card: state icon + inline-editable text + Skip / Lock toggles + Delete.
-// Its visual state (forbidden, forbidden by a lock, associated, used by the current output, locked, indirectly
-// disabled, skipped) is derived by the forbidden-rules store (useSubPromptVisualState); its colors, text decoration
-// and icon come from src/ui/stateStyles.tsx only. Color is never the only cue: the icon, the dashed border, the
-// italic / line-through text and the button's accessible description carry it too.
+// One sub-prompt of a category card: state icon (and a lock mark when a locked sub-prompt shows a stronger state) +
+// inline-editable text + Skip / Lock toggles + Delete, the three revealed over the end of the row while it is hovered
+// or focused (src/ui/HoverActions.tsx; the text fades out under them, and uses the whole row at rest). Its visual
+// state (forbidden, forbidden by a lock, associated, used by the current output, locked, indirectly disabled, skipped)
+// is derived by the forbidden-rules store (useSubPromptVisualState); its tint, accent bar, text decoration and icon
+// come from src/ui/stateStyles.tsx only. Color is never the only cue: the icon, the dashed
+// bar, the italic / line-through text and the button's accessible description carry it too.
 import { Button, makeStyles, mergeClasses, ToggleButton, tokens, Tooltip } from '@fluentui/react-components';
 import { DeleteRegular, LockClosedRegular, LockOpenRegular, ProhibitedRegular } from '@fluentui/react-icons';
+import { useState } from 'react';
 import type { CategoryKey, SubPromptKey } from '../../domain/categories';
 import { useCategoriesStore, useSubPrompt } from '../../stores/categoriesStore';
 import { useSubPromptVisualState } from '../../stores/forbiddenRulesStore';
 import { useIsSubPromptInCurrentOutput } from '../../stores/outputsStore';
-import { STATE_COLORS, type VisualState } from '../../ui/stateColors';
+import { STATE_COLORS } from '../../ui/stateColors';
+import { surfaces } from '../../ui/design';
+import { HoverActions, useRevealFade, revealHostProps } from '../../ui/HoverActions';
 import {
 	STATE_ICONS,
 	useActionClasses,
 	useStateAccentClasses,
-	useStateSurfaceClasses,
+	useStateRowClasses,
 	useStateTextClasses,
 } from '../../ui/stateStyles';
 import { InlineEditableText } from './InlineEditableText';
 
-/** States whose icon the row shows before its text; locked and skipped rows already show theirs on the checked
- *  Lock / Skip toggles. */
-const ICON_STATES: ReadonlySet<VisualState> = new Set<VisualState>(['forbiddenLocked', 'forbidden', 'associated', 'current', 'indirectlyDisabled']);
+
+/** The room the revealed Skip, Lock and Delete take over the end of the row. */
+const ROW_ACTIONS_WIDTH = '84px';
 
 const useStyles = makeStyles({
 	row: {
+		position: 'relative',
 		display: 'flex',
 		alignItems: 'flex-start',
 		gap: tokens.spacingHorizontalXXS,
@@ -33,8 +39,9 @@ const useStyles = makeStyles({
 		paddingLeft: tokens.spacingHorizontalXXS,
 		paddingRight: tokens.spacingHorizontalXXS,
 		borderRadius: tokens.borderRadiusMedium,
-		border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-		backgroundColor: tokens.colorNeutralBackground1,
+	},
+	plain: {
+		':hover': { backgroundColor: surfaces.subtleHover },
 	},
 	// Same height as the text button's first line box, so the icon lines up with the first line of text.
 	icon: {
@@ -66,10 +73,13 @@ export type SubPromptRowProps = {
 
 export function SubPromptRow({ categoryKey, promptKey }: SubPromptRowProps): JSX.Element | null {
 	const styles = useStyles();
-	const surface = useStateSurfaceClasses();
+	const rowState = useStateRowClasses();
 	const textClasses = useStateTextClasses();
 	const accent = useStateAccentClasses();
 	const actions = useActionClasses();
+	const fade = useRevealFade('row', ROW_ACTIONS_WIDTH);
+	// Ephemeral: while the text is edited, the actions step aside (they would cover the end of the editor).
+	const [editing, setEditing] = useState(false);
 	const subPrompt = useSubPrompt(categoryKey, promptKey);
 	const visualState = useSubPromptVisualState(categoryKey, promptKey);
 	const inCurrentOutput = useIsSubPromptInCurrentOutput(categoryKey, promptKey);
@@ -82,20 +92,29 @@ export function SubPromptRow({ categoryKey, promptKey }: SubPromptRowProps): JSX
 	}
 	const skipped = subPrompt.state === 'skip';
 	const locked = subPrompt.state === 'lock';
-	const StateIcon = visualState && ICON_STATES.has(visualState) ? STATE_ICONS[visualState] : null;
+	const StateIcon = visualState ? STATE_ICONS[visualState] : null;
+	// A locked sub-prompt whose stronger state is shown (e.g. used by the current output) keeps a lock mark too: the
+	// pressed Lock toggle is only revealed on hover.
+	const LockIcon = locked && visualState !== 'locked' ? STATE_ICONS.locked : null;
 
 	return (
 		<div
-			className={mergeClasses(styles.row, visualState ? surface[visualState] : undefined)}
+			className={mergeClasses(styles.row, visualState ? rowState[visualState] : styles.plain)}
 			data-visual-state={visualState ?? undefined}
 			aria-current={inCurrentOutput ? 'true' : undefined}
+			{...revealHostProps('row')}
 		>
 			{StateIcon && visualState ? (
 				<span className={mergeClasses(styles.icon, accent[visualState])} aria-hidden data-state-icon={visualState}>
 					<StateIcon />
 				</span>
 			) : null}
-			<div className={styles.text}>
+			{LockIcon ? (
+				<span className={mergeClasses(styles.icon, accent.locked)} aria-hidden data-lock-icon="">
+					<LockIcon />
+				</span>
+			) : null}
+			<div {...fade} className={mergeClasses(styles.text, fade.className)}>
 				<InlineEditableText
 					value={subPrompt.text}
 					label="Sub-prompt"
@@ -104,14 +123,15 @@ export function SubPromptRow({ categoryKey, promptKey }: SubPromptRowProps): JSX
 					displayClassName={visualState ? textClasses[visualState] : undefined}
 					description={visualState ? STATE_COLORS[visualState].label : undefined}
 					onCommit={(text) => setSubPromptText(categoryKey, promptKey, text)}
+					onEditingChange={setEditing}
 				/>
 			</div>
-			<div className={styles.actions}>
+			<HoverActions scope="row" overlay={{ top: tokens.spacingVerticalXXS, end: tokens.spacingHorizontalXXS }} className={styles.actions} hidden={editing}>
 				<Tooltip content={skipped ? 'Unskip sub-prompt' : 'Skip sub-prompt'} relationship="description">
 					<ToggleButton
 						appearance="subtle"
 						size="small"
-						className={skipped ? actions.filled.warning : undefined}
+						className={skipped ? actions.subtle.warning : undefined}
 						icon={<ProhibitedRegular />}
 						aria-label="Skip sub-prompt"
 						checked={skipped}
@@ -139,7 +159,7 @@ export function SubPromptRow({ categoryKey, promptKey }: SubPromptRowProps): JSX
 						onClick={() => removeSubPrompt(categoryKey, promptKey)}
 					/>
 				</Tooltip>
-			</div>
+			</HoverActions>
 		</div>
 	);
 }

@@ -7,7 +7,17 @@ import { expect, test } from '../support/fixtures';
 import { saveScreenshot } from '../support/screenshots';
 import { layoutStoreFile } from '../support/shell';
 import { assertAppVisible, boxOf, expectNoHorizontalOverflow, expectOnTop, type Box } from '../support/visibility';
-import { boardCards, boardCommands, boardSearch, boardStateFilter, cardHeader, reorderHandle, subPromptRow } from './categoryDriver';
+import {
+	boardCards,
+	boardCommands,
+	boardMenuButton,
+	boardSearch,
+	boardStateFilter,
+	cardHeader,
+	cardMenuButton,
+	reorderHandle,
+	subPromptRow,
+} from './categoryDriver';
 
 test.use({
 	viewport: SMALL_VIEWPORT,
@@ -33,8 +43,7 @@ test('a 320 px board keeps every control visible and inside, with no horizontal 
 		boardSearch(app),
 		boardStateFilter(app),
 		boardCommands(app).getByRole('button', { name: 'Add category' }),
-		boardCommands(app).getByRole('button', { name: 'Collapse all' }),
-		boardCommands(app).getByRole('button', { name: 'Sort by priority' }),
+		boardMenuButton(app),
 	]) {
 		await expectOnTop(control);
 		expect(inside(await boxOf(control), region), 'toolbar control inside the board').toBe(true);
@@ -56,10 +65,8 @@ test('a 320 px board keeps every control visible and inside, with no horizontal 
 		header.getByRole('button', { name: 'Collapse Outfit' }),
 		header.getByRole('button', { name: 'Category name: Outfit' }),
 		header.getByRole('textbox', { name: 'Priority' }),
-		header.getByRole('button', { name: 'Edit all sub-prompts' }),
 		header.getByRole('button', { name: 'Add sub-prompt' }),
-		header.getByRole('button', { name: 'Skip category' }),
-		header.getByRole('button', { name: 'Delete category' }),
+		cardMenuButton(outfit, 'Outfit'),
 	]) {
 		await expectOnTop(command);
 		expect(inside(await boxOf(command), frame), 'header command inside the card').toBe(true);

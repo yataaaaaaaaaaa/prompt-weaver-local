@@ -6,6 +6,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { BoardPersistedState } from '../../src/domain/board';
 import type { Category } from '../../src/domain/categories';
 import type { ForbiddenRule } from '../../src/domain/forbiddenRules';
+import { BOARD_MENU_LABEL, categoryMenuLabel } from '../../src/features/categories/boardLabels';
 import { STATE_COLORS, type VisualState } from '../../src/ui/stateColors';
 import type { AppDriver } from '../support/app';
 import { savedStore, STORE_NAMES, type E2EBackend } from '../support/backend';
@@ -16,9 +17,38 @@ import { expect } from '../support/fixtures';
 // The prompt board
 // ---------------------------------------------------------------------------
 
-/** The board's command toolbar (Add category, Collapse all, Expand all, Sort by priority). */
+/** The board's command toolbar (Add category, and the "More board commands" menu). */
 export function boardCommands(app: AppDriver): Locator {
 	return app.createRegion('board').getByRole('toolbar', { name: 'Board commands', exact: true });
+}
+
+/** The trigger of the board's "More board commands" menu (Collapse all, Expand all, Sort by priority). */
+export function boardMenuButton(app: AppDriver): Locator {
+	return boardCommands(app).getByRole('button', { name: BOARD_MENU_LABEL, exact: true });
+}
+
+/** Opens the board's "More board commands" menu and returns its item `name` ('Collapse all', 'Expand all', 'Sort by
+ *  priority'; the item's name also holds its shortcut hint). */
+export async function boardMenuItem(app: AppDriver, name: string): Promise<Locator> {
+	await boardMenuButton(app).click();
+	const item = app.page.getByRole('menu').getByRole('menuitem', { name: new RegExp(`^${name}`) });
+	await expect(item).toBeVisible();
+	return item;
+}
+
+/** The trigger of a card's "More actions for <name>" menu (activation text, Edit all sub-prompts, Skip category,
+ *  Delete category). */
+export function cardMenuButton(card: Locator, name: string): Locator {
+	return cardHeader(card).getByRole('button', { name: categoryMenuLabel(name), exact: true });
+}
+
+/** Opens a card's "More actions" menu and returns its item `item` (Skip category is a menuitemcheckbox). */
+export async function cardMenuItem(card: Locator, name: string, item: string): Promise<Locator> {
+	await cardMenuButton(card, name).click();
+	const role = item === 'Skip category' ? 'menuitemcheckbox' : 'menuitem';
+	const found = card.page().getByRole('menu').getByRole(role, { name: item, exact: true });
+	await expect(found).toBeVisible();
+	return found;
 }
 
 /** The board's search box (Ctrl+F focuses it). */
@@ -67,7 +97,7 @@ export function subPromptItem(card: Locator, text: string): Locator {
 	return card.getByRole('listitem').filter({ has: card.page().getByRole('button', { name: `Sub-prompt: ${text}`, exact: true }) });
 }
 
-/** The row element of a sub-prompt (it carries data-visual-state and the state surface). */
+/** The row element of a sub-prompt (it carries data-visual-state, the state tint and its accent bar). */
 export function subPromptRow(card: Locator, text: string): Locator {
 	return subPromptItem(card, text).locator(':scope > div');
 }
@@ -121,7 +151,25 @@ export async function expectVisualState(locator: Locator, state: VisualState | n
 
 // Colors are polled: Fluent controls animate color changes (a read right after a click can see a transition).
 
-/** The browser-computed border (top side) and background of a row / chip are the state's tokens. */
+/** The browser-computed accent bar (the start edge: border-left) and tint of a row are the state's tokens. */
+export async function expectRowColors(page: Page, row: Locator, state: VisualState): Promise<void> {
+	const colors = STATE_COLORS[state];
+	const expected = { bar: await resolveColor(page, colors.border), style: colors.borderStyle, background: await resolveColor(page, colors.background) };
+	await expect
+		.poll(
+			async () => ({
+				bar: await computedStyle(row, 'border-left-color'),
+				style: await computedStyle(row, 'border-left-style'),
+				background: await computedStyle(row, 'background-color'),
+			}),
+			{ message: `${state} row: bar color, bar style, tint` },
+		)
+		.toEqual(expected);
+	// A bar, not a box: no frame on the other sides.
+	expect(await computedStyle(row, 'border-top-style'), `${state} row has no frame`).toBe('none');
+}
+
+/** The browser-computed ring (border, top side) and background of a chip are the state's tokens. */
 export async function expectSurfaceColors(page: Page, element: Locator, state: VisualState): Promise<void> {
 	const colors = STATE_COLORS[state];
 	const expected = { border: await resolveColor(page, colors.border), style: colors.borderStyle, background: await resolveColor(page, colors.background) };
@@ -137,20 +185,22 @@ export async function expectSurfaceColors(page: Page, element: Locator, state: V
 		.toEqual(expected);
 }
 
-/** The browser-computed frame (border of the card) and header tint of a card are the state's tokens. */
+/** The browser-computed accent bar (the card's start edge: border-left) and header tint of a card are the state's
+ *  tokens; the card has no frame on its other sides. */
 export async function expectFrameColors(page: Page, card: Locator, state: VisualState): Promise<void> {
 	const colors = STATE_COLORS[state];
-	const expected = { frame: await resolveColor(page, colors.border), style: colors.borderStyle, header: await resolveColor(page, colors.background) };
+	const expected = { bar: await resolveColor(page, colors.border), style: colors.borderStyle, header: await resolveColor(page, colors.background) };
 	await expect
 		.poll(
 			async () => ({
-				frame: await computedStyle(card, 'border-top-color'),
-				style: await computedStyle(card, 'border-top-style'),
+				bar: await computedStyle(card, 'border-left-color'),
+				style: await computedStyle(card, 'border-left-style'),
 				header: await computedStyle(cardHeader(card), 'background-color'),
 			}),
-			{ message: `${state} card: frame color, frame style, header tint` },
+			{ message: `${state} card: bar color, bar style, header tint` },
 		)
 		.toEqual(expected);
+	expect(await computedStyle(card, 'border-top-style'), `${state} card has no frame`).toBe('none');
 }
 
 // ---------------------------------------------------------------------------

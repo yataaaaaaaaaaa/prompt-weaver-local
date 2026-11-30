@@ -1,7 +1,8 @@
 // The prompt board's top bar: a search landmark (the search box Ctrl+F focuses, SECTION_SEARCH_ATTRIBUTE, and the
-// state filter), the board's command toolbar ('Board commands': Add category, Collapse all, Expand all, Sort by
-// priority with its Ctrl+O hint) and the count of shown categories with 'Clear filter' while a filter is active. Thin
-// view over the board and categories stores; it wraps onto several rows in a narrow board.
+// state filter), the board's command toolbar ('Board commands': Add category, then the "More board commands" menu with
+// Collapse all, Expand all and Sort by priority with its Ctrl+O hint) and the count of shown categories with 'Clear
+// filter' while a filter is active. Thin view over the board and categories stores; it wraps onto several rows in a
+// narrow board.
 import {
 	Button,
 	Caption1,
@@ -12,9 +13,7 @@ import {
 	SearchBox,
 	Toolbar,
 	ToolbarButton,
-	ToolbarDivider,
 	tokens,
-	Tooltip,
 } from '@fluentui/react-components';
 import { AddRegular, ArrowMaximizeVerticalRegular, ArrowMinimizeVerticalRegular, ArrowSortDownLinesRegular, FilterDismissRegular, FilterRegular } from '@fluentui/react-icons';
 import type { KeyboardEvent } from 'react';
@@ -22,21 +21,21 @@ import { SECTION_SEARCH_ATTRIBUTE } from '../../app/sections';
 import { BOARD_STATE_FILTER_LABELS, BOARD_STATE_FILTERS, isBoardStateFilter, type BoardStateFilter } from '../../domain/board';
 import { useBoardStore, useCollapseSummary, useIsBoardFilterActive } from '../../stores/boardStore';
 import { useCategoriesStore } from '../../stores/categoriesStore';
-import { ariaKeyShortcuts, withShortcut } from '../../ui/keyboard';
+import { ariaKeyShortcuts, shortcutLabel } from '../../ui/keyboard';
+import { OverflowMenu } from '../../ui/OverflowMenu';
 import { STATE_ICONS, useStateAccentClasses } from '../../ui/stateStyles';
+import { BOARD_MENU_LABEL } from './boardLabels';
 
 const useStyles = makeStyles({
 	root: {
 		display: 'flex',
 		flexDirection: 'column',
 		flexShrink: 0,
-		gap: tokens.spacingVerticalXS,
-		paddingTop: tokens.spacingVerticalS,
-		paddingBottom: tokens.spacingVerticalXS,
+		gap: tokens.spacingVerticalXXS,
+		paddingTop: tokens.spacingVerticalM,
+		paddingBottom: 0,
 		paddingLeft: tokens.spacingHorizontalM,
 		paddingRight: tokens.spacingHorizontalM,
-		backgroundColor: tokens.colorNeutralBackground1,
-		borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
 	},
 	bar: {
 		display: 'flex',
@@ -85,7 +84,8 @@ const useStyles = makeStyles({
 		minHeight: '24px',
 	},
 	count: {
-		color: tokens.colorNeutralForeground2,
+		color: tokens.colorNeutralForeground3,
+		paddingLeft: tokens.spacingHorizontalXS,
 	},
 });
 
@@ -173,25 +173,39 @@ export function BoardToolbar({ shown, announce }: BoardToolbarProps): JSX.Elemen
 					<ToolbarButton icon={<AddRegular />} onClick={() => addCategory()}>
 						Add category
 					</ToolbarButton>
-					<ToolbarDivider />
-					<Tooltip content="Collapse all" relationship="label">
-						<ToolbarButton icon={<ArrowMinimizeVerticalRegular />} disabled={!anyExpanded} onClick={() => setAllCollapsed(true)} />
-					</Tooltip>
-					<Tooltip content="Expand all" relationship="label">
-						<ToolbarButton icon={<ArrowMaximizeVerticalRegular />} disabled={!anyCollapsed} onClick={() => setAllCollapsed(false)} />
-					</Tooltip>
-					<Tooltip content={withShortcut('Sort by priority', 'sort-categories')} relationship="description">
-						<ToolbarButton
-							icon={<ArrowSortDownLinesRegular />}
-							aria-label="Sort by priority"
-							aria-keyshortcuts={ariaKeyShortcuts('sort-categories')}
-							disabled={total === 0}
-							onClick={() => {
-								reorganize();
-								announce('Categories sorted by priority');
-							}}
-						/>
-					</Tooltip>
+					<OverflowMenu
+						label={BOARD_MENU_LABEL}
+						size="small"
+						actions={[
+							{
+								key: 'collapse',
+								label: 'Collapse all',
+								icon: <ArrowMinimizeVerticalRegular />,
+								disabled: !anyExpanded,
+								onClick: () => setAllCollapsed(true),
+							},
+							{
+								key: 'expand',
+								label: 'Expand all',
+								icon: <ArrowMaximizeVerticalRegular />,
+								disabled: !anyCollapsed,
+								onClick: () => setAllCollapsed(false),
+							},
+							{
+								key: 'sort',
+								label: 'Sort by priority',
+								icon: <ArrowSortDownLinesRegular />,
+								shortcut: shortcutLabel('sort-categories') ?? undefined,
+								ariaKeyShortcuts: ariaKeyShortcuts('sort-categories'),
+								disabled: total === 0,
+								dividerBefore: true,
+								onClick: () => {
+									reorganize();
+									announce('Categories sorted by priority');
+								},
+							},
+						]}
+					/>
 				</Toolbar>
 			</div>
 			<div className={styles.status}>

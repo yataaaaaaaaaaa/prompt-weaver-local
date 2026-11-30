@@ -1,6 +1,6 @@
 // The prompt board: the Create section's region of category cards (the shell renders it inside the 'Prompt board'
-// region, src/app/sections.ts; it fills that flex column and scrolls itself). Top: the board toolbar (search, state
-// filter, Add category, Collapse all / Expand all, Sort by priority, count). Below: every card in board order
+// region, src/app/sections.ts, on its pane; it fills that flex column and scrolls itself). Top: the board toolbar
+// (search, state filter, Add category, the menu with Collapse all / Expand all and Sort by priority, count). Below: every card in board order
 // (useBoardOrder) in a responsive grid that auto-fills columns of at least BOARD_CARD_MIN_WIDTH, cards top-aligned, no
 // free positions; the cards the filter hides (not in useVisibleCategoryKeys) stay mounted but hidden, so typing a
 // search only toggles them (40+ cards). An empty state replaces the grid when no card is shown.
@@ -43,11 +43,10 @@ const useStyles = makeStyles({
 		minHeight: 0,
 		overflowY: 'auto',
 		overflowX: 'hidden',
-		paddingTop: tokens.spacingVerticalM,
+		paddingTop: tokens.spacingVerticalS,
 		paddingBottom: tokens.spacingVerticalXXL,
 		paddingLeft: tokens.spacingHorizontalM,
 		paddingRight: tokens.spacingHorizontalM,
-		backgroundColor: tokens.colorNeutralBackground2,
 	},
 	grid: {
 		display: 'grid',

@@ -23,6 +23,11 @@ export type InlineEditableTextProps = {
 	displayClassName?: string;
 	/** Accessible description of the display button (e.g. the row's visual state label). */
 	description?: string;
+	/** Called when an edit session ends (committed or cancelled); `restoreFocus` is true when it ended from the keyboard
+	 *  (Enter, Escape: the focus goes back to the display), false when the focus left. */
+	onClose?: (restoreFocus: boolean) => void;
+	/** Called with true when the editor opens and false when it closes (e.g. to move what would cover it). */
+	onEditingChange?: (editing: boolean) => void;
 };
 
 export type InlineEditableTextHandle = {
@@ -33,8 +38,10 @@ export type InlineEditableTextHandle = {
 };
 
 const useStyles = makeStyles({
+	// As wide as its text (up to the whole line): a short name leaves the end of its row to what sits over it.
 	display: {
-		width: '100%',
+		width: 'auto',
+		maxWidth: '100%',
 		minWidth: 0,
 		justifyContent: 'flex-start',
 		textAlign: 'start',
@@ -48,8 +55,8 @@ const useStyles = makeStyles({
 	},
 	// Typography of each variant, the same while displayed and while edited (the text does not jump on edit).
 	title: {
-		fontSize: tokens.fontSizeBase400,
-		lineHeight: tokens.lineHeightBase400,
+		fontSize: tokens.fontSizeBase300,
+		lineHeight: tokens.lineHeightBase300,
 		fontWeight: tokens.fontWeightSemibold,
 	},
 	body: {
@@ -80,7 +87,7 @@ const useStyles = makeStyles({
 });
 
 export const InlineEditableText = forwardRef<InlineEditableTextHandle, InlineEditableTextProps>(function InlineEditableText(
-	{ value, onCommit, label, placeholder, variant = 'body', rows = 2, displayClassName, description },
+	{ value, onCommit, label, placeholder, variant = 'body', rows = 2, displayClassName, description, onClose, onEditingChange },
 	ref,
 ): JSX.Element {
 	const styles = useStyles();
@@ -92,6 +99,12 @@ export const InlineEditableText = forwardRef<InlineEditableTextHandle, InlineEdi
 	const restoreFocusRef = useRef(false);
 	const selectAllRef = useRef(false);
 	const editing = draft !== null;
+	const editingChangeRef = useRef(onEditingChange);
+	editingChangeRef.current = onEditingChange;
+
+	useLayoutEffect(() => {
+		editingChangeRef.current?.(editing);
+	}, [editing]);
 
 	useLayoutEffect(() => {
 		if (editing) {
@@ -138,6 +151,7 @@ export const InlineEditableText = forwardRef<InlineEditableTextHandle, InlineEdi
 		if (commit && text !== value) {
 			onCommit(text);
 		}
+		onClose?.(restoreFocus);
 	}
 
 	function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
