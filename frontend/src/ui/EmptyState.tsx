@@ -5,6 +5,7 @@
 import { makeStyles, mergeClasses, tokens, typographyStyles } from '@fluentui/react-components';
 import type { FluentIcon } from '@fluentui/react-icons';
 import type { ReactNode } from 'react';
+import { surfaces } from './design';
 
 const useStyles = makeStyles({
 	root: {
@@ -37,7 +38,7 @@ const useStyles = makeStyles({
 		width: '64px',
 		height: '64px',
 		borderRadius: tokens.borderRadiusCircular,
-		backgroundColor: tokens.colorNeutralBackground5,
+		backgroundColor: surfaces.subtleSelected,
 		color: tokens.colorNeutralForeground3,
 		fontSize: tokens.fontSizeHero700,
 	},
@@ -65,8 +66,8 @@ const useStyles = makeStyles({
 		display: 'flex',
 		flexDirection: 'column',
 		gap: tokens.spacingVerticalS,
-		maxWidth: '48ch',
-		color: tokens.colorNeutralForeground2,
+		maxWidth: '44ch',
+		color: tokens.colorNeutralForeground3,
 		'& p': {
 			margin: 0,
 		},

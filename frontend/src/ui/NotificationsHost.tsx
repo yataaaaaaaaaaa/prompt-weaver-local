@@ -23,6 +23,7 @@ import { useApplicableAction, useNavigationStore } from '../stores/navigationSto
 import { useStoryStore } from '../stores/storyStore';
 import { DOCK_WINDOW_INSET } from './SectionLayout';
 import { useNotificationsStore, type AppNotification } from '../stores/notificationsStore';
+import { TOAST_ATTRIBUTE } from './calmControls';
 
 /** Toasts are narrower than the window so they cover as little as possible (multi-line messages wrap). */
 const TOAST_MAX_WIDTH = '440px';
@@ -52,7 +53,7 @@ function NotificationBar({ notification }: { notification: AppNotification }): J
 	const runAction = useNotificationsStore((state) => state.runAction);
 	const action = useApplicableAction(notification.action);
 	return (
-		<MessageBar intent={notification.intent} layout="multiline" className={styles.bar}>
+		<MessageBar intent={notification.intent} layout="multiline" className={styles.bar} {...{ [TOAST_ATTRIBUTE]: '' }}>
 			<MessageBarBody>
 				{notification.title ? <MessageBarTitle>{notification.title}</MessageBarTitle> : null}
 				{notification.message}

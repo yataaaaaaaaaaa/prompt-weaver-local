@@ -8,8 +8,8 @@ const useStyles = makeStyles({
 	list: {
 		display: 'grid',
 		gridTemplateColumns: 'max-content minmax(0, 1fr)',
-		columnGap: tokens.spacingHorizontalL,
-		rowGap: tokens.spacingVerticalXS,
+		columnGap: tokens.spacingHorizontalXL,
+		rowGap: tokens.spacingVerticalS,
 		margin: 0,
 	},
 	row: {
