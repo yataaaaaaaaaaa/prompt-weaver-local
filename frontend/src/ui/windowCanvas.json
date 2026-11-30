@@ -1,0 +1,5 @@
+{
+	"$comment": "The Fluent web theme token of the window canvas (src/ui/design.ts surfaces.canvas without Mica) per color scheme, and of the text drawn on it. Read by design.ts and by the Electron main process (electron/windowTheme.cjs: the window background and the title bar buttons), so both draw the same canvas.",
+	"dark": { "background": "colorNeutralBackground2", "foreground": "colorNeutralForeground1" },
+	"light": { "background": "colorNeutralBackground4", "foreground": "colorNeutralForeground1" }
+}
