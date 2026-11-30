@@ -5,7 +5,10 @@
 // button that selects it (aria-current on the selected card, the detail panel's opener). The reorder handle and the
 // actions keep their click to themselves: selecting would open the details, whose heading takes the focus (from the
 // handle being moved, from a confirmation dialog). While the scene is being generated the card shows the generation
-// progress. Thin view over the story store.
+// progress. Calm: a card surface without a frame (the selected one has the brand ring); the reorder handle and the
+// actions are revealed while the card is hovered or focused (src/ui/HoverActions.tsx), except Generate on a scene
+// without a picture; the status shows on the picture unless it is the usual one (Illustrated: named for assistive
+// technology only). Thin view over the story store.
 import {
 	Body1Strong,
 	Caption1,
@@ -31,9 +34,13 @@ import { ReorderHandle } from '../categories/ReorderHandle';
 import { DeleteSceneButton, DuplicateSceneButton, GenerateSceneButton } from './SceneActions';
 import { SceneStatusBadge } from './SceneStatusBadge';
 import { sceneCardName } from './storyLabels';
+import { radius, surfaces } from '../../ui/design';
+import { HoverActions, KEEP_VISIBLE_ATTRIBUTE, revealHostProps } from '../../ui/HoverActions';
+import { useSurfaceStyles } from '../../ui/Surface';
+import { useVisuallyHiddenClass } from '../../ui/visuallyHidden';
 
 /** Lines of text a card shows. */
-const TEXT_LINES = 3;
+const TEXT_LINES = 2;
 /** Height of a card's picture. */
 export const SCENE_PICTURE_HEIGHT = '168px';
 
@@ -42,12 +49,6 @@ const useStyles = makeStyles({
 		height: '100%',
 		minWidth: 0,
 		rowGap: tokens.spacingVerticalS,
-	},
-	selected: {
-		backgroundColor: tokens.colorNeutralBackground1Selected,
-		outlineWidth: tokens.strokeWidthThick,
-		outlineStyle: 'solid',
-		outlineColor: tokens.colorBrandStroke1,
 	},
 	header: {
 		display: 'flex',
@@ -78,9 +79,9 @@ const useStyles = makeStyles({
 		height: SCENE_PICTURE_HEIGHT,
 		padding: 0,
 		border: 'none',
-		borderRadius: tokens.borderRadiusMedium,
+		borderRadius: radius.control,
 		overflow: 'hidden',
-		backgroundColor: tokens.colorNeutralBackground3,
+		backgroundColor: surfaces.stage,
 		color: tokens.colorNeutralForeground3,
 		cursor: 'pointer',
 		...createFocusOutlineStyle({ style: { outlineOffset: tokens.strokeWidthThin } }),
@@ -89,7 +90,7 @@ const useStyles = makeStyles({
 		display: 'block',
 		width: '100%',
 		height: '100%',
-		objectFit: 'contain',
+		objectFit: 'cover',
 	},
 	placeholder: {
 		display: 'flex',
@@ -126,8 +127,6 @@ const useStyles = makeStyles({
 		marginTop: 'auto',
 	},
 	buttons: {
-		display: 'flex',
-		gap: tokens.spacingHorizontalXXS,
 		marginLeft: 'auto',
 	},
 });
@@ -142,6 +141,8 @@ function GeneratingProgress(): JSX.Element {
 
 export function SceneCard({ storyId, scene, position }: { storyId: string; scene: Scene; position: number }): JSX.Element {
 	const styles = useStyles();
+	const surface = useSurfaceStyles();
+	const visuallyHidden = useVisuallyHiddenClass();
 	const titleId = useId('scene-title-');
 	const textId = useId('scene-text-');
 	const statusId = useId('scene-status-');
@@ -154,15 +155,16 @@ export function SceneCard({ storyId, scene, position }: { storyId: string; scene
 
 	return (
 		<Card
-			className={mergeClasses(styles.card, selected && styles.selected)}
+			className={mergeClasses(surface.card, styles.card, selected && surface.selected)}
 			aria-label={sceneCardName(position, scene.title)}
+			{...revealHostProps('card', selected)}
 			focusMode="off"
 			onClick={() => selectScene(scene.id)}
 		>
 			<div className={styles.header}>
-				<span onClick={keepClick}>
+				<HoverActions scope="card" onClick={keepClick}>
 					<ReorderHandle itemKey={scene.id} name={scene.title} onMove={(move) => moveScene(storyId, scene.id, move)} />
-				</span>
+				</HoverActions>
 				<Caption1Strong className={styles.position} aria-hidden>
 					{position}
 				</Caption1Strong>
@@ -187,18 +189,26 @@ export function SceneCard({ storyId, scene, position }: { storyId: string; scene
 						<Caption1 className={styles.placeholderText}>No picture yet</Caption1>
 					</span>
 				)}
-				<SceneStatusBadge id={statusId} status={status} className={styles.status} />
+				<SceneStatusBadge
+					id={statusId}
+					status={status}
+					className={status === 'illustrated' ? visuallyHidden : styles.status}
+				/>
 			</button>
 			{status === 'generating' ? <GeneratingProgress /> : null}
 			<Caption1 id={textId} className={mergeClasses(styles.text, !scene.text.trim() && styles.empty)}>
 				{scene.text.trim() || 'No text yet'}
 			</Caption1>
 			<CardFooter className={styles.footer} onClick={keepClick}>
-				<GenerateSceneButton storyId={storyId} scene={scene} />
-				<div className={styles.buttons}>
+				<HoverActions scope="card">
+					<span {...(illustration ? {} : { [KEEP_VISIBLE_ATTRIBUTE]: '' })}>
+						<GenerateSceneButton storyId={storyId} scene={scene} />
+					</span>
+				</HoverActions>
+				<HoverActions scope="card" className={styles.buttons}>
 					<DuplicateSceneButton storyId={storyId} scene={scene} />
 					<DeleteSceneButton storyId={storyId} scene={scene} />
-				</div>
+				</HoverActions>
 			</CardFooter>
 		</Card>
 	);

@@ -4,16 +4,22 @@
 // classes of src/ui/stateStyles.tsx (built from this table), and the e2e suite (frontend/e2e) reads this table to
 // check the colors the real browser computes.
 //
-// Pure data (only @fluentui/react-theme tokens, which are CSS variable references such as
-// `var(--colorPaletteRedBorder2)`), so the Node-side e2e tests can import it. Both themes resolve the same tokens.
+// Pure data (only @fluentui/react-theme tokens and the calm surface tokens of src/ui/calmTokens.ts, which are CSS
+// variable references such as `var(--colorPaletteRedBorder2)`), so the Node-side e2e tests can import it. Both themes
+// resolve the same tokens.
+//
+// Calm, not loud (src/ui/design.ts): rows and cards show a state as a tint and an accent bar on their start edge (the
+// `border` color and style), never as a box; only the small association chips of the Used sub-prompts list keep a
+// state ring. States that need no tint (locked, indirectly disabled, skipped) sit on the card surface itself.
 //
 // Color is never the only cue: every state also has a label (tooltips, aria descriptions), an icon
-// (stateStyles.tsx STATE_ICONS) and, for some, a border style (dashed) or text decoration.
+// (stateStyles.tsx STATE_ICONS) and, for some, a bar style (dashed) or text decoration.
 //
 // Contrast (checked in the real browser by e2e/categories, dark and light): `foreground` on `background` is at least
-// 4.5:1; the `border` of every highlighted state (all but skipped, whose border is the neutral card stroke) and every
-// `accent` are at least 3:1 against `background` and the window surface (colorNeutralBackground1).
+// 4.5:1; the `border` (accent bar) of every highlighted state (all but skipped, which has none) and every `accent` are
+// at least 3:1 against `background` and the card surface.
 import { tokens } from '@fluentui/react-theme';
+import { surfaces } from './calmTokens';
 
 /** Semantic visual states, strongest first: when several apply to one element, the first one is shown. */
 export const VISUAL_STATES = [
@@ -38,10 +44,10 @@ export const VISUAL_STATES = [
 export type VisualState = (typeof VISUAL_STATES)[number];
 
 export type StateColors = {
-	/** Border of the element (row, chip, window frame). */
+	/** The accent bar on the start edge of a row or a card (the ring of a chip). */
 	border: string;
 	borderStyle: 'solid' | 'dashed';
-	/** Tinted surface (rows, chips, window header). */
+	/** Tinted surface (rows, chips, card header). */
 	background: string;
 	/** Text on `background`. */
 	foreground: string;
@@ -88,7 +94,7 @@ export const STATE_COLORS: Readonly<Record<VisualState, StateColors>> = {
 	locked: {
 		border: tokens.colorPalettePurpleBorderActive,
 		borderStyle: 'solid',
-		background: tokens.colorNeutralBackground1,
+		background: surfaces.card,
 		foreground: tokens.colorNeutralForeground1,
 		// The checked Lock toggle: at least 3:1 on every row surface and on the selected toggle background.
 		accent: tokens.colorPalettePurpleBorderActive,
@@ -98,15 +104,16 @@ export const STATE_COLORS: Readonly<Record<VisualState, StateColors>> = {
 		// Marigold Border2 is under 3:1 on white in the light theme; Foreground2 is the accessible amber of both themes.
 		border: tokens.colorPaletteMarigoldForeground2,
 		borderStyle: 'dashed',
-		background: tokens.colorPaletteMarigoldBackground1,
+		background: surfaces.card,
 		foreground: tokens.colorNeutralForeground2,
 		accent: tokens.colorPaletteMarigoldForeground2,
 		label: 'Indirectly disabled: it can never be selected',
 	},
 	skipped: {
-		border: tokens.colorNeutralStroke2,
+		// No bar: the muted, struck-through text and the pressed Skip toggle are its cues.
+		border: tokens.colorTransparentStroke,
 		borderStyle: 'solid',
-		background: tokens.colorNeutralBackground3,
+		background: surfaces.card,
 		// Muted but readable (at least 4.5:1): skipped prompts stay editable. The line-through is the non-color cue.
 		foreground: tokens.colorNeutralForeground3,
 		accent: tokens.colorNeutralForeground3,

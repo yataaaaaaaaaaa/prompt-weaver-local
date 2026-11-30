@@ -1,9 +1,10 @@
 // Whether the reference images of a character can be applied with the selected model for a focus (IP-Adapter store
-// selectReferenceSupport), one Fluent MessageBar per state:
+// selectReferenceSupport), one quiet status line per state (src/ui/StatusLine.tsx), an error in a Fluent MessageBar:
 // - ready (success);
 // - downloading (info, while the variant installs): the backend's reason with Cancel, then the progress of each file
 //   download (tasks store), each one named by its file;
-// - failed (error): the last install of the variant failed (selectVariantFailure names each file and why) with Retry;
+// - failed (error, MessageBar): the last install of the variant failed (selectVariantFailure names each file and why)
+//   with Retry;
 // - missing (warning): the backend's reason, with Download when the variant's files are missing.
 // Nothing while the status is unknown. Refreshes the status on mount and when the selected model changes
 // (useIpAdapterStatusRefresh).
@@ -29,6 +30,7 @@ import {
 import { useDownloadProgress } from '../../stores/tasksStore';
 import { downloadProgressText, downloadProgressValue, TransferProgress } from '../models/TransferProgress';
 import { useIpAdapterStatusRefresh } from './useIpAdapterStatusRefresh';
+import { StatusLine } from '../../ui/StatusLine';
 
 const useStyles = makeStyles({
 	root: {
@@ -81,14 +83,16 @@ function InstallingSupport({ variant }: { variant: IpAdapterVariant }): JSX.Elem
 	const downloading = variant.files.filter((file) => file.task_id !== null);
 	return (
 		<div className={styles.root}>
-			<MessageBar intent="info" layout="multiline">
-				<MessageBarBody>{`Downloading ${variant.label}: reference images apply once it is installed.`}</MessageBarBody>
-				<MessageBarActions>
+			<StatusLine
+				intent="info"
+				actions={
 					<Button size="small" icon={<DismissRegular />} disabled={downloading.length === 0} onClick={() => void cancelInstall(variant.id)}>
 						Cancel
 					</Button>
-				</MessageBarActions>
-			</MessageBar>
+				}
+			>
+				{`Downloading ${variant.label}: reference images apply once it is installed.`}
+			</StatusLine>
 			{downloading.length > 0 ? (
 				<ul className={styles.files} aria-label={`Downloads of ${variant.label}`}>
 					{downloading.map((file) => (
@@ -132,26 +136,24 @@ function MissingSupport({ support }: { support: ReferenceSupport }): JSX.Element
 	}
 	const downloadable = variant !== null && !variant.ready;
 	return (
-		<MessageBar intent="warning" layout="multiline">
-			<MessageBarBody>{support.reason ?? 'Reference images cannot be applied with this model.'}</MessageBarBody>
-			{downloadable ? (
-				<MessageBarActions>
+		<StatusLine
+			intent="warning"
+			actions={
+				downloadable ? (
 					<Button size="small" icon={<ArrowDownloadRegular />} onClick={() => void install(variant.id)}>
 						Download
 					</Button>
-				</MessageBarActions>
-			) : null}
-		</MessageBar>
+				) : null
+			}
+		>
+			{support.reason ?? 'Reference images cannot be applied with this model.'}
+		</StatusLine>
 	);
 }
 
 function ReadySupport({ support }: { support: ReferenceSupport }): JSX.Element {
 	const variant = useIpAdapterStore(selectIpAdapterVariant(support.variant_id));
-	return (
-		<MessageBar intent="success">
-			<MessageBarBody>{variant ? `Reference images apply with ${variant.label}.` : 'Reference images apply.'}</MessageBarBody>
-		</MessageBar>
-	);
+	return <StatusLine intent="success">{variant ? `Reference images apply with ${variant.label}.` : 'Reference images apply.'}</StatusLine>;
 }
 
 export function ReferenceSupportHint({ focus }: { focus: ReferenceFocus }): JSX.Element | null {

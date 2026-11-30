@@ -1,10 +1,9 @@
 // Tags of the image in the detail panel (useImageTags: its prompt split into tags, LoRA tags removed) as selectable
 // Fluent tags, and the 'Add to category' menu: every category plus 'New category'; the store's addTagsToCategory adds
 // them as one new sub-prompt (and the toast's 'Go to Create' shows its card). The picked subset is ephemeral view
-// state (none picked = every tag).
+// state (none picked = every tag; the tooltip of Add to category says so).
 import {
 	Body1,
-	Caption1,
 	InteractionTag,
 	InteractionTagPrimary,
 	makeStyles,
@@ -17,6 +16,7 @@ import {
 	MenuTrigger,
 	TagGroup,
 	tokens,
+	Tooltip,
 } from '@fluentui/react-components';
 import { AddRegular, TextAddRegular } from '@fluentui/react-icons';
 import { useState } from 'react';
@@ -35,6 +35,9 @@ const useStyles = makeStyles({
 		color: tokens.colorNeutralForeground3,
 	},
 });
+
+/** What picking tags does (the tooltip of Add to category). */
+export const TAGS_HINT = 'Select tags to add only those; with none selected, every tag is added.';
 
 /** One menu item per category (subscribes to the categories only while the menu is open). */
 function CategoryMenuItems({ onPick }: { onPick: (key: CategoryKey) => void }): JSX.Element {
@@ -60,9 +63,11 @@ function AddTagsMenu({ imageKey, tags, disabled }: { imageKey: string; tags: rea
 	return (
 		<Menu>
 			<MenuTrigger disableButtonEnhancement>
-				<MenuButton appearance="subtle" size="small" icon={<TextAddRegular />} disabled={disabled}>
-					{tags.length > 0 ? `Add ${tags.length} to category` : 'Add to category'}
-				</MenuButton>
+				<Tooltip content={TAGS_HINT} relationship="description">
+					<MenuButton appearance="subtle" size="small" icon={<TextAddRegular />} disabled={disabled}>
+						{tags.length > 0 ? `Add ${tags.length} to category` : 'Add to category'}
+					</MenuButton>
+				</Tooltip>
 			</MenuTrigger>
 			<MenuPopover>
 				<MenuList>
@@ -87,24 +92,21 @@ export function ImageTagsSection({ imageKey }: { imageKey: string }): JSX.Elemen
 	return (
 		<PaneSection title="Tags" actions={<AddTagsMenu imageKey={imageKey} tags={pickedTags} disabled={tags.length === 0} />}>
 			{tags.length > 0 ? (
-				<>
-					<TagGroup
-						className={styles.tags}
-						aria-label="Tags"
-						size="small"
-						selectedValues={pickedTags}
-						onTagSelect={(_event, data) =>
-							setPicked((current) => (current.includes(data.value) ? current.filter((tag) => tag !== data.value) : [...current, data.value]))
-						}
-					>
-						{tags.map((tag) => (
-							<InteractionTag key={tag} value={tag}>
-								<InteractionTagPrimary>{tag}</InteractionTagPrimary>
-							</InteractionTag>
-						))}
-					</TagGroup>
-					<Caption1 className={styles.muted}>Select tags to add only those; with none selected, every tag is added.</Caption1>
-				</>
+				<TagGroup
+					className={styles.tags}
+					aria-label="Tags"
+					size="small"
+					selectedValues={pickedTags}
+					onTagSelect={(_event, data) =>
+						setPicked((current) => (current.includes(data.value) ? current.filter((tag) => tag !== data.value) : [...current, data.value]))
+					}
+				>
+					{tags.map((tag) => (
+						<InteractionTag key={tag} value={tag} appearance="filled">
+							<InteractionTagPrimary>{tag}</InteractionTagPrimary>
+						</InteractionTag>
+					))}
+				</TagGroup>
 			) : (
 				<Body1 className={styles.muted}>This image publishes no prompt tags.</Body1>
 			)}

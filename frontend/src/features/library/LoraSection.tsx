@@ -6,10 +6,12 @@
 // Layout: one grid for the whole list (rows are subgrids), so the weight fields and the delete buttons line up in
 // columns whatever the name lengths; a long name is truncated with an ellipsis and shown in full in a tooltip. Clear is
 // a warning action (src/ui/stateColors.ts: it changes what generation uses without deleting anything).
-import { Badge, Body1, Button, Caption1, Checkbox, makeStyles, mergeClasses, tokens, Tooltip } from '@fluentui/react-components';
+import { Body1, Button, Caption1, Checkbox, makeStyles, mergeClasses, tokens, Tooltip } from '@fluentui/react-components';
 import { Delete20Regular, DocumentAdd20Regular, Eraser20Regular, FolderAdd20Regular, Link12Regular, LinkDismiss20Regular } from '@fluentui/react-icons';
 import { useCategoriesStore } from '../../stores/categoriesStore';
 import { selectSelectedLoras, useLibraryStore, useLoraRows, useLoraSummary, usePromptLinkedLoras, type LoraRow } from '../../stores/libraryStore';
+import { surfaces } from '../../ui/design';
+import { HoverActions, revealHostProps } from '../../ui/HoverActions';
 import { PaneSection } from '../../ui/PaneLayout';
 import { useActionClasses } from '../../ui/stateStyles';
 import { LoraWeightField } from './LoraWeightField';
@@ -37,7 +39,7 @@ const useStyles = makeStyles({
 		minHeight: '32px',
 		borderRadius: tokens.borderRadiusMedium,
 		':hover': {
-			backgroundColor: tokens.colorSubtleBackgroundHover,
+			backgroundColor: surfaces.subtleHover,
 		},
 	},
 	// The name keeps the room it needs: the prompt link mark wraps under it when both do not fit on one line, and
@@ -68,8 +70,15 @@ const useStyles = makeStyles({
 		textOverflow: 'ellipsis',
 		whiteSpace: 'nowrap',
 	},
+	// The prompt link: a quiet brand mark (icon and caption), not a badge.
 	link: {
+		display: 'inline-flex',
+		alignItems: 'center',
+		gap: tokens.spacingHorizontalXXS,
 		flexShrink: 0,
+		color: tokens.colorBrandForeground1,
+		fontSize: tokens.fontSizeBase200,
+		lineHeight: tokens.lineHeightBase200,
 	},
 	muted: {
 		color: tokens.colorNeutralForeground3,
@@ -111,7 +120,7 @@ function LoraListRow({ row }: { row: LoraRow }): JSX.Element {
 	const removeLabel = `Delete ${lora.name} from the library`;
 
 	return (
-		<li className={styles.row}>
+		<li className={styles.row} {...revealHostProps('row')}>
 			<div className={mergeClasses(styles.main, weight === null && styles.mainWithoutWeight)}>
 				{/* The full name of a truncated label (the accessible name already is the full name). */}
 				<Tooltip content={lora.name} relationship="inaccessible">
@@ -125,15 +134,18 @@ function LoraListRow({ row }: { row: LoraRow }): JSX.Element {
 					</span>
 				</Tooltip>
 				{promptLinked ? (
-					<Badge className={styles.link} appearance="tint" color="brand" size="small" icon={<Link12Regular />}>
+					<span className={styles.link}>
+						<Link12Regular aria-hidden />
 						Prompt-linked
-					</Badge>
+					</span>
 				) : null}
 			</div>
 			{weight !== null ? <LoraWeightField value={weight} name={lora.name} onCommit={(next) => setLoraWeight(lora.id, next)} /> : null}
-			<Tooltip content={removeLabel} relationship="label">
-				<Button appearance="subtle" size="small" icon={<Delete20Regular />} aria-label={removeLabel} onClick={() => removeLora(lora.id)} />
-			</Tooltip>
+			<HoverActions scope="row">
+				<Tooltip content={removeLabel} relationship="label">
+					<Button appearance="subtle" size="small" icon={<Delete20Regular />} aria-label={removeLabel} onClick={() => removeLora(lora.id)} />
+				</Tooltip>
+			</HoverActions>
 		</li>
 	);
 }

@@ -16,15 +16,7 @@ import { ModelResultsGrid } from './ModelResultsGrid';
 import { ModelsToolbar } from './ModelsToolbar';
 
 function NoModelSelected(): JSX.Element {
-	return (
-		<EmptyState icon={CubeRegular} title="Pick a model to see its versions, files and trigger words">
-			<p>Select the name of a model in the results.</p>
-			<p>
-				A card's own button works without opening it: “Download and use” makes a checkpoint the current model and
-				adds a LoRA to the LoRAs of Create.
-			</p>
-		</EmptyState>
-	);
+	return <EmptyState icon={CubeRegular} title="Pick a model to see its versions, files and trigger words" />;
 }
 
 export function ModelsSection(): JSX.Element {

@@ -47,6 +47,7 @@ import { GenerationActionsCompact, GenerationPanel } from '../features/generatio
 import { OutputViewer } from '../features/outputs/OutputViewer';
 import { useLayoutStore } from '../stores/layoutStore';
 import { ariaKeyShortcuts, commandLabel, withShortcut } from '../ui/keyboard';
+import { radius, regionFocusRing, space, surfaces } from '../ui/design';
 import { Splitter } from '../ui/Splitter';
 import { useElementWidth } from './useElementWidth';
 
@@ -85,12 +86,9 @@ const REGION_CONTENT: Readonly<Record<CreateRegionId, ComponentType>> = {
 
 const CompactGenerationActions = memo(GenerationActionsCompact);
 
-const regionFocusRing = {
-	':focus-visible': {
-		outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
-		outlineOffset: `calc(-1 * ${tokens.strokeWidthThick})`,
-	},
-} as const;
+/** Half the gap between two panes: each side of a boundary pays half, so a splitter (straddling the boundary) sits in
+ *  the middle of the gap. */
+const HALF_GAP = `calc(${space.paneGap} / 2)`;
 
 const useStyles = makeStyles({
 	root: {
@@ -100,14 +98,16 @@ const useStyles = makeStyles({
 		minHeight: 0,
 		minWidth: 0,
 	},
+	// On the window canvas: the command bar and the Layout toolbar, no frame.
 	header: {
 		display: 'flex',
 		alignItems: 'center',
 		gap: tokens.spacingHorizontalS,
 		minWidth: 0,
-		paddingRight: tokens.spacingHorizontalS,
-		borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-		backgroundColor: tokens.colorNeutralBackground1,
+		minHeight: '48px',
+		paddingLeft: tokens.spacingHorizontalXS,
+		paddingRight: space.paneGap,
+		borderRadius: radius.pane,
 		...regionFocusRing,
 	},
 	commandBar: {
@@ -125,6 +125,7 @@ const useStyles = makeStyles({
 		overflowX: 'auto',
 		overflowY: 'hidden',
 	},
+	// A region tiles the row; its pane (the surface) sits inside it, the canvas gaps around it.
 	region: {
 		display: 'flex',
 		flexDirection: 'column',
@@ -132,21 +133,34 @@ const useStyles = makeStyles({
 		minHeight: 0,
 		minWidth: 0,
 		overflow: 'hidden',
-		backgroundColor: tokens.colorNeutralBackground1,
+		paddingLeft: HALF_GAP,
+		paddingRight: HALF_GAP,
+		paddingBottom: space.paneGap,
+		borderRadius: radius.pane,
 		...regionFocusRing,
+	},
+	first: {
+		paddingLeft: 0,
+	},
+	last: {
+		paddingRight: space.paneGap,
 	},
 	/** Before the first measure (one layout pass): the board takes the rest. */
 	unmeasuredFill: {
 		flex: 1,
 	},
-	board: {
-		backgroundColor: tokens.colorNeutralBackground2,
+	pane: {
+		display: 'flex',
+		flexDirection: 'column',
+		flex: 1,
+		minHeight: 0,
+		minWidth: 0,
+		overflow: 'hidden',
+		borderRadius: radius.pane,
+		backgroundColor: surfaces.layer,
 	},
-	divider: {
-		borderLeft: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-	},
-	collapsed: {
-		backgroundColor: tokens.colorNeutralBackground3,
+	stage: {
+		backgroundColor: surfaces.stage,
 	},
 	content: {
 		display: 'flex',
@@ -172,7 +186,7 @@ const useStyles = makeStyles({
 	stripLabel: {
 		writingMode: 'vertical-rl',
 		whiteSpace: 'nowrap',
-		color: tokens.colorNeutralForeground2,
+		color: tokens.colorNeutralForeground3,
 		...typographyStyles.caption1Strong,
 	},
 });
@@ -323,16 +337,18 @@ export function CreateSection(): JSX.Element {
 								data-collapsed={isCollapsed ? 'true' : undefined}
 								className={mergeClasses(
 									styles.region,
-									region === 'board' ? styles.board : styles.divider,
-									isCollapsed && styles.collapsed,
+									region === CREATE_REGION_IDS[0] && styles.first,
+									region === CREATE_REGION_IDS[CREATE_REGION_IDS.length - 1] && styles.last,
 									boxes === null && region === 'board' && !isCollapsed && styles.unmeasuredFill,
 								)}
 								style={width === undefined ? undefined : { width }}
 								{...{ [F6_REGION_ATTRIBUTE]: region }}
 							>
-								{isCollapsed ? <CollapsedStrip region={region} onExpand={() => expand(region)} /> : null}
-								<div className={mergeClasses(styles.content, isCollapsed && styles.contentHidden)} hidden={isCollapsed}>
-									<Content />
+								<div className={mergeClasses(styles.pane, region === 'viewer' && !isCollapsed && styles.stage)}>
+									{isCollapsed ? <CollapsedStrip region={region} onExpand={() => expand(region)} /> : null}
+									<div className={mergeClasses(styles.content, isCollapsed && styles.contentHidden)} hidden={isCollapsed}>
+										<Content />
+									</div>
 								</div>
 							</section>
 						</Fragment>

@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import type { LoRASpec, ModelSpec } from '../../api/types';
 import { useLibraryStore } from '../../stores/libraryStore';
 import { useModelCatalogStore } from '../../stores/modelCatalogStore';
+import { openInfoTip } from '../../test/infoTips';
 import { renderWithProviders } from '../../test/render';
-import { LocalLibraryView, ModelFolders } from './LocalLibraryView';
+import { LocalLibraryView, MODEL_FOLDERS_INFO, ModelFolders } from './LocalLibraryView';
 import { INFO, modelSource } from '../../test/modelLibraryData';
 
 const INSTALLED_MODEL: ModelSpec = {
@@ -117,12 +118,15 @@ describe('LocalLibraryView', () => {
 		expect(actions.copyTriggerWords).toHaveBeenCalledWith(['blue hair', 'smile']);
 	});
 
-	it('shows the model folders of the backend', () => {
+	it('shows the model folders of the backend; what they are is behind the info button of the heading', async () => {
 		seed();
-		renderWithProviders(<ModelFolders />);
+		const { user } = renderWithProviders(<ModelFolders />);
 
 		expect(screen.getByRole('heading', { name: 'Model folders', level: 2 })).toBeInTheDocument();
-		expect(screen.getByText(/^Downloads are saved in these folders/)).toBeInTheDocument();
+		expect(screen.queryByText(MODEL_FOLDERS_INFO)).not.toBeInTheDocument();
+		const info = await openInfoTip(user, 'Model folders');
+		expect(info).toHaveTextContent(MODEL_FOLDERS_INFO);
+		expect(MODEL_FOLDERS_INFO).toMatch(/^Downloads are saved in these folders/);
 		const folders = screen.getAllByRole('definition');
 		expect(folders.map((folder) => folder.textContent)).toEqual(['D:/models/checkpoints', 'D:/models/loras', 'D:/models/embeddings']);
 		expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(['Checkpoint', 'LoRA', 'Embedding']);

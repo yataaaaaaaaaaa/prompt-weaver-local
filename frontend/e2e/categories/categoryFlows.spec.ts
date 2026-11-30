@@ -8,6 +8,8 @@ import { assertAppVisible, expectOnTop } from '../support/visibility';
 import type { Category } from '../../src/domain/categories';
 import {
 	boardCommands,
+	cardMenuButton,
+	cardMenuItem,
 	categoriesWritten,
 	describeRule,
 	expectVisualState,
@@ -97,25 +99,42 @@ test('the activation text switches a category between reachable and indirectly d
 	await sea.getByRole('textbox', { name: 'Activation text' }).press('Enter');
 	await written;
 	await expectVisualState(sea, null);
-	await expect(sea.getByRole('button', { name: 'Activation text: Activation text (optional)' })).toBeVisible();
+	// Without an activation text the card shows none (no placeholder row).
+	await expect(sea.getByRole('button', { name: /^Activation text:/ })).toHaveCount(0);
 	expect(named(await storedCategories(backend), 'Sea creatures')?.activation_text).toBe('');
+
+	// Added again from the card's menu: the editor opens at once.
+	await (await cardMenuItem(sea, 'Sea creatures', 'Add activation text')).click();
+	const editor = sea.getByRole('textbox', { name: 'Activation text' });
+	await expect(editor).toBeFocused();
+	const readded = categoriesWritten(page, (categories) => named(categories, 'Sea creatures')?.activation_text === 'deep sea');
+	await editor.fill('deep sea');
+	await editor.press('Enter');
+	await readded;
+	await expectVisualState(sea, 'indirectlyDisabled');
+	await expect(sea.getByRole('button', { name: 'Activation text: deep sea' })).toBeVisible();
 });
 
 test('skip and unskip a category and a sub-prompt', async ({ app, page, backend }, testInfo) => {
 	await app.open();
 	const mood = app.categoryCard('Mood');
-	const skipCategory = mood.getByRole('button', { name: 'Skip category' });
-	await expect(skipCategory).toHaveAttribute('aria-pressed', 'false');
+	// Skip category: a checkable item of the card's menu.
+	const skipCategory = await cardMenuItem(mood, 'Mood', 'Skip category');
+	await expect(skipCategory).toHaveAttribute('aria-checked', 'false');
 	const skippedWritten = categoriesWritten(page, (categories) => named(categories, 'Mood')?.state === 'skip');
 	await skipCategory.click();
 	await skippedWritten;
-	await expect(skipCategory).toHaveAttribute('aria-pressed', 'true');
+	// The menu closes on the choice, the focus back on its trigger.
+	await expect(page.getByRole('menu')).toHaveCount(0);
+	await expect(cardMenuButton(mood, 'Mood')).toBeFocused();
+	await expect(await cardMenuItem(mood, 'Mood', 'Skip category')).toHaveAttribute('aria-checked', 'true');
+	await page.keyboard.press('Escape');
 	await expectVisualState(mood, 'skipped');
 	await expectVisualState(subPromptRow(mood, 'crying'), 'skipped');
 	await app.parkPointer();
 	await saveScreenshot(mood, testInfo, 'mood-skipped');
 	expect(named(await storedCategories(backend), 'Mood')?.state).toBe('skip');
-	await skipCategory.click();
+	await (await cardMenuItem(mood, 'Mood', 'Skip category')).click();
 	await expectVisualState(mood, null);
 	await expectVisualState(subPromptRow(mood, 'crying'), null);
 
@@ -193,7 +212,7 @@ test('add, edit and delete sub-prompts', async ({ app, page, backend }, testInfo
 test('bulk edit: Ctrl+Enter applies, Escape cancels', async ({ app, page }, testInfo) => {
 	await app.open();
 	const weather = app.categoryCard('Weather effects');
-	await weather.getByRole('button', { name: 'Edit all sub-prompts' }).click();
+	await (await cardMenuItem(weather, 'Weather effects', 'Edit all sub-prompts')).click();
 	const bulk = weather.getByRole('textbox', { name: 'All sub-prompts' });
 	await expect(bulk).toBeFocused();
 	await expect(bulk).toHaveValue('lightning bolts\n|\npuddles reflections');
@@ -206,7 +225,7 @@ test('bulk edit: Ctrl+Enter applies, Escape cancels', async ({ app, page }, test
 	await expect(subPromptText(weather, 'lightning bolts')).toBeVisible();
 	await expect(weather.getByRole('textbox', { name: 'All sub-prompts' })).toHaveCount(0);
 
-	await weather.getByRole('button', { name: 'Edit all sub-prompts' }).click();
+	await (await cardMenuItem(weather, 'Weather effects', 'Edit all sub-prompts')).click();
 	await weather.getByRole('textbox', { name: 'All sub-prompts' }).fill('lightning bolts\n|\nsnowfall\n|\nfog');
 	await weather.getByRole('textbox', { name: 'All sub-prompts' }).press('Control+Enter');
 	await expect(weather.getByRole('list', { name: 'Sub-prompts' }).getByRole('listitem')).toHaveText(['lightning bolts', 'snowfall', 'fog']);
@@ -215,7 +234,7 @@ test('bulk edit: Ctrl+Enter applies, Escape cancels', async ({ app, page }, test
 test('delete a category: Cancel keeps it, Delete removes it and its rules', async ({ app, page, backend }, testInfo) => {
 	await app.open();
 	const weather = app.categoryCard('Weather effects');
-	await weather.getByRole('button', { name: 'Delete category' }).click();
+	await (await cardMenuItem(weather, 'Weather effects', 'Delete category')).click();
 	const dialog = page.getByRole('alertdialog', { name: "Delete category 'Weather effects'?" });
 	await expect(dialog).toBeVisible();
 	await assertAppVisible(page, { allowOverlays: true });
@@ -223,10 +242,10 @@ test('delete a category: Cancel keeps it, Delete removes it and its rules', asyn
 	await dialog.getByRole('button', { name: 'Cancel' }).click();
 	await expect(dialog).toHaveCount(0);
 	await expect(weather).toBeVisible();
-	// The focus returns to the button that opened the dialog.
-	await expect(weather.getByRole('button', { name: 'Delete category' })).toBeFocused();
+	// The focus returns to the button that opened the menu of the dialog.
+	await expect(cardMenuButton(weather, 'Weather effects')).toBeFocused();
 
-	await weather.getByRole('button', { name: 'Delete category' }).click();
+	await (await cardMenuItem(weather, 'Weather effects', 'Delete category')).click();
 	const categoryRemoved = categoriesWritten(page, (categories) => !named(categories, 'Weather effects'));
 	const rulesRemoved = rulesWritten(page, (rules) => !rules.join('|').includes('Weather effects'));
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();

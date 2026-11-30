@@ -1,5 +1,6 @@
 // The output actions of the viewer (a Fluent Toolbar named 'Output actions'; arrow keys move between its buttons): the
-// output number and position, First / Previous / Next / Last, Copy prompt, Create character (prefilled from the output),
+// output number and position (always shown), then, revealed while the viewer is hovered or focused
+// (src/ui/HoverActions.tsx), First / Previous / Next / Last, Copy prompt, Create character (prefilled from the output),
 // Add to story (a menu of the stories: the output becomes a new scene), Undo, Delete (the red danger action: it moves the output to the app trash, Undo restores it) and the 'Output details'
 // toggle of the details panel (layout store). Icon-only buttons named by their action; the tooltips add what they do and
 // the keyboard shortcut (aria-keyshortcuts too). The toolbar wraps onto a second row in a narrow viewer.
@@ -24,6 +25,7 @@ import { AddToStoryButton } from '../story/AddToStoryButton';
 import { useLayoutStore } from '../../stores/layoutStore';
 import { selectNavigation, useOutputsStore } from '../../stores/outputsStore';
 import { selectCanUndo, useUndoStore } from '../../stores/undoStore';
+import { HoverActions } from '../../ui/HoverActions';
 import { ariaKeyShortcuts, withShortcut } from '../../ui/keyboard';
 import { useActionClasses } from '../../ui/stateStyles';
 import { positionText } from './OutputDetailsList';
@@ -37,8 +39,8 @@ const useStyles = makeStyles({
 		flexShrink: 0,
 		rowGap: tokens.spacingVerticalXXS,
 		minWidth: 0,
-		borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-		backgroundColor: tokens.colorNeutralBackground1,
+		paddingLeft: tokens.spacingHorizontalS,
+		paddingRight: tokens.spacingHorizontalS,
 	},
 	position: {
 		display: 'flex',
@@ -48,6 +50,9 @@ const useStyles = makeStyles({
 		paddingRight: tokens.spacingHorizontalS,
 		whiteSpace: 'nowrap',
 		fontVariantNumeric: 'tabular-nums',
+	},
+	id: {
+		color: tokens.colorNeutralForeground2,
 	},
 	count: {
 		color: tokens.colorNeutralForeground3,
@@ -123,10 +128,10 @@ export function OutputToolbar(): JSX.Element {
 			}}
 		>
 			<div className={styles.position}>
-				{currentId !== null && hasCurrent ? <Body1Strong>#{currentId}</Body1Strong> : null}
+				{currentId !== null && hasCurrent ? <Body1Strong className={styles.id}>#{currentId}</Body1Strong> : null}
 				<Caption1 className={styles.count}>{positionText(navigation.index, navigation.count)}</Caption1>
 			</div>
-			<div className={styles.group}>
+			<HoverActions scope="card" className={styles.group}>
 				<ActionButton label="First output" icon={<ArrowPrevious20Regular />} disabled={!navigation.canFirst} onClick={() => void first()} />
 				<ActionButton
 					label="Previous output"
@@ -137,9 +142,9 @@ export function OutputToolbar(): JSX.Element {
 				/>
 				<ActionButton label="Next output" icon={<ChevronRight20Regular />} disabled={!navigation.canNext} command="output-next" onClick={() => void next()} />
 				<ActionButton label="Last output" icon={<ArrowNext20Regular />} disabled={!navigation.canLast} onClick={() => void last()} />
-			</div>
-			<ToolbarDivider />
-			<div className={styles.group}>
+			</HoverActions>
+			<HoverActions scope="card" className={styles.group}>
+				<ToolbarDivider />
 				<ActionButton label="Copy prompt" hint="Copy the full prompt of this output" icon={<Copy20Regular />} disabled={!hasPrompt} onClick={() => void copyCurrentPrompt()} />
 				<ActionButton
 					label="Create character"
@@ -158,17 +163,18 @@ export function OutputToolbar(): JSX.Element {
 					disabled={!hasCurrent}
 					onClick={() => void deleteCurrent()}
 				/>
-			</div>
-			<Tooltip content="Show or hide the output details and used sub-prompts" relationship="description">
-				<ToolbarToggleButton
-					className={styles.end}
-					aria-label={VIEWER_LABELS.detailsToggle}
-					appearance="subtle"
-					icon={<PanelBottom20Regular />}
-					name={DETAILS_TOGGLE.name}
-					value={DETAILS_TOGGLE.value}
-				/>
-			</Tooltip>
+			</HoverActions>
+			<HoverActions scope="card" className={styles.end}>
+				<Tooltip content="Show or hide the output details and used sub-prompts" relationship="description">
+					<ToolbarToggleButton
+						aria-label={VIEWER_LABELS.detailsToggle}
+						appearance="subtle"
+						icon={<PanelBottom20Regular />}
+						name={DETAILS_TOGGLE.name}
+						value={DETAILS_TOGGLE.value}
+					/>
+				</Tooltip>
+			</HoverActions>
 		</Toolbar>
 	);
 }

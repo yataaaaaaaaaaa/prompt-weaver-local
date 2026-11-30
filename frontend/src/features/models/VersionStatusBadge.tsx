@@ -1,9 +1,9 @@
 // Status of a downloadable file as the views show it: the single owner of the label, color and icon of every
 // VersionStatusKind (src/domain/modelCatalog.ts), e.g. 'On disk' for a local copy found by the backend. Used by the
 // model result cards and detail panel, the image resources (which add their own resolution states) and the IP-Adapter files of
-// the characters views. StatusBadge renders a look (tint badge with icon) and forwards its ref and extra props, so a
-// Tooltip can wrap it.
-import { Badge, type BadgeProps } from '@fluentui/react-components';
+// the characters views. StatusBadge renders a look (a quiet ghost badge: colored icon and text, no box) and forwards
+// its ref and extra props, so a Tooltip can wrap it.
+import { Badge, mergeClasses, type BadgeProps } from '@fluentui/react-components';
 import {
 	ArrowDownloadRegular,
 	CheckmarkCircleRegular,
@@ -15,6 +15,7 @@ import {
 } from '@fluentui/react-icons';
 import { forwardRef } from 'react';
 import type { VersionStatusKind } from '../../domain/modelCatalog';
+import { useQuietBadgeStyles } from './ModelBadges';
 
 export type StatusBadgeLook = { label: string; color: NonNullable<BadgeProps['color']>; icon: FluentIcon };
 
@@ -30,11 +31,12 @@ export const VERSION_STATUS_BADGES: Readonly<Record<VersionStatusKind, StatusBad
 
 export type StatusBadgeProps = Omit<BadgeProps, 'color' | 'icon' | 'appearance' | 'children'> & { look: StatusBadgeLook };
 
-/** A tint badge with the look's icon, color and label. */
-export const StatusBadge = forwardRef<HTMLDivElement, StatusBadgeProps>(function StatusBadge({ look, ...props }, ref) {
+/** A ghost badge with the look's icon, color and label. */
+export const StatusBadge = forwardRef<HTMLDivElement, StatusBadgeProps>(function StatusBadge({ look, className, ...props }, ref) {
 	const { label, color, icon: Icon } = look;
+	const quiet = useQuietBadgeStyles();
 	return (
-		<Badge ref={ref} appearance="tint" color={color} icon={<Icon />} {...props}>
+		<Badge ref={ref} appearance="ghost" color={color} icon={<Icon />} {...props} className={mergeClasses(color === 'brand' && quiet.brand, className)}>
 			{label}
 		</Badge>
 	);

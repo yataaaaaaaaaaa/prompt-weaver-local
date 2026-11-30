@@ -1,9 +1,13 @@
+// One online search result as a tile (ModelResultCard): preview on top, name, creator, downloads and quiet badges;
+// the everyday action of the picked version (Download and use, Use) over the preview, revealed on hover or focus; a
+// download in progress, a failure or why a version cannot be installed in the tile's body.
 import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RemoteModel, RemoteModelVersion } from '../../api/types';
 import { useLibraryStore } from '../../stores/libraryStore';
 import { useModelCatalogStore, useVersionStatus, type InstallOutcome, type VersionStatus } from '../../stores/modelCatalogStore';
 import { renderWithProviders } from '../../test/render';
+import { REVEAL_ATTRIBUTE, REVEAL_HOST_ATTRIBUTE, REVEAL_OVERLAY_ATTRIBUTE } from '../../ui/HoverActions';
 import { ModelResultCard } from './ModelResultCard';
 import { downloadProgress, GB, installEntry, remoteFile, remoteModel, remoteVersion, versionStatus } from '../../test/modelLibraryData';
 
@@ -34,6 +38,16 @@ function withStatus(build: (model: RemoteModel, version: RemoteModelVersion) => 
 const MODEL = remoteModel();
 const VERSION = MODEL.versions[0];
 
+/** The action sits over the tile's preview, revealed while the tile is hovered or focused. */
+function expectOverPreview(button: HTMLElement): void {
+	const card = screen.getByRole('group', { name: 'Model One' });
+	expect(card).toHaveAttribute(REVEAL_HOST_ATTRIBUTE, 'card');
+	const overlay = button.closest(`[${REVEAL_ATTRIBUTE}]`);
+	expect(overlay).toHaveAttribute(REVEAL_ATTRIBUTE, 'card');
+	expect(overlay).toHaveAttribute(REVEAL_OVERLAY_ATTRIBUTE);
+	expect(within(card).getByRole('img', { name: 'Model One' }).parentElement).toContainElement(button);
+}
+
 beforeEach(() => {
 	vi.mocked(useVersionStatus).mockReset();
 	withStatus(() => ({}));
@@ -47,7 +61,10 @@ describe('ModelResultCard', () => {
 		renderWithProviders(<ModelResultCard model={model} />);
 
 		const card = screen.getByRole('group', { name: 'Model One' });
-		expect(within(card).getByText('by alice · 1,000 downloads')).toBeInTheDocument();
+		// The meta line: the creator and the compact count (read in full by assistive technology).
+		expect(within(card).getByText('by alice')).toBeInTheDocument();
+		expect(within(card).getByText('1K')).toBeInTheDocument();
+		expect(within(card).getByText('1,000 downloads')).toBeInTheDocument();
 		expect(within(card).queryByText('NSFW')).not.toBeInTheDocument();
 		expect(within(card).getByRole('img', { name: 'Model One' })).toHaveAttribute('src', 'https://image.example/v1.jpeg');
 		expect(within(card).getByRole('img', { name: 'Model One' })).toHaveAttribute('loading', 'lazy');
@@ -102,14 +119,16 @@ describe('ModelResultCard', () => {
 		expect(screen.queryByRole('img')).not.toBeInTheDocument();
 	});
 
-	it('remote: downloads and uses the picked version', async () => {
+	it('remote: downloads and uses the picked version from over the preview', async () => {
 		const actions = seedActions();
 		const { user } = renderWithProviders(<ModelResultCard model={MODEL} />);
 
 		// No status badge for a remote version: the card offers 'Download and use'.
 		expect(screen.queryByText('On disk')).not.toBeInTheDocument();
 		expect(screen.queryByText('Available to download')).not.toBeInTheDocument();
-		await user.click(screen.getByRole('button', { name: 'Download and use' }));
+		const download = screen.getByRole('button', { name: 'Download and use' });
+		expectOverPreview(download);
+		await user.click(download);
 
 		expect(actions.install).toHaveBeenCalledWith(MODEL, VERSION);
 		expect(vi.mocked(useVersionStatus)).toHaveBeenLastCalledWith(MODEL, VERSION);
@@ -122,6 +141,7 @@ describe('ModelResultCard', () => {
 
 		expect(screen.getByText('On disk')).toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Download and use' })).not.toBeInTheDocument();
+		expectOverPreview(screen.getByRole('button', { name: 'Use' }));
 		await user.click(screen.getByRole('button', { name: 'Use' }));
 
 		expect(actions.install).toHaveBeenCalledWith(MODEL, VERSION);
@@ -173,6 +193,8 @@ describe('ModelResultCard', () => {
 		expect(bar).toHaveAttribute('aria-valuetext', '1.2 GB of 4.8 GB');
 		expect(screen.getByText('1.2 GB of 4.8 GB')).toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Download and use' })).not.toBeInTheDocument();
+		// A state stays in view in the tile's body: nothing over the preview.
+		expect(screen.getByRole('button', { name: 'Cancel' }).closest(`[${REVEAL_ATTRIBUTE}]`)).toBeNull();
 
 		await user.click(screen.getByRole('button', { name: 'Cancel' }));
 		expect(actions.cancelInstall).toHaveBeenCalledWith('civitai:11:101');
@@ -236,14 +258,15 @@ describe('ModelResultCard', () => {
 		expect(actions.dismissInstallError).toHaveBeenCalledWith('civitai:11:101');
 	});
 
-	it('unavailable: disables the download and shows the reason', () => {
+	it('unavailable: shows only the reason in the tile, no disabled button (the detail panel has it)', () => {
 		seedActions();
 		withStatus(() => ({ kind: 'unavailable', reason: 'Flux.1 D models cannot run locally.', sizeBytes: null }));
 		renderWithProviders(<ModelResultCard model={MODEL} />);
 
 		expect(screen.getByText('Not supported')).toBeInTheDocument();
-		expect(screen.getByRole('button', { name: 'Download and use' })).toBeDisabled();
 		expect(screen.getByText('Flux.1 D models cannot run locally.')).toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'Download and use' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'Use' })).not.toBeInTheDocument();
 	});
 
 	it('shows the version picked in the detail panel', () => {

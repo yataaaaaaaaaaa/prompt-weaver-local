@@ -14,6 +14,7 @@ import {
 	ProgressBar,
 	Subtitle2,
 	tokens,
+	Tooltip,
 	useId,
 } from '@fluentui/react-components';
 import { ArrowDownloadRegular, LibraryRegular } from '@fluentui/react-icons';
@@ -96,23 +97,33 @@ export function DownloadsIndicator(): JSX.Element {
 	const ratio = useTasksStore(selectActiveDownloadRatio);
 	const showSection = useNavigationStore((state) => state.showSection);
 	const [open, setOpen] = useState(false);
+	// The name tooltip never shows over the open popover (and never takes its Escape).
+	const [tip, setTip] = useState(false);
 	const headingId = useId('downloads-heading-');
 	const count = downloads.length;
 	return (
 		<Popover open={open} onOpenChange={(_event, data) => setOpen(data.open)} positioning="after-bottom" withArrow trapFocus>
 			<PopoverTrigger disableButtonEnhancement>
-				<Button
-					appearance="subtle"
-					className={rail.button}
-					icon={{ children: <ArrowDownloadRegular />, className: rail.buttonIcon }}
-					aria-description={runningDownloadsText(count)}
-					aria-expanded={open}
+				<Tooltip
+					content={count > 0 ? `${DOWNLOADS_LABEL}: ${runningDownloadsText(count)}` : DOWNLOADS_LABEL}
+					relationship="inaccessible"
+					positioning="after"
+					visible={tip && !open}
+					onVisibleChange={(_event, data) => setTip(data.visible)}
 				>
-					{DOWNLOADS_LABEL}
-					{count > 0 ? (
-						<ProgressBar className={rail.buttonProgress} value={ratio} max={1} thickness="medium" aria-hidden />
-					) : null}
-				</Button>
+					<Button
+						appearance="subtle"
+						className={rail.button}
+						icon={{ children: <ArrowDownloadRegular />, className: rail.buttonIcon }}
+						aria-label={DOWNLOADS_LABEL}
+						aria-description={runningDownloadsText(count)}
+						aria-expanded={open}
+					>
+						{count > 0 ? (
+							<ProgressBar className={rail.buttonProgress} value={ratio} max={1} thickness="medium" aria-hidden />
+						) : null}
+					</Button>
+				</Tooltip>
 			</PopoverTrigger>
 			<PopoverSurface className={styles.surface} aria-labelledby={headingId}>
 				<Subtitle2 as="h2" id={headingId} className={styles.heading}>

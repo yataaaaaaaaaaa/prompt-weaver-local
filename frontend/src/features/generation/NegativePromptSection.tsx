@@ -11,7 +11,7 @@ export function NegativePromptSection(): JSX.Element {
 		<PaneSection title="Negative prompt">
 			<Textarea
 				aria-label="Negative prompt"
-				rows={6}
+				rows={3}
 				resize="vertical"
 				value={negativePrompt}
 				onChange={(_event, data) => setNegativePrompt(data.value)}

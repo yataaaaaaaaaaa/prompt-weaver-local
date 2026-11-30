@@ -1,18 +1,21 @@
 // Layout primitives of the tool panels (generation panel, detail panels; their scrolling body has no padding):
-// PaneContent = padded column; PaneSection = titled section (heading + optional header actions) separated
-// from the previous one by a divider stroke; PaneGrid = two-column field grid. Shared by every panel view.
-import { makeStyles, mergeClasses, Subtitle2, tokens, useId } from '@fluentui/react-components';
+// PaneContent = padded column; PaneSection = a titled group (src/ui/GroupHeader.tsx: heading, an optional InfoTip
+// instead of a helper sentence, optional header actions) set apart from the previous one by space, not by a line;
+// PaneGrid = two-column field grid. Shared by every panel view.
+import { makeStyles, mergeClasses, tokens, useId } from '@fluentui/react-components';
 import type { CSSProperties, ReactNode } from 'react';
+import { space } from './design';
+import { GroupHeader } from './GroupHeader';
 
 const useStyles = makeStyles({
 	content: {
 		display: 'flex',
 		flexDirection: 'column',
-		gap: tokens.spacingVerticalM,
-		paddingTop: tokens.spacingVerticalM,
-		paddingBottom: tokens.spacingVerticalL,
-		paddingLeft: tokens.spacingHorizontalM,
-		paddingRight: tokens.spacingHorizontalM,
+		gap: space.stack,
+		paddingTop: space.paneInsetY,
+		paddingBottom: tokens.spacingVerticalXXL,
+		paddingLeft: space.paneInsetX,
+		paddingRight: space.paneInsetX,
 		boxSizing: 'border-box',
 		minWidth: 0,
 	},
@@ -22,26 +25,8 @@ const useStyles = makeStyles({
 		gap: tokens.spacingVerticalS,
 		minWidth: 0,
 		':not(:first-child)': {
-			paddingTop: tokens.spacingVerticalM,
-			borderTop: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+			paddingTop: `calc(${space.groupGap} - ${space.stack})`,
 		},
-	},
-	header: {
-		display: 'flex',
-		alignItems: 'center',
-		justifyContent: 'space-between',
-		flexWrap: 'wrap',
-		gap: tokens.spacingHorizontalS,
-	},
-	title: {
-		margin: 0,
-	},
-	actions: {
-		display: 'flex',
-		alignItems: 'center',
-		flexWrap: 'wrap',
-		gap: tokens.spacingHorizontalXS,
-		marginLeft: 'auto',
 	},
 	// Fields keep their own height: a hint under one field never stretches the field next to it.
 	grid: {
@@ -69,21 +54,19 @@ export type PaneSectionProps = {
 	level?: 2 | 3;
 	/** Buttons shown on the right of the heading. */
 	actions?: ReactNode;
+	/** An explanation behind the heading's info button ("About <title>"), instead of a sentence in the section. */
+	info?: ReactNode;
+	/** The info button's topic when it differs from the title ("About <infoTopic>"). */
+	infoTopic?: string;
 	children?: ReactNode;
 };
 
-export function PaneSection({ title, level = 3, actions, children }: PaneSectionProps): JSX.Element {
+export function PaneSection({ title, level = 3, actions, info, infoTopic, children }: PaneSectionProps): JSX.Element {
 	const styles = useStyles();
 	const headingId = useId('pane-section-');
-	const heading = level === 2 ? 'h2' : 'h3';
 	return (
 		<section className={styles.section} aria-labelledby={headingId}>
-			<div className={styles.header}>
-				<Subtitle2 as={heading} id={headingId} className={styles.title}>
-					{title}
-				</Subtitle2>
-				{actions ? <div className={styles.actions}>{actions}</div> : null}
-			</div>
+			<GroupHeader title={title} level={level} id={headingId} info={info} infoTopic={infoTopic} actions={actions} />
 			{children}
 		</section>
 	);

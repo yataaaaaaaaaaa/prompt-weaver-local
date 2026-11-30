@@ -79,7 +79,7 @@ function SceneEditor({ story, scene }: { story: Story; scene: Scene }): JSX.Elem
 				<Field label={STORY_LABELS.sceneTitle}>
 					<Input {...title} />
 				</Field>
-				<Field label={STORY_LABELS.sceneText} hint="Saved when you leave the field (Ctrl+Enter saves too).">
+				<Field label={STORY_LABELS.sceneText}>
 					<Textarea {...text} className={styles.text} resize="vertical" placeholder="What happens in this scene?" />
 				</Field>
 			</PaneSection>
@@ -107,16 +107,16 @@ export function SceneDetail(): JSX.Element {
 	const selectScene = useStoryStore((state) => state.selectScene);
 	if (!story) {
 		return (
-			<EmptyState icon={BookOpenRegular} title="No story selected">
-				The scenes of a story show here: their text, prompt and picture.
-			</EmptyState>
+			<EmptyState icon={BookOpenRegular} title="No story selected" size="small" />
 		);
 	}
 	if (!scene) {
 		return (
-			<EmptyState icon={CursorClickRegular} title="No scene selected">
-				{story.scenes.length > 0 ? 'Select a scene to edit its text, its prompt and its picture.' : 'Add a scene to start the story.'}
-			</EmptyState>
+			<EmptyState
+				icon={CursorClickRegular}
+				title={story.scenes.length > 0 ? 'Select a scene to edit it' : 'Add a scene to start the story'}
+				size="small"
+			/>
 		);
 	}
 	return (

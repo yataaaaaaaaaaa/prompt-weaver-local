@@ -1,7 +1,9 @@
 // Semantic state colors in the real browser, dark and light (projects): every visual state of the sub-prompt rows,
 // the category cards of the prompt board and the Used sub-prompts list (viewer tab) shows the tokens of
-// src/ui/stateColors.ts (browser-computed colors), with readable contrast (text 4.5:1, state borders and icons 3:1), a
-// non-color cue (icon, dashed border, italic / line-through, accessible description) and stable element baselines.
+// src/ui/stateColors.ts (browser-computed colors), calm: rows and cards as a tint and an accent bar on their start edge
+// (never a box), the association chips as a ring; with readable contrast (text 4.5:1, state bars, rings and icons
+// 3:1), a non-color cue (icon, dashed bar, italic / line-through, accessible description) and stable element
+// baselines. The row actions are revealed by hover (checked here in the real browser).
 import type { Locator, Page } from '@playwright/test';
 import { ACTION_COLORS, STATE_COLORS, type VisualState } from '../../src/ui/stateColors';
 import type { AppDriver } from '../support/app';
@@ -14,7 +16,9 @@ import {
 	boardScroller,
 	cardHeader,
 	categoryButton,
+	cardMenuItem,
 	expectFrameColors,
+	expectRowColors,
 	expectSurfaceColors,
 	expectVisualState,
 	promptButton,
@@ -24,12 +28,9 @@ import {
 	usedRow,
 } from './categoryDriver';
 
-/** States whose border identifies them (skipped keeps the neutral card stroke: its cues are the muted, struck-through
- *  text and the checked Skip toggle). */
+/** States whose accent bar identifies them (skipped has none: its cues are the muted, struck-through text, its icon and
+ *  the checked Skip toggle). */
 const BORDER_STATES: readonly VisualState[] = ['forbiddenLocked', 'forbidden', 'associated', 'current', 'locked', 'indirectlyDisabled'];
-
-/** Rows whose text is preceded by the state icon (locked and skipped show theirs on the checked toggles). */
-const ROW_ICON_STATES: readonly VisualState[] = ['forbiddenLocked', 'forbidden', 'associated', 'current', 'indirectlyDisabled'];
 
 async function iconColor(button: Locator): Promise<string> {
 	return computedStyle(button.locator('.fui-Button__icon'), 'color');
@@ -39,26 +40,25 @@ async function iconColor(button: Locator): Promise<string> {
 async function expectRowState(page: Page, card: Locator, text: string, state: VisualState): Promise<void> {
 	const row = subPromptRow(card, text);
 	await expectVisualState(row, state);
-	await expectSurfaceColors(page, row, state);
+	await expectRowColors(page, row, state);
 
 	const rowBackground = await computedStyle(row, 'background-color');
 	const textColor = await computedStyle(subPromptText(card, text), 'color');
 	expect(contrastRatio(textColor, rowBackground), `${state} row text contrast`).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
 	if (BORDER_STATES.includes(state)) {
-		const border = await computedStyle(row, 'border-top-color');
-		expect(contrastRatio(border, rowBackground), `${state} row border vs its background`).toBeGreaterThanOrEqual(MIN_GRAPHICS_CONTRAST);
-		expect(contrastRatio(border, await paintedBackground(row.locator('xpath=..'))), `${state} row border vs the card`).toBeGreaterThanOrEqual(MIN_GRAPHICS_CONTRAST);
+		const bar = await computedStyle(row, 'border-left-color');
+		expect(contrastRatio(bar, rowBackground), `${state} row bar vs its background`).toBeGreaterThanOrEqual(MIN_GRAPHICS_CONTRAST);
+		expect(contrastRatio(bar, await paintedBackground(row.locator('xpath=..'))), `${state} row bar vs the card`).toBeGreaterThanOrEqual(MIN_GRAPHICS_CONTRAST);
 	}
 
 	await expect(subPromptText(card, text)).toHaveAccessibleDescription(STATE_COLORS[state].label);
+	// Every state shows its icon before the text (the toggles are only revealed on hover).
 	const icon = row.locator(`[data-state-icon="${state}"]`);
-	if (ROW_ICON_STATES.includes(state)) {
-		await expect(icon).toBeVisible();
-		const accent = await computedStyle(icon, 'color');
-		expect(accent).toBe(await resolveColor(page, STATE_COLORS[state].accent));
+	await expect(icon).toBeVisible();
+	const accent = await computedStyle(icon, 'color');
+	expect(accent).toBe(await resolveColor(page, STATE_COLORS[state].accent));
+	if (state !== 'skipped') {
 		expect(contrastRatio(accent, rowBackground), `${state} icon contrast`).toBeGreaterThanOrEqual(MIN_GRAPHICS_CONTRAST);
-	} else {
-		await expect(icon).toHaveCount(0);
 	}
 	if (state === 'indirectlyDisabled') {
 		expect(await computedStyle(subPromptText(card, text), 'font-style')).toBe('italic');
@@ -74,7 +74,9 @@ async function expectCardState(page: Page, app: AppDriver, name: string, state: 
 	await expectVisualState(card, state);
 	if (state === null) {
 		await expect(card).not.toHaveAttribute('aria-description');
-		expect(await computedStyle(card, 'border-top-style')).toBe('solid');
+		// A plain card has no frame at all (a calm card surface).
+		expect(await computedStyle(card, 'border-top-style')).toBe('none');
+		expect(await computedStyle(card, 'border-left-style')).toBe('none');
 		await expect(cardHeader(card).getByRole('img')).toHaveCount(0);
 		return;
 	}
@@ -82,8 +84,8 @@ async function expectCardState(page: Page, app: AppDriver, name: string, state: 
 	await expect(card).toHaveAttribute('aria-description', STATE_COLORS[state].label);
 	await expect(cardHeader(card).getByRole('img', { name: STATE_COLORS[state].label })).toBeVisible();
 	if (BORDER_STATES.includes(state)) {
-		const frame = await computedStyle(card, 'border-top-color');
-		expect(contrastRatio(frame, await paintedBackground(boardScroller(app))), `${state} frame vs the board`).toBeGreaterThanOrEqual(MIN_GRAPHICS_CONTRAST);
+		const bar = await computedStyle(card, 'border-left-color');
+		expect(contrastRatio(bar, await paintedBackground(boardScroller(app))), `${state} bar vs the board`).toBeGreaterThanOrEqual(MIN_GRAPHICS_CONTRAST);
 	}
 	const header = cardHeader(card);
 	const headerBackground = await computedStyle(header, 'background-color');
@@ -139,35 +141,50 @@ test.describe('sub-prompt rows', () => {
 		await saveScreenshot(page, testInfo, 'locked-source');
 	});
 
-	test('action intents: red Delete, filled amber active Skip, purple Lock', async ({ app, page }, testInfo) => {
+	test('action intents: red Delete, amber active Skip, purple Lock; the row actions are revealed by hover', async ({ app, page }, testInfo) => {
 		await app.open();
 		const outfit = app.categoryCard('Outfit');
-		const deleteButton = subPromptRow(outfit, 'red dress').getByRole('button', { name: 'Delete sub-prompt' });
-		await expect.poll(() => iconColor(deleteButton)).toBe(await resolveColor(page, ACTION_COLORS.danger.subtleForeground));
-		const categoryDelete = outfit.getByRole('button', { name: 'Delete category' });
-		expect(await iconColor(categoryDelete)).toBe(await resolveColor(page, ACTION_COLORS.danger.subtleForeground));
+		const redDress = subPromptRow(outfit, 'red dress');
+		const deleteButton = redDress.getByRole('button', { name: 'Delete sub-prompt' });
 
+		// At rest the row's actions are transparent; the pointer over the row reveals them.
+		await app.parkPointer({ blur: true });
+		await expect.poll(() => computedStyle(deleteButton, 'opacity')).toBe('0');
+		await redDress.hover();
+		await expect.poll(() => computedStyle(deleteButton, 'opacity')).toBe('1');
+		await expect.poll(() => iconColor(deleteButton)).toBe(await resolveColor(page, ACTION_COLORS.danger.subtleForeground));
+		await app.parkPointer({ blur: true });
+		await expect.poll(() => computedStyle(deleteButton, 'opacity')).toBe('0');
+
+		// Delete category: the red item of the card's menu.
+		const categoryDelete = await cardMenuItem(outfit, 'Outfit', 'Delete category');
+		await expect
+			.poll(() => computedStyle(categoryDelete.locator('.fui-MenuItem__icon'), 'color'))
+			.toBe(await resolveColor(page, ACTION_COLORS.danger.subtleForeground));
+		await page.keyboard.press('Escape');
+
+		// An active Skip: the amber icon on the pressed toggle (the row also shows the skipped icon and text).
 		const activeSkip = subPromptRow(outfit, 'armor, cape').getByRole('button', { name: 'Skip sub-prompt' });
 		await expect(activeSkip).toHaveAttribute('aria-pressed', 'true');
-		expect(await computedStyle(activeSkip, 'background-color')).toBe(await resolveColor(page, ACTION_COLORS.warning.background));
-		expect(await iconColor(activeSkip)).toBe(await resolveColor(page, ACTION_COLORS.warning.foreground));
-		expect(contrastRatio(await iconColor(activeSkip), await computedStyle(activeSkip, 'background-color'))).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
-		const activeSkipBorder = await computedStyle(activeSkip, 'border-top-color');
-		expect(activeSkipBorder).toBe(await resolveColor(page, ACTION_COLORS.warning.border));
-		expect(contrastRatio(activeSkipBorder, await paintedBackground(subPromptRow(outfit, 'armor, cape')))).toBeGreaterThanOrEqual(MIN_GRAPHICS_CONTRAST);
+		await subPromptRow(outfit, 'armor, cape').hover();
+		await expect.poll(() => iconColor(activeSkip)).toBe(await resolveColor(page, ACTION_COLORS.warning.subtleForeground));
+		expect(contrastRatio(await iconColor(activeSkip), await paintedBackground(activeSkip))).toBeGreaterThanOrEqual(MIN_GRAPHICS_CONTRAST);
 		const inactiveSkip = subPromptRow(outfit, 'red dress').getByRole('button', { name: 'Skip sub-prompt' });
-		expect(await computedStyle(inactiveSkip, 'background-color')).not.toBe(await resolveColor(page, ACTION_COLORS.warning.background));
+		expect(await iconColor(inactiveSkip)).not.toBe(await resolveColor(page, ACTION_COLORS.warning.subtleForeground));
 
+		// Skip category: the checked item of the skipped card's menu.
 		const lighting = app.categoryCard('Lighting');
-		const skipCategory = lighting.getByRole('button', { name: 'Skip category' });
-		await expect(skipCategory).toHaveAttribute('aria-pressed', 'true');
-		expect(await computedStyle(skipCategory, 'background-color')).toBe(await resolveColor(page, ACTION_COLORS.warning.background));
+		await expect(await cardMenuItem(lighting, 'Lighting', 'Skip category')).toHaveAttribute('aria-checked', 'true');
+		await page.keyboard.press('Escape');
 
-		const lock = subPromptRow(app.categoryCard('Subject'), '1girl, silver hair').getByRole('button', { name: 'Lock sub-prompt' });
+		const subjectRow = subPromptRow(app.categoryCard('Subject'), '1girl, silver hair');
+		const lock = subjectRow.getByRole('button', { name: 'Lock sub-prompt' });
 		await expect(lock).toHaveAttribute('aria-pressed', 'true');
-		const lockColor = await iconColor(lock);
-		expect(lockColor).toBe(await resolveColor(page, STATE_COLORS.locked.accent));
-		expect(contrastRatio(lockColor, await paintedBackground(lock))).toBeGreaterThanOrEqual(MIN_GRAPHICS_CONTRAST);
+		await subjectRow.hover();
+		await expect.poll(() => iconColor(lock)).toBe(await resolveColor(page, STATE_COLORS.locked.accent));
+		expect(contrastRatio(await iconColor(lock), await paintedBackground(lock))).toBeGreaterThanOrEqual(MIN_GRAPHICS_CONTRAST);
+		// The row is used by the current output (its strongest state) and keeps a lock mark at rest.
+		await expect(subjectRow.locator('[data-lock-icon]')).toBeVisible();
 		await app.parkPointer();
 		await saveScreenshot(app.categoryCard('Subject'), testInfo, 'subject-locked');
 	});
@@ -252,11 +269,11 @@ test.describe('Used sub-prompts list', () => {
 		await app.parkPointer();
 		await expectEndpointState(page, promptButton(outfitRow), 'associated');
 		await expectVisualState(outfitRow, 'associated');
-		await expectSurfaceColors(page, outfitRow, 'associated');
+		await expectRowColors(page, outfitRow, 'associated');
 		await expectEndpointState(page, promptButton(moodRow), 'forbidden');
 		await expect(promptButton(moodRow)).toHaveAttribute('aria-pressed', 'false');
 		await expectVisualState(moodRow, 'forbidden');
-		await expectSurfaceColors(page, moodRow, 'forbidden');
+		await expectRowColors(page, moodRow, 'forbidden');
 		await expectVisualState(categoryButton(moodRow), null);
 		await app.parkPointer();
 		await saveScreenshot(used, testInfo, 'used-forbidden');

@@ -15,7 +15,7 @@ export function CharacterLorasField(): JSX.Element {
 		<WeightedLorasField
 			label="LoRAs"
 			listLabel="Character LoRAs"
-			hint="Character LoRAs apply first while the character is active; their weight wins over the selected weight."
+			info="Character LoRAs apply first while the character is active; their weight wins over the selected weight."
 			items={formLoras}
 			onAdd={addFormLora}
 			onRemove={removeFormLora}

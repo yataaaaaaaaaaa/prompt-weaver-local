@@ -1,8 +1,9 @@
 // The session information at the bottom of the navigation rail: the 'About' button and its popover, which names the
 // data directory the backend uses (sessionStore.dataDir, where outputs, saved state, trash and characters live) and
 // the backend address. The one place the UI shows the data directory.
-import { Body1, Button, Caption1, makeStyles, Popover, PopoverSurface, PopoverTrigger, Subtitle2, tokens, useId } from '@fluentui/react-components';
+import { Body1, Button, Caption1, makeStyles, Popover, PopoverSurface, PopoverTrigger, Subtitle2, tokens, Tooltip, useId } from '@fluentui/react-components';
 import { InfoRegular } from '@fluentui/react-icons';
+import { useState } from 'react';
 import { BACKEND_URL } from '../api/config';
 import { useSessionStore } from '../stores/sessionStore';
 import { useRailStyles } from './railStyles';
@@ -44,12 +45,21 @@ export function AboutButton(): JSX.Element {
 	const dataDir = useSessionStore((state) => state.dataDir);
 	const headingId = useId('about-heading-');
 	const lines = aboutLines(dataDir);
+	const [open, setOpen] = useState(false);
+	// The name tooltip never shows over the open popover (and never takes its Escape).
+	const [tip, setTip] = useState(false);
 	return (
-		<Popover positioning="after-bottom" withArrow>
+		<Popover open={open} onOpenChange={(_event, data) => setOpen(data.open)} positioning="after-bottom" withArrow>
 			<PopoverTrigger disableButtonEnhancement>
-				<Button appearance="subtle" className={rail.button} icon={{ children: <InfoRegular />, className: rail.buttonIcon }}>
-					{ABOUT_LABEL}
-				</Button>
+				<Tooltip
+					content={ABOUT_LABEL}
+					relationship="inaccessible"
+					positioning="after"
+					visible={tip && !open}
+					onVisibleChange={(_event, data) => setTip(data.visible)}
+				>
+					<Button appearance="subtle" className={rail.button} icon={{ children: <InfoRegular />, className: rail.buttonIcon }} aria-label={ABOUT_LABEL} />
+				</Tooltip>
 			</PopoverTrigger>
 			<PopoverSurface className={styles.surface} aria-labelledby={headingId}>
 				<Subtitle2 as="h2" id={headingId} className={styles.heading}>

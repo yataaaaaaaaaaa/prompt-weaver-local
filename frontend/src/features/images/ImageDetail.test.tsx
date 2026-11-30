@@ -19,6 +19,7 @@ import {
 import { DETAIL_TWEAKER, DETAIL_TWEAKER_VERSION, downloadProgress, installEntry } from '../../test/modelLibraryData';
 import { renderWithProviders } from '../../test/render';
 import { ImageDetail } from './ImageDetail';
+import { USE_LORAS_HINT } from './ImageResources';
 
 vi.mock('../../stores/imageLibraryStore', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('../../stores/imageLibraryStore')>();
@@ -159,11 +160,12 @@ describe('ImageDetail overview', () => {
 		expect(screen.queryByRole('button')).not.toBeInTheDocument();
 	});
 
-	it('toggles the favorite', async () => {
+	it('toggles the favorite (an icon toggle named Favorite)', async () => {
 		const actions = seedActions();
 		const { user } = renderDetail();
 
 		const favorite = screen.getByRole('button', { name: 'Favorite' });
+		expect(favorite).toHaveTextContent('');
 		expect(favorite).toHaveAttribute('aria-pressed', 'false');
 		await user.click(favorite);
 		expect(actions.toggleFavorite).toHaveBeenCalledWith(KEY);
@@ -172,10 +174,11 @@ describe('ImageDetail overview', () => {
 		expect(favorite).toHaveAttribute('aria-pressed', 'true');
 	});
 
-	it('copies the prompt, unless the image publishes none', async () => {
+	it('copies the prompt (an icon button), unless the image publishes none', async () => {
 		const actions = seedActions();
 		const { user, unmount } = renderDetail();
 
+		expect(screen.getByRole('button', { name: 'Copy prompt' })).toHaveTextContent('');
 		await user.click(screen.getByRole('button', { name: 'Copy prompt' }));
 		expect(actions.copyPrompt).toHaveBeenCalledWith(KEY);
 		unmount();
@@ -396,8 +399,11 @@ describe('ImageDetail LoRAs', () => {
 		const actions = seedActions();
 		const { user } = renderDetail();
 
-		expect(screen.getByText('Sets exactly these LoRAs with these weights; missing ones are downloaded first.')).toBeInTheDocument();
-		await user.click(screen.getByRole('button', { name: 'Use these LoRAs' }));
+		// What it does is the button's tooltip (its description), not a caption beside it.
+		const use = screen.getByRole('button', { name: 'Use these LoRAs' });
+		expect(use).toHaveAccessibleDescription(USE_LORAS_HINT);
+		expect(USE_LORAS_HINT).toBe('Sets exactly these LoRAs with these weights; missing ones are downloaded first.');
+		await user.click(use);
 
 		expect(actions.applyImageLoras).toHaveBeenCalledWith(KEY);
 	});

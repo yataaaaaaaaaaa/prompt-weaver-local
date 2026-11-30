@@ -19,6 +19,7 @@ import { ArrowClockwiseRegular, ArrowRightRegular, DismissRegular, PeopleRegular
 import type { ReactNode } from 'react';
 import { useCharactersStore, useGalleryCharacters } from '../../stores/charactersStore';
 import { goToSectionAction, useNavigationStore } from '../../stores/navigationStore';
+import { elevation, radius, surfaces } from '../../ui/design';
 import { EmptyState } from '../../ui/EmptyState';
 import { CharacterCard } from './CharacterCard';
 import { NewCharacterButton } from './NewCharacterButton';
@@ -32,7 +33,7 @@ const useStyles = makeStyles({
 	},
 	grid: {
 		display: 'grid',
-		gridTemplateColumns: 'repeat(auto-fill, minmax(176px, 1fr))',
+		gridTemplateColumns: 'repeat(auto-fill, minmax(184px, 1fr))',
 		gap: tokens.spacingHorizontalM,
 		margin: 0,
 		// Room for the selected card's frame (an outline drawn outside the card).
@@ -66,9 +67,9 @@ const useStyles = makeStyles({
 		paddingBottom: tokens.spacingVerticalS,
 		paddingLeft: tokens.spacingHorizontalM,
 		paddingRight: tokens.spacingHorizontalM,
-		borderRadius: tokens.borderRadiusMedium,
-		backgroundColor: tokens.colorNeutralBackground1,
-		boxShadow: tokens.shadow2,
+		borderRadius: radius.card,
+		backgroundColor: surfaces.card,
+		boxShadow: elevation.card,
 	},
 	wayText: {
 		display: 'flex',

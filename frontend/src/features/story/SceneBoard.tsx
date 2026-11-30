@@ -20,6 +20,7 @@ import { useBoardDrag } from '../categories/useBoardDrag';
 import { SCENE_PICTURE_HEIGHT, SceneCard } from './SceneCard';
 import { StoryHeader } from './StoryHeader';
 import { STORY_LABELS } from './storyLabels';
+import { radius, surfaces } from '../../ui/design';
 
 /** Marks the grid item of a scene card (value: the scene id): the drag controller finds the card under the pointer. */
 export const SCENE_CARD_ATTRIBUTE = 'data-scene-card';
@@ -53,9 +54,12 @@ const useStyles = makeStyles({
 		maxWidth: 'none',
 		flexDirection: 'column',
 		gap: tokens.spacingVerticalS,
-		border: `${tokens.strokeWidthThick} dashed ${tokens.colorNeutralStroke1}`,
-		borderRadius: tokens.borderRadiusLarge,
-		color: tokens.colorNeutralForeground2,
+		borderRadius: radius.card,
+		backgroundColor: surfaces.subtleHover,
+		color: tokens.colorNeutralForeground3,
+		':hover': {
+			backgroundColor: surfaces.subtleSelected,
+		},
 	},
 });
 

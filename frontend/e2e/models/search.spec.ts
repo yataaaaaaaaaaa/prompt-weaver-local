@@ -36,7 +36,10 @@ test('the default search lists the catalog as a grid of compact cards with reada
 	await expect(section.getByRole('heading', { name: 'Models', level: 1 })).toBeVisible();
 
 	const aurora = resultCard(section, 'Aurora XL');
-	await expect(aurora.getByText('by aurora-team · 120,400 downloads')).toBeVisible();
+	// The meta line: the creator and the compact download count (named in full for assistive technology).
+	await expect(aurora.getByText('by aurora-team', { exact: true })).toBeVisible();
+	await expect(aurora.getByText('120.4K', { exact: true })).toBeVisible();
+	await expect(aurora.getByText('120,400 downloads', { exact: true })).toBeAttached();
 	await expect(aurora.getByText('Checkpoint', { exact: true })).toBeVisible();
 	await expect(aurora.getByText('SDXL 1.0', { exact: true })).toBeVisible();
 	await expectOnTop(aurora.getByRole('button', { name: 'Download and use' }));
@@ -52,10 +55,10 @@ test('the default search lists the catalog as a grid of compact cards with reada
 
 	// Nothing picked yet: the detail panel says what it shows.
 	await expect(modelDetail(section).getByRole('heading', { name: EMPTY_DETAIL })).toBeVisible();
-	await expectReadable(modelDetail(section).getByText(/Download and use/));
+	await expectReadable(modelDetail(section).getByRole('heading', { name: EMPTY_DETAIL }));
 	// Every badge (kind, base model, status) reads in this theme.
 	await expectReadable(resultList(section).locator('.fui-Badge'));
-	await expectReadable(section.getByText(/ downloads$/));
+	await expectReadable(resultList(section).getByText(/^by /));
 
 	await app.parkPointer();
 	await saveScreenshot(page, testInfo, 'models');
@@ -191,7 +194,7 @@ test('the detail panel opens from the keyboard; Escape and Close return the focu
 	await assertAppVisible(page);
 });
 
-test('each result shows its status and the matching action', async ({ app }, testInfo) => {
+test('each result shows its status and the matching action', async ({ app, page }, testInfo) => {
 	const section = await openModels(app);
 
 	// Nothing local: no status badge, 'Download and use'.
@@ -215,16 +218,20 @@ test('each result shows its status and the matching action', async ({ app }, tes
 	await expect(statusBadge(neon, 'On disk')).toBeVisible();
 	await expect(neon.getByRole('button', { name: 'Use', exact: true })).toBeVisible();
 
-	// A base model the runtime cannot load, and a pickle file: 'Not supported', disabled, with the reason.
+	// A base model the runtime cannot load, and a pickle file: 'Not supported' with the reason, no action on the tile
+	// (the detail panel keeps the disabled button).
 	const flux = resultCard(section, 'Flux Glow');
 	await expect(statusBadge(flux, 'Not supported')).toBeVisible();
-	await expect(flux.getByRole('button', { name: 'Download and use' })).toBeDisabled();
-	await expect(flux.getByText("Base model 'Flux.1 D' is not supported by the local runtime.")).toBeVisible();
+	await expect(flux.getByRole('button', { name: 'Download and use' })).toHaveCount(0);
+	// Why: the status badge's description and tooltip.
+	await expect(statusBadge(flux, 'Not supported')).toHaveAccessibleDescription("Base model 'Flux.1 D' is not supported by the local runtime.");
 	const legacy = resultCard(section, 'Legacy Ink Lines');
 	await expect(statusBadge(legacy, 'Not supported')).toBeVisible();
-	await expect(legacy.getByRole('button', { name: 'Download and use' })).toBeDisabled();
-	await expect(legacy.getByText(/only SafeTensors files are downloaded/)).toBeVisible();
-	await expectReadable(legacy.getByText(/only SafeTensors files are downloaded/));
+	await expect(legacy.getByRole('button', { name: 'Download and use' })).toHaveCount(0);
+	await expect(statusBadge(legacy, 'Not supported')).toHaveAccessibleDescription(/only SafeTensors files are downloaded/);
+	await statusBadge(legacy, 'Not supported').focus();
+	await expect(page.getByRole('tooltip')).toContainText('only SafeTensors files are downloaded');
+	await app.parkPointer({ blur: true });
 
 	for (const [card, name] of [
 		[dreamline, 'in-library'],

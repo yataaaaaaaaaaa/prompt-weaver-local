@@ -8,7 +8,7 @@ import { saveScreenshot } from '../support/screenshots';
 import { assertAppVisible, boxOf, intersects, type Box } from '../support/visibility';
 import {
 	boardCards,
-	boardCommands,
+	boardMenuItem,
 	boardScroller,
 	boardSearch,
 	boardWritten,
@@ -55,13 +55,13 @@ test('42 categories: a grid without overlap, search, Collapse all within two scr
 	await expect(boardCards(app)).toHaveCount(42);
 
 	// Collapse all: every header within about two screens of the board.
-	await boardCommands(app).getByRole('button', { name: 'Collapse all' }).click();
+	await (await boardMenuItem(app, 'Collapse all')).click();
 	await expect(app.createRegion('board').getByRole('list', { name: 'Sub-prompts' })).toHaveCount(0);
 	const { scrollHeight, clientHeight } = await boardScroller(app).evaluate((element) => ({ scrollHeight: element.scrollHeight, clientHeight: element.clientHeight }));
 	expect(scrollHeight, 'collapsed board height').toBeLessThanOrEqual(2 * clientHeight);
 	await app.parkPointer({ blur: true });
 	await saveScreenshot(app.createRegion('board'), testInfo, 'board-42-collapsed');
-	await boardCommands(app).getByRole('button', { name: 'Expand all' }).click();
+	await (await boardMenuItem(app, 'Expand all')).click();
 	await expect(app.createRegion('board').getByRole('list', { name: 'Sub-prompts' })).toHaveCount(42);
 
 	// Keyboard: Quality (40th) to the front.

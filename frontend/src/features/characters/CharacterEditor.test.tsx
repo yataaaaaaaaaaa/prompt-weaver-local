@@ -13,6 +13,7 @@ import { renderWithProviders } from '../../test/render';
 import { CharacterEditor } from './CharacterEditor';
 import { CHARACTER_FOCUS_ATTRIBUTE } from './useCharactersSectionFocus';
 import { characterForm, editorState, seedCharacterActions, seedIpAdapterActions } from '../../test/characterStores';
+import { closeInfo, fieldInfoButton, openFieldInfo } from '../../test/infoTips';
 import { hasActionIntent } from '../../test/stateClasses';
 
 const LORA_A: LoRASpec = { id: 'a', name: 'Lora A', path: 'C:/loras/a.safetensors', source: null };
@@ -50,12 +51,23 @@ describe('CharacterEditor fields', () => {
 		expect(saveButton()).toBeEnabled();
 	});
 
-	it('explains how tags are written and used', () => {
-		renderEditor();
+	it('explains how tags are written and used, and the seed lock, behind the info buttons of their labels', async () => {
+		const { user } = renderEditor();
 
-		expect(screen.getByRole('textbox', { name: 'Identity tags' })).toHaveAccessibleDescription(/^Comma-separated appearance tags/);
-		expect(screen.getByRole('textbox', { name: 'Outfit tags' })).toHaveAccessibleDescription(/kept separate from the identity/);
-		expect(screen.getByRole('textbox', { name: 'Negative tags' })).toHaveAccessibleDescription(/appended to the negative prompt/);
+		const explanations: ReadonlyArray<readonly [string, RegExp]> = [
+			['Identity tags', /^Comma-separated appearance tags/],
+			['Outfit tags', /kept separate from the identity/],
+			['Negative tags', /appended to the negative prompt/],
+			['Seed', /^Locked, it replaces the image seed while the character is active/],
+		];
+		for (const [label, explanation] of explanations) {
+			// Not a sentence under the field any more: the field has no description, its label an info button.
+			expect(screen.getByRole('textbox', { name: label })).not.toHaveAccessibleDescription();
+			const note = await openFieldInfo(user, label);
+			expect(note).toHaveTextContent(explanation);
+			await closeInfo(user, note);
+			expect(fieldInfoButton(label)).toHaveAttribute('aria-expanded', 'false');
+		}
 	});
 
 	it('binds every text field to updateForm', async () => {
@@ -180,10 +192,11 @@ describe('CharacterEditor LoRAs', () => {
 		expect(hasActionIntent(remove, 'subtle', 'danger')).toBe(true);
 		await user.click(remove);
 		expect(actions.removeFormLora).toHaveBeenCalledWith('a');
-		// The rows and the picker are one group, named by its visible label.
+		// The rows and the picker are one group, named by its visible label; what they do is behind the label's info.
 		const group = screen.getByRole('group', { name: 'LoRAs' });
 		expect(within(group).getByRole('list', { name: 'Character LoRAs' })).toBeInTheDocument();
-		expect(within(group).getByRole('combobox', { name: 'Add a LoRA' })).toHaveAccessibleDescription(/Character LoRAs apply first/);
+		expect(within(group).getByRole('combobox', { name: 'Add a LoRA' })).not.toHaveAccessibleDescription();
+		expect(await openFieldInfo(user, 'LoRAs', group)).toHaveTextContent(/^Character LoRAs apply first/);
 	});
 
 	it('adds a library LoRA from the combobox (filtered by the typed text; present ones not pickable)', async () => {

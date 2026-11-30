@@ -14,11 +14,13 @@
 // The dock can be collapsed (`dockCollapsed`, its owner's state): it becomes a narrow strip with an 'Expand <dock>'
 // button and its vertical name, and the detail panel takes the room back; the panel stays mounted (hidden), so it keeps
 // its state. Collapsing moves the focus from the panel to the Expand button, expanding moves it to the dock.
-import { Button, makeStyles, mergeClasses, Title3, Tooltip, tokens, typographyStyles } from '@fluentui/react-components';
+import { Button, makeStyles, mergeClasses, Tooltip, tokens, typographyStyles } from '@fluentui/react-components';
 import { PanelRightExpandRegular } from '@fluentui/react-icons';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { F6_REGION_ATTRIBUTE } from '../app/sections';
+import { radius, regionFocusRing, space, surfaces } from './design';
 import { EXPAND_DOCK_ATTRIBUTE, expandDockLabel } from './dockLabels';
+import { useTextStyles } from './Surface';
 
 /** Width of the detail panel: about a third of the section, at least 360 px and at most 560 px. */
 export const DETAIL_PANEL_WIDTH = 'clamp(360px, 34%, 560px)';
@@ -59,19 +61,18 @@ const useStyles = makeStyles({
 		minHeight: 0,
 		minWidth: 0,
 	},
+	// On the window canvas: the title and the toolbar, no frame.
 	header: {
 		display: 'flex',
 		alignItems: 'center',
 		flexWrap: 'wrap',
-		columnGap: tokens.spacingHorizontalL,
+		columnGap: tokens.spacingHorizontalXL,
 		rowGap: tokens.spacingVerticalS,
-		padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalL}`,
-		borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-		backgroundColor: tokens.colorNeutralBackground1,
+		padding: `${tokens.spacingVerticalM} ${space.pageX} ${tokens.spacingVerticalM} ${space.paneInsetX}`,
 		minWidth: 0,
+		borderRadius: radius.pane,
 	},
 	title: {
-		margin: 0,
 		flexShrink: 0,
 	},
 	toolbar: {
@@ -82,29 +83,28 @@ const useStyles = makeStyles({
 		flex: 1,
 		minWidth: 0,
 	},
+	// The panes: layers separated by canvas gaps (and from the window's end and bottom edges).
 	body: {
 		display: 'grid',
+		columnGap: space.paneGap,
+		paddingRight: space.paneGap,
+		paddingBottom: space.paneGap,
 		minHeight: 0,
 		minWidth: 0,
+	},
+	pane: {
+		minHeight: 0,
+		minWidth: 0,
+		backgroundColor: surfaces.layer,
+		borderRadius: radius.pane,
 	},
 	navigation: {
-		minHeight: 0,
-		minWidth: 0,
 		overflow: 'auto',
-		borderRight: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-		backgroundColor: tokens.colorNeutralBackground1,
 	},
 	dock: {
-		minHeight: 0,
-		minWidth: 0,
 		overflow: 'hidden',
 		display: 'flex',
 		flexDirection: 'column',
-		borderLeft: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-		backgroundColor: tokens.colorNeutralBackground1,
-	},
-	dockCollapsed: {
-		backgroundColor: tokens.colorNeutralBackground3,
 	},
 	dockContent: {
 		display: 'flex',
@@ -130,31 +130,19 @@ const useStyles = makeStyles({
 	stripLabel: {
 		writingMode: 'vertical-rl',
 		whiteSpace: 'nowrap',
-		color: tokens.colorNeutralForeground2,
+		color: tokens.colorNeutralForeground3,
 		...typographyStyles.caption1Strong,
 	},
 	results: {
 		// Positioned: what the results scroll inside it (src/features/categories/scrollWithin.ts) is measured from it.
 		position: 'relative',
-		minHeight: 0,
-		minWidth: 0,
 		overflow: 'auto',
-		padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalL}`,
-		backgroundColor: tokens.colorNeutralBackground2,
+		padding: `${space.paneInsetY} ${space.paneInsetX}`,
 	},
 	detail: {
-		minHeight: 0,
-		minWidth: 0,
 		overflow: 'auto',
-		borderLeft: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-		backgroundColor: tokens.colorNeutralBackground1,
 	},
-	focusable: {
-		':focus-visible': {
-			outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
-			outlineOffset: `calc(-1 * ${tokens.strokeWidthThick})`,
-		},
-	},
+	focusable: regionFocusRing,
 });
 
 export type SectionLayoutProps = {
@@ -203,6 +191,7 @@ export function SectionLayout({
 	onExpandDock,
 }: SectionLayoutProps): JSX.Element {
 	const styles = useStyles();
+	const text = useTextStyles();
 	const region = (id: string) => ({ [F6_REGION_ATTRIBUTE]: id, tabIndex: -1 });
 	const hasNavigation = navigation !== undefined && navigation !== null;
 	const hasDetail = detailLabel !== undefined;
@@ -225,22 +214,20 @@ export function SectionLayout({
 	return (
 		<div className={styles.root}>
 			<header className={mergeClasses(styles.header, styles.focusable)} {...region('toolbar')}>
-				<Title3 as="h1" className={styles.title}>
-					{title}
-				</Title3>
+				<h1 className={mergeClasses(text.pageTitle, styles.title)}>{title}</h1>
 				{toolbar ? <div className={styles.toolbar}>{toolbar}</div> : null}
 			</header>
 			<div className={styles.body} style={{ gridTemplateColumns: bodyColumns(hasNavigation, hasDetail, dockState) }}>
 				{hasNavigation ? (
-					<nav aria-label={navigationLabel} className={mergeClasses(styles.navigation, styles.focusable)} {...region('navigation')}>
+					<nav aria-label={navigationLabel} className={mergeClasses(styles.pane, styles.navigation, styles.focusable)} {...region('navigation')}>
 						{navigation}
 					</nav>
 				) : null}
-				<section aria-label={resultsLabel} className={mergeClasses(styles.results, styles.focusable)} {...region('results')}>
+				<section aria-label={resultsLabel} className={mergeClasses(styles.pane, styles.results, styles.focusable)} {...region('results')}>
 					{results}
 				</section>
 				{hasDetail ? (
-					<aside aria-label={detailLabel} className={mergeClasses(styles.detail, styles.focusable)} {...region('detail')}>
+					<aside aria-label={detailLabel} className={mergeClasses(styles.pane, styles.detail, styles.focusable)} {...region('detail')}>
 						{detail ?? emptyDetail ?? null}
 					</aside>
 				) : null}
@@ -249,7 +236,7 @@ export function SectionLayout({
 						ref={dockRef}
 						aria-label={dockLabel}
 						data-collapsed={dockCollapsed ? 'true' : undefined}
-						className={mergeClasses(styles.dock, dockCollapsed && styles.dockCollapsed, styles.focusable)}
+						className={mergeClasses(styles.pane, styles.dock, styles.focusable)}
 						{...region('dock')}
 					>
 						{dockCollapsed ? (

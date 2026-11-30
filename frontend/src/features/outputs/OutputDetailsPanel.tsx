@@ -1,11 +1,13 @@
-// The output details panel of the viewer, below the filmstrip: a fixed share of the viewer's height, shown while the
+// The output details panel of the viewer, below the filmstrip (a layer on the picture stage, src/ui/Surface.tsx): a
+// fixed share of the viewer's height, shown while the
 // layout store says so (details.open, the toolbar's 'Output details' toggle), with two tabs (details.tab): Details (how
 // the output was made) and Used sub-prompts (what each category contributed, and the forbidden associations edited
 // from there). The tab body scrolls on its own. Thin view over the layout store.
-import { makeStyles, Tab, TabList, tokens, useId } from '@fluentui/react-components';
+import { makeStyles, mergeClasses, Tab, TabList, tokens, useId } from '@fluentui/react-components';
 import { DETAILS_TABS, type DetailsTab } from '../../domain/layout';
 import { useLayoutStore } from '../../stores/layoutStore';
 import { PaneContent } from '../../ui/PaneLayout';
+import { useSurfaceStyles } from '../../ui/Surface';
 import { UsedSelectionsPane } from '../forbidden/UsedSelectionsPane';
 import { OutputDetailsList } from './OutputDetailsList';
 import { DETAILS_TAB_LABELS } from './viewerLabels';
@@ -18,14 +20,14 @@ const useStyles = makeStyles({
 		flex: '0 0 38%',
 		minHeight: '160px',
 		minWidth: 0,
-		borderTop: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-		backgroundColor: tokens.colorNeutralBackground1,
+		overflow: 'hidden',
+		margin: `0 ${tokens.spacingHorizontalS} ${tokens.spacingVerticalS}`,
 	},
 	tabs: {
 		flexShrink: 0,
-		paddingLeft: tokens.spacingHorizontalXS,
-		paddingRight: tokens.spacingHorizontalXS,
-		borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+		paddingTop: tokens.spacingVerticalXS,
+		paddingLeft: tokens.spacingHorizontalS,
+		paddingRight: tokens.spacingHorizontalS,
 	},
 	body: {
 		flex: 1,
@@ -42,6 +44,7 @@ const useStyles = makeStyles({
 
 export function OutputDetailsPanel(): JSX.Element | null {
 	const styles = useStyles();
+	const surface = useSurfaceStyles();
 	const open = useLayoutStore((state) => state.details.open);
 	const tab = useLayoutStore((state) => state.details.tab);
 	const showDetailsTab = useLayoutStore((state) => state.showDetailsTab);
@@ -52,7 +55,7 @@ export function OutputDetailsPanel(): JSX.Element | null {
 	const tabId = (value: DetailsTab) => `${idPrefix}-${value}-tab`;
 	const panelId = `${idPrefix}-panel`;
 	return (
-		<div className={styles.root}>
+		<div className={mergeClasses(surface.layer, styles.root)}>
 			<TabList
 				className={styles.tabs}
 				size="small"

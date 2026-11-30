@@ -1,17 +1,45 @@
+// The semantic state colors: every state and action intent maps to Fluent tokens or calm surface tokens only (CSS
+// variable references), with a text cue; rows and cards show a state as a tint and an accent bar, and the states that
+// need no tint sit on the card surface.
 import { tokens } from '@fluentui/react-theme';
 import { describe, expect, it } from 'vitest';
+import { surfaces } from './calmTokens';
 import { ACTION_COLORS, ACTION_INTENTS, STATE_COLORS, VISUAL_STATES, strongestVisualState, type VisualState } from './stateColors';
 
-const TOKEN_VALUES = new Set<string>(Object.values(tokens));
+const FLUENT_TOKEN_VALUES = new Set<string>(Object.values(tokens));
+const CALM_SURFACE_VALUES = new Set<string>(Object.values(surfaces));
+/** A Fluent token or a calm surface token of the design system (both resolve in each theme). */
+const isDesignToken = (value: string) => FLUENT_TOKEN_VALUES.has(value) || CALM_SURFACE_VALUES.has(value);
 
 describe('STATE_COLORS', () => {
-	it('maps every visual state to Fluent tokens only, with a text cue', () => {
+	it('maps every visual state to Fluent tokens and calm surface tokens only, with a text cue', () => {
 		for (const state of VISUAL_STATES) {
 			const { border, background, foreground, accent, label } = STATE_COLORS[state];
 			for (const value of [border, background, foreground, accent]) {
-				expect(TOKEN_VALUES.has(value), `${state}: ${value}`).toBe(true);
+				expect(isDesignToken(value), `${state}: ${value}`).toBe(true);
+				expect(value, `${state}: ${value}`).toMatch(/^var\(--(color|calm)\w+\)$/);
 			}
+			// Text and accents always come from the Fluent palette (the calm tokens are surfaces).
+			expect(FLUENT_TOKEN_VALUES.has(foreground), `${state}: ${foreground}`).toBe(true);
+			expect(FLUENT_TOKEN_VALUES.has(accent), `${state}: ${accent}`).toBe(true);
 			expect(label.trim()).not.toBe('');
+		}
+	});
+
+	it('tints the highlighted states and leaves locked, indirectly disabled and skipped on the card surface', () => {
+		for (const state of ['forbiddenLocked', 'forbidden', 'associated', 'current'] as const) {
+			expect(FLUENT_TOKEN_VALUES.has(STATE_COLORS[state].background), state).toBe(true);
+		}
+		expect(STATE_COLORS.locked.background).toBe(surfaces.card);
+		expect(STATE_COLORS.indirectlyDisabled.background).toBe(surfaces.card);
+		expect(STATE_COLORS.skipped.background).toBe(surfaces.card);
+		expect(surfaces.card).toBe('var(--calmCard)');
+	});
+
+	it('draws no accent bar for skipped (its muted text and pressed Skip toggle are the cues)', () => {
+		expect(STATE_COLORS.skipped.border).toBe(tokens.colorTransparentStroke);
+		for (const state of VISUAL_STATES.filter((visual) => visual !== 'skipped')) {
+			expect(STATE_COLORS[state].border, state).not.toBe(tokens.colorTransparentStroke);
 		}
 	});
 
@@ -57,7 +85,7 @@ describe('ACTION_COLORS', () => {
 	it('maps every intent to Fluent tokens only', () => {
 		for (const intent of ACTION_INTENTS) {
 			for (const value of Object.values(ACTION_COLORS[intent])) {
-				expect(TOKEN_VALUES.has(value), `${intent}: ${value}`).toBe(true);
+				expect(FLUENT_TOKEN_VALUES.has(value), `${intent}: ${value}`).toBe(true);
 			}
 		}
 		expect(ACTION_COLORS.primary.background).toBe(tokens.colorBrandBackground);

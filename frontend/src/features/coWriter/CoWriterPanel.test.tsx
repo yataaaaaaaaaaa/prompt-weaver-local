@@ -165,16 +165,22 @@ describe('the conversation', () => {
 		expect(within(reply).getByText('rain, night').closest('pre')).not.toBeNull();
 	});
 
-	it('says what Codex can do in an empty conversation', async () => {
+	it('says what Codex can do in an empty conversation, in one short sentence', async () => {
 		renderPanel();
-		expect(await within(await findLog()).findByText('Write with Codex')).toBeInTheDocument();
+		const log = await findLog();
+		expect(await within(log).findByText('Write with Codex')).toBeInTheDocument();
+		expect(within(log).getByText("Plan the story, keep its characters consistent, set each scene's tags and illustrate it, together.")).toBeInTheDocument();
 	});
 
 	it('Enter sends, Shift+Enter adds a line; Send is disabled without text', async () => {
 		const send = vi.spyOn(api, 'sendCodexMessage').mockResolvedValue(conversation({ story_ids: [STORY_ID], running: true, entries: [entry({ id: 'u', kind: 'user', text: 'one\ntwo' })] }));
 		const { user } = renderPanel();
 		await screen.findByRole('textbox', { name: CO_WRITER_LABELS.message });
-		expect(screen.getByRole('button', { name: CO_WRITER_LABELS.send })).toBeDisabled();
+		const sendButton = screen.getByRole('button', { name: CO_WRITER_LABELS.send });
+		expect(sendButton).toBeDisabled();
+		// The keys are Send's tooltip, not a line of text beside it.
+		expect(sendButton).toHaveAccessibleDescription('Enter sends · Shift+Enter: a new line');
+		expect(screen.queryByText('Enter sends · Shift+Enter: new line')).not.toBeInTheDocument();
 
 		await user.click(messageBox());
 		await user.keyboard('one{Shift>}{Enter}{/Shift}two');

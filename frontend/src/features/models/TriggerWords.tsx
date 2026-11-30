@@ -37,7 +37,7 @@ export function TriggerWords({ words }: { words: readonly string[] }): JSX.Eleme
 			<Caption1 className={styles.label}>Trigger words</Caption1>
 			<div role="list" aria-label="Trigger words" className={styles.list}>
 				{words.map((word, index) => (
-					<Badge key={`${index}-${word}`} role="listitem" appearance="outline" shape="rounded" color="informative" className={styles.word}>
+					<Badge key={`${index}-${word}`} role="listitem" appearance="filled" shape="rounded" color="informative" className={styles.word}>
 						{word}
 					</Badge>
 				))}

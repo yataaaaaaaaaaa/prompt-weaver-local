@@ -1,12 +1,15 @@
 // Griffel classes and icons of the semantic visual states and action intents, built from THE color table
 // (src/ui/stateColors.ts). Views apply these classes (mergeClasses) and never pick state tokens themselves.
 //
-//   const surface = useStateSurfaceClasses();      // rows, chips, list items: border + tinted background + text
-//   const frame = useStateFrameClasses();          // category cards: frame.card[state] (border) + frame.header[state]
+//   const row = useStateRowClasses();              // rows, list items: start-edge accent bar + tint + text
+//   const surface = useStateSurfaceClasses();      // chips (small buttons): state ring + tint + text
+//   const frame = useStateFrameClasses();          // category cards: frame.card[state] (start bar) + frame.header[state]
+//   const ring = useStateRingClasses();            // thumbnails: ring[state] (a frame all around: the 'current' one)
 //   const text = useStateTextClasses();            // text only: color, italic (indirectly disabled), line-through
 //   const accent = useStateAccentClasses();        // icons, checked toggles: the accent color
 //   const badge = useStateBadgeClasses();          // badges: accent outline and icon, readable text
 //   const actions = useActionClasses();            // buttons: actions.filled.danger, actions.subtle.warning, ...
+//                                                  // menu items: actions.menuItem.danger (src/ui/OverflowMenu.tsx)
 //   const Icon = STATE_ICONS[state];               // the non-color cue of a state
 import { makeStyles, tokens, type GriffelStyle } from '@fluentui/react-components';
 import {
@@ -73,7 +76,22 @@ const useSurfaceStyles = makeStyles(
 	})),
 );
 
+// Rows: the state is a tint and an accent bar on the start edge, never a box (src/ui/design.ts).
+const useRowStyles = makeStyles(
+	byState((colors) => ({
+		borderLeft: `${tokens.strokeWidthThicker} ${colors.borderStyle} ${colors.border}`,
+		backgroundColor: colors.background,
+		color: colors.foreground,
+	})),
+);
+
 const useFrameCardStyles = makeStyles(
+	byState((colors) => ({
+		borderLeft: `${tokens.strokeWidthThicker} ${colors.borderStyle} ${colors.border}`,
+	})),
+);
+
+const useRingStyles = makeStyles(
 	byState((colors) => ({
 		border: `${tokens.strokeWidthThick} ${colors.borderStyle} ${colors.border}`,
 	})),
@@ -83,7 +101,6 @@ const useFrameHeaderStyles = makeStyles(
 	byState((colors) => ({
 		backgroundColor: colors.background,
 		color: colors.foreground,
-		borderBottom: `${tokens.strokeWidthThin} ${colors.borderStyle} ${colors.border}`,
 	})),
 );
 
@@ -146,15 +163,40 @@ const useSubtleActionStyles = makeStyles(
 	})),
 );
 
-/** Rows, chips, list items: border (dashed when the state says so), tinted background, text color. */
+const MENU_ITEM_ICON_SLOT = '& .fui-MenuItem__icon';
+
+const useMenuItemActionStyles = makeStyles(
+	byIntent((colors) => ({
+		'&:not([aria-disabled="true"])': {
+			color: colors.subtleForeground,
+			[MENU_ITEM_ICON_SLOT]: { color: colors.subtleForeground },
+			':hover': { backgroundColor: colors.subtleBackgroundHover, color: colors.subtleForeground, [MENU_ITEM_ICON_SLOT]: { color: colors.subtleForeground } },
+			':focus': { color: colors.subtleForeground, [MENU_ITEM_ICON_SLOT]: { color: colors.subtleForeground } },
+		},
+	})),
+);
+
+/** Rows and list items: an accent bar on the start edge (dashed when the state says so), tinted background, text
+ *  color. */
+export function useStateRowClasses(): Record<VisualState, string> {
+	return useRowStyles();
+}
+
+/** Chips (small buttons, e.g. the association endpoints): a state ring (dashed when the state says so), tinted
+ *  background, text color, the state's icon color. */
 export function useStateSurfaceClasses(): Record<VisualState, string> {
 	return useSurfaceStyles();
 }
 
-/** Category cards of the prompt board (their category's state): `card` for the frame border, `header` for the tinted
- *  header. */
+/** Category cards of the prompt board (their category's state): `card` for the accent bar on the card's start edge,
+ *  `header` for the tinted header. */
 export function useStateFrameClasses(): { card: Record<VisualState, string>; header: Record<VisualState, string> } {
 	return { card: useFrameCardStyles(), header: useFrameHeaderStyles() };
+}
+
+/** Thumbnails (the filmstrip, a scene's variants): a frame all around in the state's color (the current one). */
+export function useStateRingClasses(): Record<VisualState, string> {
+	return useRingStyles();
 }
 
 /** Text only: color, plus italic (indirectly disabled) and line-through (skipped). */
@@ -174,8 +216,13 @@ export function useStateBadgeClasses(): Record<VisualState, string> {
 }
 
 /** Buttons by intent: `filled` for appearance="primary"/"secondary" buttons and checked toggles that must stand out
- *  (an active Skip: filled warning), `subtle` for subtle / icon buttons. Pass the class as the Button's className,
+ *  (an active Skip: filled warning), `subtle` for subtle / icon buttons, `menuItem` for menu items (Delete in a "More
+ *  actions" menu). Pass the class as the Button's className,
  *  whatever the button's state: a disabled button keeps Fluent's disabled look. */
-export function useActionClasses(): { filled: Record<ActionIntent, string>; subtle: Record<ActionIntent, string> } {
-	return { filled: useFilledActionStyles(), subtle: useSubtleActionStyles() };
+export function useActionClasses(): {
+	filled: Record<ActionIntent, string>;
+	subtle: Record<ActionIntent, string>;
+	menuItem: Record<ActionIntent, string>;
+} {
+	return { filled: useFilledActionStyles(), subtle: useSubtleActionStyles(), menuItem: useMenuItemActionStyles() };
 }

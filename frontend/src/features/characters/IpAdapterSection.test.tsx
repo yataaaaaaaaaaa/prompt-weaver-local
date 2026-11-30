@@ -1,3 +1,7 @@
+// The IP-Adapter section of the character details (IpAdapterSection: what an IP-Adapter does behind the heading's
+// info, the reference support of every focus for the selected model, the variants and folders in a collapsed 'IP-Adapter
+// files' disclosure) and the reference support of one focus (ReferenceSupportHint: a quiet status line when ready,
+// missing or downloading; a MessageBar only for a failed download).
 import { act, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ModelSpec } from '../../api/types';
@@ -12,9 +16,10 @@ import {
 	READY_SDXL_FACE,
 	referenceSupport,
 } from '../../test/characterData';
+import { openInfoTip } from '../../test/infoTips';
 import { downloadProgress } from '../../test/modelLibraryData';
 import { renderWithProviders } from '../../test/render';
-import { IpAdapterSection } from './IpAdapterSection';
+import { IP_ADAPTER_INFO, IpAdapterSection } from './IpAdapterSection';
 import { ReferenceSupportHint } from './ReferenceSupportHint';
 import { seedIpAdapterActions } from '../../test/characterStores';
 
@@ -36,6 +41,22 @@ beforeEach(() => {
 	useLibraryStore.setState({ models: [SDXL_MODEL, OTHER_MODEL], selectedModelId: SDXL_MODEL.id });
 	vi.mocked(useDownloadProgress).mockReset().mockReturnValue(null);
 });
+
+type User = ReturnType<typeof renderWithProviders>['user'];
+
+/** The header button of the 'IP-Adapter files' disclosure. */
+const filesToggle = () => screen.getByRole('button', { name: 'IP-Adapter files' });
+
+/** Expands the 'IP-Adapter files' disclosure (collapsed by default). */
+async function expandFiles(user: User): Promise<void> {
+	await user.click(filesToggle());
+	expect(filesToggle()).toHaveAttribute('aria-expanded', 'true');
+}
+
+/** The status lines (src/ui/StatusLine.tsx) of an intent inside `container`. */
+function statusLines(container: HTMLElement, intent: 'success' | 'warning' | 'info'): HTMLElement[] {
+	return Array.from(container.querySelectorAll<HTMLElement>(`[data-status-intent="${intent}"]`));
+}
 
 function seedStatus(status = ipAdapterStatus(), extra: Partial<Parameters<typeof useIpAdapterStore.setState>[0]> = {}) {
 	useIpAdapterStore.setState({ status, modelPath: SDXL_MODEL.path, loadStatus: 'ready', ...extra });
@@ -76,14 +97,25 @@ describe('IpAdapterSection status', () => {
 		expect(actions.refresh).toHaveBeenLastCalledWith({ force: true });
 	});
 
-	it('asks for a model when none is selected', () => {
+	it('asks for a model when none is selected', async () => {
 		useLibraryStore.setState({ selectedModelId: '' });
 		seedStatus(ipAdapterStatus({ support: [], architecture: null }));
-		renderWithProviders(<IpAdapterSection />);
+		const { user } = renderWithProviders(<IpAdapterSection />);
 
 		expect(screen.getByText('Select a model to check whether reference images can be used with it.')).toBeInTheDocument();
-		// The files are listed anyway.
+		// The files are listed anyway, in the disclosure.
+		await expandFiles(user);
 		expect(screen.getByRole('list', { name: 'IP-Adapter variants' })).toBeInTheDocument();
+	});
+
+	it('explains what an IP-Adapter does behind the info button of the heading', async () => {
+		seedStatus();
+		const { user } = renderWithProviders(<IpAdapterSection />);
+
+		expect(screen.queryByText(IP_ADAPTER_INFO)).not.toBeInTheDocument();
+		const info = await openInfoTip(user, 'Reference images');
+		expect(info).toHaveTextContent(IP_ADAPTER_INFO);
+		expect(IP_ADAPTER_INFO).toMatch(/It is optional/);
 	});
 });
 
@@ -99,11 +131,16 @@ describe('IpAdapterSection support', () => {
 
 		const [face, general] = within(screen.getByRole('list', { name: 'Reference support' })).getAllByRole('listitem');
 		expect(within(face).getByText('Face')).toBeInTheDocument();
-		expect(within(face).getByText(`Reference images apply with ${READY_SDXL_FACE.label}.`)).toBeInTheDocument();
+		// Quiet status lines, no message bars: ready is a success, missing a warning.
+		const [ready] = statusLines(face, 'success');
+		expect(ready).toHaveTextContent(`Reference images apply with ${READY_SDXL_FACE.label}.`);
 		expect(within(face).queryByRole('button', { name: 'Download' })).not.toBeInTheDocument();
 
 		expect(within(general).getByText('Whole subject')).toBeInTheDocument();
-		expect(within(general).getByText(MISSING_REASON)).toBeInTheDocument();
+		const [missing] = statusLines(general, 'warning');
+		expect(missing).toHaveTextContent(MISSING_REASON);
+		expect(within(missing).getByRole('button', { name: 'Download' })).toBeInTheDocument();
+		expect(screen.getByRole('list', { name: 'Reference support' }).querySelector('.fui-MessageBar')).toBeNull();
 		await user.click(within(general).getByRole('button', { name: 'Download' }));
 		expect(actions.install).toHaveBeenCalledWith('sdxl-general');
 	});
@@ -127,10 +164,13 @@ describe('IpAdapterSection support', () => {
 		vi.mocked(useDownloadProgress).mockImplementation((taskId) =>
 			taskId === 'task-adapter' ? downloadProgress({ title: ADAPTER_NAME, current: 202_000_000, total: 808_000_000, ratio: 0.25 }) : null,
 		);
-		const { user } = renderWithProviders(<ReferenceSupportHint focus="face" />);
+		const { user, container } = renderWithProviders(<ReferenceSupportHint focus="face" />);
 
 		expect(screen.queryByRole('button', { name: 'Download' })).not.toBeInTheDocument();
-		expect(screen.getByText(`Downloading ${downloading.label}: reference images apply once it is installed.`)).toBeInTheDocument();
+		const [status] = statusLines(container, 'info');
+		expect(status).toHaveTextContent(`Downloading ${downloading.label}: reference images apply once it is installed.`);
+		expect(within(status).getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+		expect(container.querySelector('.fui-MessageBar')).toBeNull();
 		const downloads = screen.getByRole('list', { name: `Downloads of ${downloading.label}` });
 		// Each bar is named on screen by its file.
 		expect(within(downloads).getByText(ADAPTER_NAME)).toBeVisible();
@@ -156,9 +196,13 @@ describe('IpAdapterSection support', () => {
 
 	it('shows a failed install with what failed and Retry, until it installs again', async () => {
 		seedStatus(ipAdapterStatus(), { installFailures: { 'sdxl-face': { [ipAdapterFile().id]: 'Size mismatch: expected 847517512 bytes, received 6291456' } } });
-		const { user } = renderWithProviders(<ReferenceSupportHint focus="face" />);
+		const { user, container } = renderWithProviders(<ReferenceSupportHint focus="face" />);
 
-		expect(screen.getByText(`${ipAdapterVariant().label} could not be downloaded`)).toBeInTheDocument();
+		// The one alarm: an error message bar, not a status line.
+		const failure = container.querySelector<HTMLElement>('.fui-MessageBar');
+		expect(failure).not.toBeNull();
+		expect(failure).toHaveTextContent(`${ipAdapterVariant().label} could not be downloaded`);
+		expect(container.querySelector('[data-status-intent]')).toBeNull();
 		expect(screen.getByText(`${ADAPTER_NAME}: Size mismatch: expected 847517512 bytes, received 6291456.`)).toBeInTheDocument();
 		expect(screen.queryByText(MISSING_REASON)).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Download' })).not.toBeInTheDocument();
@@ -193,9 +237,24 @@ describe('IpAdapterSection support', () => {
 });
 
 describe('IpAdapterSection files', () => {
-	it('shows a failed file download as Failed', () => {
+	it('keeps the variants and folders in a collapsed disclosure', async () => {
+		seedStatus();
+		const { user } = renderWithProviders(<IpAdapterSection />);
+
+		expect(screen.getByRole('heading', { name: 'IP-Adapter files' })).toBeInTheDocument();
+		expect(filesToggle()).toHaveAttribute('aria-expanded', 'false');
+		expect(screen.queryByRole('list', { name: 'IP-Adapter variants' })).not.toBeInTheDocument();
+		expect(screen.queryByLabelText('IP-Adapter folders')).not.toBeInTheDocument();
+
+		await expandFiles(user);
+		expect(screen.getByRole('list', { name: 'IP-Adapter variants' })).toBeInTheDocument();
+		expect(screen.getByLabelText('IP-Adapter folders')).toBeInTheDocument();
+	});
+
+	it('shows a failed file download as Failed', async () => {
 		seedStatus(ipAdapterStatus(), { installFailures: { 'sdxl-face': { [ipAdapterFile().id]: 'Size mismatch.' } } });
-		renderWithProviders(<IpAdapterSection />);
+		const { user } = renderWithProviders(<IpAdapterSection />);
+		await expandFiles(user);
 
 		const files = within(screen.getByRole('list', { name: `Files of ${ipAdapterVariant().label}` })).getAllByRole('listitem');
 		expect(within(files[0]).getByText('Failed')).toBeInTheDocument();
@@ -211,7 +270,7 @@ describe('IpAdapterSection files', () => {
 		expect(screen.getAllByRole('region', { name: 'Reference images (IP-Adapter)' })).toHaveLength(1);
 	});
 
-	it('lists every variant with the shared status of each file, and the folders', () => {
+	it('lists every variant with the shared status of each file, and the folders', async () => {
 		const general = ipAdapterVariant({
 			id: 'sdxl-general',
 			label: 'SDXL general (IP-Adapter Plus ViT-H)',
@@ -219,7 +278,8 @@ describe('IpAdapterSection files', () => {
 			files: [ipAdapterFile({ id: 'ip-adapter-plus-sdxl-vit-h', name: 'ip-adapter-plus_sdxl_vit-h.safetensors', task_id: 'task-general' }), IMAGE_ENCODER_FILE],
 		});
 		seedStatus(ipAdapterStatus({ variants: [READY_SDXL_FACE, general] }));
-		renderWithProviders(<IpAdapterSection />);
+		const { user } = renderWithProviders(<IpAdapterSection />);
+		await expandFiles(user);
 
 		const [face, sdxlGeneral] = within(screen.getByRole('list', { name: 'IP-Adapter variants' })).getAllByRole('listitem', { name: /SDXL/ });
 		expect(within(face).getByText('Ready')).toBeInTheDocument();

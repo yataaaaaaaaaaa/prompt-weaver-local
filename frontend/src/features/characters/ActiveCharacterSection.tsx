@@ -5,6 +5,7 @@
 //   Characters section; Cancel comes back here); with reference images, the strength (setReferenceStrength) and the
 //   reference support of its focus for the selected model; without, how to add some;
 // - none: a Dropdown of the characters to activate (setActive) and New character.
+// What an active character does is behind the section's info button (CHARACTER_SECTION_INFO).
 import {
 	Avatar,
 	Body1Strong,
@@ -31,6 +32,10 @@ import { ReferenceSupportHint } from './ReferenceSupportHint';
 
 /** Lines of identity tags the section shows. */
 const TAG_LINES = 3;
+
+/** The explanation of the Character section (its info button). */
+export const CHARACTER_SECTION_INFO =
+	'An active character keeps the same person across generations: its tags, LoRAs, seed lock and reference images apply.';
 
 const useStyles = makeStyles({
 	identity: {
@@ -116,7 +121,7 @@ function ActiveCharacter({ character }: { character: Character }): JSX.Element {
 				</div>
 			</div>
 			<div className={styles.actions}>
-				<Button icon={<PersonDeleteRegular />} disabled={busy} onClick={() => void toggleActive(character.id)}>
+				<Button appearance="subtle" icon={<PersonDeleteRegular />} disabled={busy} onClick={() => void toggleActive(character.id)}>
 					Deactivate
 				</Button>
 				<Tooltip content={editLabel} relationship="label">
@@ -165,14 +170,15 @@ function CharacterPicker(): JSX.Element {
 				</Field>
 				<NewCharacterButton />
 			</div>
-			<Caption1 className={styles.muted}>
-				An active character keeps the same person across generations: its tags, LoRAs, seed lock and reference images apply.
-			</Caption1>
 		</>
 	);
 }
 
 export function ActiveCharacterSection(): JSX.Element {
 	const active = useCharactersStore(selectActiveCharacter);
-	return <PaneSection title="Character">{active ? <ActiveCharacter character={active} /> : <CharacterPicker />}</PaneSection>;
+	return (
+		<PaneSection title="Character" info={CHARACTER_SECTION_INFO}>
+			{active ? <ActiveCharacter character={active} /> : <CharacterPicker />}
+		</PaneSection>
+	);
 }

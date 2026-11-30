@@ -93,7 +93,7 @@ export function GenerationProgress({ compact = false }: GenerationProgressProps)
 				<ProgressBar
 					aria-label={GENERATION_LABELS.progress}
 					aria-valuetext={compact ? headline : undefined}
-					thickness={compact ? 'medium' : 'large'}
+					thickness="medium"
 					value={progress.value}
 					max={1}
 				/>

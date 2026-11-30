@@ -6,7 +6,7 @@
 import {
 	Body1,
 	Button,
-	Caption1Strong,
+	Caption1,
 	Image,
 	Link,
 	makeStyles,
@@ -21,6 +21,7 @@ import { CopyRegular, OpenRegular, PersonAddRegular, StarFilled, StarRegular } f
 import type { ImageGenerationParams, RemoteImage } from '../../api/types';
 import { useCharactersStore } from '../../stores/charactersStore';
 import { selectImage, selectIsFavorite, useImageLibraryStore } from '../../stores/imageLibraryStore';
+import { radius, surfaces } from '../../ui/design';
 import { PaneGrid, PaneSection } from '../../ui/PaneLayout';
 import { DetailPanel } from '../../ui/DetailPanel';
 import { BaseModelBadge, NotSupportedLocallyBadge, NsfwBadge } from '../models/ModelBadges';
@@ -57,8 +58,8 @@ const useStyles = makeStyles({
 		justifyContent: 'center',
 		minWidth: 0,
 		overflow: 'hidden',
-		borderRadius: tokens.borderRadiusLarge,
-		backgroundColor: tokens.colorNeutralBackground3,
+		borderRadius: radius.card,
+		backgroundColor: surfaces.stage,
 	},
 	// Short enough that the facts and the first actions show under it in a small window.
 	previewImage: {
@@ -76,13 +77,15 @@ const useStyles = makeStyles({
 	badges: {
 		display: 'flex',
 		flexWrap: 'wrap',
-		gap: tokens.spacingHorizontalXS,
+		columnGap: tokens.spacingHorizontalS,
+		rowGap: tokens.spacingVerticalXXS,
+		marginLeft: `calc(-1 * ${tokens.spacingHorizontalXS})`,
 	},
 	actions: {
 		display: 'flex',
 		alignItems: 'center',
 		flexWrap: 'wrap',
-		gap: tokens.spacingHorizontalS,
+		gap: tokens.spacingHorizontalXS,
 	},
 	link: {
 		display: 'inline-flex',
@@ -95,6 +98,9 @@ const useStyles = makeStyles({
 		flexDirection: 'column',
 		gap: tokens.spacingVerticalXXS,
 		minWidth: 0,
+	},
+	paramLabel: {
+		color: tokens.colorNeutralForeground3,
 	},
 	wide: {
 		gridColumn: '1 / -1',
@@ -112,9 +118,15 @@ function FavoriteButton({ imageKey }: { imageKey: string }): JSX.Element {
 	const favorite = useImageLibraryStore(selectIsFavorite(imageKey));
 	const toggleFavorite = useImageLibraryStore((state) => state.toggleFavorite);
 	return (
-		<ToggleButton checked={favorite} icon={favorite ? <StarFilled /> : <StarRegular />} onClick={() => void toggleFavorite(imageKey)}>
-			Favorite
-		</ToggleButton>
+		<Tooltip content={favorite ? 'Remove from favorites' : 'Add to favorites'} relationship="description">
+			<ToggleButton
+				appearance="subtle"
+				checked={favorite}
+				icon={favorite ? <StarFilled /> : <StarRegular />}
+				aria-label="Favorite"
+				onClick={() => void toggleFavorite(imageKey)}
+			/>
+		</Tooltip>
 	);
 }
 
@@ -151,18 +163,18 @@ function Overview({ image, imageKey }: { image: RemoteImage; imageKey: string })
 				/>
 			</div>
 			<div className={styles.facts}>
-				<Body1>{image.username ? `by ${image.username}` : 'Anonymous upload'}</Body1>
+				<Body1 className={styles.muted}>{image.username ? `by ${image.username}` : 'Anonymous upload'}</Body1>
 				<div className={styles.badges}>
 					{image.base_model ? <BaseModelBadge baseModel={image.base_model} /> : null}
 					{image.architecture == null ? <NotSupportedLocallyBadge /> : null}
 					{image.nsfw ? <NsfwBadge /> : null}
 				</div>
 				<div className={styles.actions}>
-					<FavoriteButton imageKey={imageKey} />
-					<Button icon={<CopyRegular />} disabled={!image.params?.prompt} onClick={() => void copyPrompt(imageKey)}>
-						Copy prompt
-					</Button>
 					<CreateCharacterButton imageKey={imageKey} />
+					<FavoriteButton imageKey={imageKey} />
+					<Tooltip content="Copy prompt" relationship="label">
+						<Button appearance="subtle" icon={<CopyRegular />} disabled={!image.params?.prompt} onClick={() => void copyPrompt(imageKey)} />
+					</Tooltip>
 				</div>
 				<Link className={styles.link} href={image.page_url} target="_blank" rel="noopener noreferrer">
 					Open on {siteName(image.page_url)}
@@ -179,7 +191,9 @@ function ParamValue({ field, params }: { field: ParamField; params: ImageGenerat
 	const value = field.value(params);
 	return (
 		<div role="group" aria-labelledby={labelId} className={mergeClasses(styles.param, field.wide && styles.wide)}>
-			<Caption1Strong id={labelId}>{field.label}</Caption1Strong>
+			<Caption1 id={labelId} className={styles.paramLabel}>
+				{field.label}
+			</Caption1>
 			<Body1 className={styles.value}>{value === null || value === '' ? MISSING : String(value)}</Body1>
 		</div>
 	);

@@ -84,7 +84,11 @@ test.describe('the Local library view', () => {
 		await expect(folderPaths).toHaveCount(3);
 		const slashes = (text: string | null) => (text ?? '').replace(/\\/g, '/');
 		expect(slashes(await folderPaths.first().textContent())).toBe(`${slashes(modelsRoot)}/checkpoints`);
-		await expectReadable(folders.getByText(/^Downloads are saved in these folders/));
+		// What the folders are: behind the heading's info button.
+		await folders.getByRole('button', { name: 'About Model folders' }).click();
+		await expect(page.getByText(/^Downloads are saved in these folders/)).toBeVisible();
+		await expectReadable(page.getByText(/^Downloads are saved in these folders/));
+		await page.keyboard.press('Escape');
 
 		await app.parkPointer();
 		await saveScreenshot(page, testInfo, 'local-library');

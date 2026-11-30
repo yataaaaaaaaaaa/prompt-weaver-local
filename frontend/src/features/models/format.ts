@@ -29,6 +29,13 @@ export function formatDownloads(count: number): string {
 	return `${COUNT_FORMAT.format(value)} ${value === 1 ? 'download' : 'downloads'}`;
 }
 
+const COMPACT_FORMAT = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+
+/** A count in a few characters ('120.4K', '9.8K', '2.4M'; '0' for negative or non-finite values). */
+export function formatCompactCount(count: number): string {
+	return COMPACT_FORMAT.format(Number.isFinite(count) && count > 0 ? Math.round(count) : 0);
+}
+
 /** A file system path cut after each separator ('/' or '\'): the views put a line break opportunity (<wbr>) between
  *  the segments, so a long path wraps between folder names instead of inside one. Joined, they are the path. */
 export function pathSegments(path: string): string[] {

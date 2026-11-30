@@ -1,12 +1,12 @@
 // Search controls of the catalog store for the Models section toolbar (SectionToolbar): the query text box (Ctrl+F
-// focuses it), the filters (model types, base models with a hint on the ones that cannot run locally, sort and NSFW;
+// focuses it), the filters (quiet dropdowns named Type, Base model and Sort by, whose values say what they filter: model
+// types, base models with a hint on the ones that cannot run locally, sort; and NSFW;
 // their options come from the active provider info, a spinner while it loads), and the provider info error with
 // Retry (shown above the results). Each control calls one store action; the store owns debouncing.
 import {
 	Button,
 	Caption1,
 	Dropdown,
-	Field,
 	makeStyles,
 	MessageBar,
 	MessageBarActions,
@@ -64,60 +64,57 @@ function ProviderFilters(): JSX.Element | null {
 
 	return (
 		<>
-			<Field label="Type" orientation="horizontal" className={filterStyles.field}>
-				<Dropdown
-					multiselect
-					className={filterStyles.dropdown}
-					placeholder="All types"
-					value={kinds.map((kind) => MODEL_KIND_LABELS[kind]).join(', ')}
-					selectedOptions={kinds}
-					onOptionSelect={(_event, data) => setKinds(provider.kinds.filter((kind) => data.selectedOptions.includes(kind)))}
-				>
-					{provider.kinds.map((kind) => (
-						<Option key={kind} value={kind}>
-							{MODEL_KIND_LABELS[kind]}
-						</Option>
-					))}
-				</Dropdown>
-			</Field>
-			<Field label="Base model" orientation="horizontal" className={filterStyles.field}>
-				<Dropdown
-					multiselect
-					className={filterStyles.dropdown}
-					placeholder="All base models"
-					value={baseModels.join(', ')}
-					selectedOptions={baseModels}
-					onOptionSelect={(_event, data) => setBaseModels(data.selectedOptions)}
-				>
-					{provider.base_models.map((option) => (
-						<Option key={option.id} value={option.id} text={option.id}>
-							<span className={styles.option}>
-								{option.id}
-								{option.architecture == null ? <Caption1 className={filterStyles.hint}>Not supported locally</Caption1> : null}
-							</span>
-						</Option>
-					))}
-				</Dropdown>
-			</Field>
-			<Field label="Sort by" orientation="horizontal" className={filterStyles.field}>
-				<Dropdown
-					className={filterStyles.dropdown}
-					value={MODEL_SORT_LABELS[sort]}
-					selectedOptions={[sort]}
-					onOptionSelect={(_event, data) => {
-						const picked = provider.sorts.find((item) => item === data.optionValue);
-						if (picked && picked !== sort) {
-							setSort(picked);
-						}
-					}}
-				>
-					{provider.sorts.map((item) => (
-						<Option key={item} value={item}>
-							{MODEL_SORT_LABELS[item]}
-						</Option>
-					))}
-				</Dropdown>
-			</Field>
+			<Dropdown
+				aria-label="Type"
+				multiselect
+				className={filterStyles.dropdown}
+				placeholder="All types"
+				value={kinds.map((kind) => MODEL_KIND_LABELS[kind]).join(', ')}
+				selectedOptions={kinds}
+				onOptionSelect={(_event, data) => setKinds(provider.kinds.filter((kind) => data.selectedOptions.includes(kind)))}
+			>
+				{provider.kinds.map((kind) => (
+					<Option key={kind} value={kind}>
+						{MODEL_KIND_LABELS[kind]}
+					</Option>
+				))}
+			</Dropdown>
+			<Dropdown
+				aria-label="Base model"
+				multiselect
+				className={filterStyles.dropdown}
+				placeholder="All base models"
+				value={baseModels.join(', ')}
+				selectedOptions={baseModels}
+				onOptionSelect={(_event, data) => setBaseModels(data.selectedOptions)}
+			>
+				{provider.base_models.map((option) => (
+					<Option key={option.id} value={option.id} text={option.id}>
+						<span className={styles.option}>
+							{option.id}
+							{option.architecture == null ? <Caption1 className={filterStyles.hint}>Not supported locally</Caption1> : null}
+						</span>
+					</Option>
+				))}
+			</Dropdown>
+			<Dropdown
+				aria-label="Sort by"
+				className={filterStyles.dropdown}
+				value={MODEL_SORT_LABELS[sort]}
+				selectedOptions={[sort]}
+				onOptionSelect={(_event, data) => {
+					const picked = provider.sorts.find((item) => item === data.optionValue);
+					if (picked && picked !== sort) {
+						setSort(picked);
+					}
+				}}
+			>
+				{provider.sorts.map((item) => (
+					<Option key={item} value={item}>
+						{MODEL_SORT_LABELS[item]}
+					</Option>
+				))}
+			</Dropdown>
 		</>
 	);
 }

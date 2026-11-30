@@ -1,8 +1,9 @@
 // Search controls of the image library store for the Images section toolbar (SectionToolbar of
-// src/features/models): the keyword box (Ctrl+F focuses it) and the filters: sort, period (disabled while a keyword is
-// set: keyword searches go through the models' galleries, which ignore it; its hint says so), NSFW and "only locally
-// usable models". Each control calls one store action; the store owns debouncing and searching.
-import { Dropdown, Field, Option, SearchBox, Switch } from '@fluentui/react-components';
+// src/features/models): the keyword box (Ctrl+F focuses it) and the filters (quiet dropdowns named Sort by and Period,
+// whose values say what they are): sort, period (disabled while a keyword is set: keyword searches go through the
+// models' galleries, which ignore it; then a short hint next to it says so), NSFW and "only locally usable models".
+// Each control calls one store action; the store owns debouncing and searching.
+import { Caption1, Dropdown, Option, SearchBox, Switch, useId } from '@fluentui/react-components';
 import type { ImagePeriod, ImageSort } from '../../api/types';
 import { SECTION_SEARCH_ATTRIBUTE } from '../../app/sections';
 import { IMAGE_PERIOD_LABELS, IMAGE_SORT_LABELS, isPeriodApplicable } from '../../domain/imageLibrary';
@@ -12,9 +13,8 @@ import { useFilterStyles } from '../../ui/SectionToolbar';
 const SORTS = Object.keys(IMAGE_SORT_LABELS) as ImageSort[];
 const PERIODS = Object.keys(IMAGE_PERIOD_LABELS) as ImagePeriod[];
 
-/** The hint under Period: always shown (the filter row keeps its height while a keyword is typed). */
+/** The hint next to Period while a keyword is typed (on the same line: the filter row keeps its height). */
 export const PERIOD_HINTS = {
-	applicable: 'Applies without a keyword.',
 	ignored: 'Keyword searches ignore the period.',
 } as const;
 
@@ -39,25 +39,24 @@ function SortField(): JSX.Element {
 	const sort = useImageLibraryStore((state) => state.filters.sort);
 	const setSort = useImageLibraryStore((state) => state.setSort);
 	return (
-		<Field label="Sort by" orientation="horizontal" className={styles.field}>
-			<Dropdown
-				className={styles.dropdown}
-				value={IMAGE_SORT_LABELS[sort]}
-				selectedOptions={[sort]}
-				onOptionSelect={(_event, data) => {
-					const picked = SORTS.find((item) => item === data.optionValue);
-					if (picked && picked !== sort) {
-						setSort(picked);
-					}
-				}}
-			>
-				{SORTS.map((item) => (
-					<Option key={item} value={item}>
-						{IMAGE_SORT_LABELS[item]}
-					</Option>
-				))}
-			</Dropdown>
-		</Field>
+		<Dropdown
+			aria-label="Sort by"
+			className={styles.dropdown}
+			value={IMAGE_SORT_LABELS[sort]}
+			selectedOptions={[sort]}
+			onOptionSelect={(_event, data) => {
+				const picked = SORTS.find((item) => item === data.optionValue);
+				if (picked && picked !== sort) {
+					setSort(picked);
+				}
+			}}
+		>
+			{SORTS.map((item) => (
+				<Option key={item} value={item}>
+					{IMAGE_SORT_LABELS[item]}
+				</Option>
+			))}
+		</Dropdown>
 	);
 }
 
@@ -66,9 +65,12 @@ function PeriodField(): JSX.Element {
 	const period = useImageLibraryStore((state) => state.filters.period);
 	const applicable = useImageLibraryStore((state) => isPeriodApplicable(state.filters));
 	const setPeriod = useImageLibraryStore((state) => state.setPeriod);
+	const hintId = useId('period-hint-');
 	return (
-		<Field label="Period" orientation="horizontal" className={styles.field} hint={applicable ? PERIOD_HINTS.applicable : PERIOD_HINTS.ignored}>
+		<>
 			<Dropdown
+				aria-label="Period"
+				aria-describedby={applicable ? undefined : hintId}
 				className={styles.dropdown}
 				disabled={!applicable}
 				value={IMAGE_PERIOD_LABELS[period]}
@@ -86,7 +88,12 @@ function PeriodField(): JSX.Element {
 					</Option>
 				))}
 			</Dropdown>
-		</Field>
+			{applicable ? null : (
+				<Caption1 id={hintId} className={styles.hint}>
+					{PERIOD_HINTS.ignored}
+				</Caption1>
+			)}
+		</>
 	);
 }
 

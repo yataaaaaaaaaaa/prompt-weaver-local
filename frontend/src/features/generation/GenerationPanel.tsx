@@ -7,6 +7,7 @@ import { makeStyles, tokens } from '@fluentui/react-components';
 import { ActiveCharacterSection } from '../characters/ActiveCharacterSection';
 import { LoraSection } from '../library/LoraSection';
 import { ModelSection } from '../library/ModelSection';
+import { space } from '../../ui/design';
 import { PaneContent } from '../../ui/PaneLayout';
 import { AdvancedOptions } from './AdvancedOptions';
 import { GenerationActions } from './GenerationActions';
@@ -24,21 +25,21 @@ const useStyles = makeStyles({
 		minHeight: 0,
 		minWidth: 0,
 	},
+	// Its last lines fade out above the action area instead of meeting a divider.
 	body: {
 		flex: 1,
 		minHeight: 0,
 		overflowY: 'auto',
 		overflowX: 'hidden',
+		maskImage: `linear-gradient(to bottom, #000 calc(100% - ${tokens.spacingVerticalXXL}), transparent)`,
 	},
+	// The sticky action area: on the pane itself, apart from the scrolling body by space (and the body's fade).
 	actions: {
 		display: 'flex',
 		flexDirection: 'column',
 		flexShrink: 0,
 		gap: tokens.spacingVerticalS,
-		padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalM}`,
-		borderTop: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-		backgroundColor: tokens.colorNeutralBackground1,
-		boxShadow: tokens.shadow4,
+		padding: `${tokens.spacingVerticalM} ${space.paneInsetX} ${tokens.spacingVerticalL}`,
 	},
 	compact: {
 		display: 'flex',

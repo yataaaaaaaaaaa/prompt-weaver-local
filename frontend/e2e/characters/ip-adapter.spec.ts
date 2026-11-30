@@ -10,9 +10,16 @@ import { saveScreenshot } from '../support/screenshots';
 import { assertAppVisible } from '../support/visibility';
 import { CharactersDriver, IMAGE_ENCODER, MIRA, SD15_MODEL, SDXL_FACE, SDXL_FACE_ADAPTER, SDXL_MODEL } from './characters';
 
-/** The file rows of a variant in the IP-Adapter files list. */
-function variantFiles(characters: CharactersDriver, variantLabel: string): Locator {
-	return characters.ipAdapter().getByRole('list', { name: `Files of ${variantLabel}` }).getByRole('listitem');
+/** The file rows of a variant in the IP-Adapter files list (the list is disclosed on demand: opened first when
+ *  collapsed). Every variant has its adapter and its image encoder. */
+async function variantFiles(characters: CharactersDriver, variantLabel: string): Promise<Locator[]> {
+	const disclosure = characters.ipAdapter().getByRole('button', { name: 'IP-Adapter files' });
+	if ((await disclosure.getAttribute('aria-expanded')) !== 'true') {
+		await disclosure.click();
+	}
+	const files = characters.ipAdapter().getByRole('list', { name: `Files of ${variantLabel}` }).getByRole('listitem');
+	await expect(files).toHaveCount(2);
+	return files.all();
 }
 
 test('the selected SDXL model offers Download for Face and Whole subject', async ({ app, page }, testInfo) => {
@@ -34,8 +41,11 @@ test('the selected SDXL model offers Download for Face and Whole subject', async
 		await expect(support.getByText(`Download the IP-Adapter '${variant}' to use reference images.`)).toBeVisible();
 		await expect(support.getByRole('button', { name: 'Download' })).toBeVisible();
 	}
+	// The files are details, disclosed on demand.
+	await expect(section.getByRole('list', { name: 'IP-Adapter variants' })).toHaveCount(0);
+	await section.getByRole('button', { name: 'IP-Adapter files' }).click();
 	await expect(section.getByRole('list', { name: 'IP-Adapter variants' }).getByRole('listitem', { name: /IP-Adapter/ })).toHaveCount(4);
-	for (const file of await variantFiles(characters, SDXL_FACE).all()) {
+	for (const file of await variantFiles(characters, SDXL_FACE)) {
 		await expect(file.getByText('Available to download')).toBeVisible();
 	}
 	await expect(section.getByLabel('IP-Adapter folders').locator('dt')).toHaveText(['Adapter folder', 'Image encoder folder']);
@@ -66,7 +76,7 @@ test.describe('a download that stalls', () => {
 			await expect(bar).toBeVisible();
 			await expect.poll(async () => Number((await bar.getAttribute('aria-valuenow')) ?? 0), { message: `${file} progresses` }).toBeGreaterThan(0);
 		}
-		for (const file of await variantFiles(characters, SDXL_FACE).all()) {
+		for (const file of await variantFiles(characters, SDXL_FACE)) {
 			await expect(file.getByText('Downloading')).toBeVisible();
 		}
 		const cancel = face.getByRole('button', { name: 'Cancel' });
@@ -92,7 +102,7 @@ test.describe('a download that stalls', () => {
 		await expect(face.getByRole('button', { name: 'Download' })).toBeVisible({ timeout: 20_000 });
 		await expect(downloads).toHaveCount(0);
 		await expect(face.getByRole('button', { name: 'Retry' })).toHaveCount(0);
-		for (const file of await variantFiles(characters, SDXL_FACE).all()) {
+		for (const file of await variantFiles(characters, SDXL_FACE)) {
 			await expect(file.getByText('Available to download')).toBeVisible();
 		}
 		// A cancel is the user's choice: no error.
@@ -116,7 +126,7 @@ test('a download that fails shows Failed with what failed, and Retry', async ({ 
 	const retry = face.getByRole('button', { name: 'Retry' });
 	await expect(retry).toBeVisible();
 	await expect(face.getByRole('button', { name: 'Download' })).toHaveCount(0);
-	for (const file of await variantFiles(characters, SDXL_FACE).all()) {
+	for (const file of await variantFiles(characters, SDXL_FACE)) {
 		await expect(file.getByText('Failed')).toBeVisible();
 	}
 	// The toast says so too (the section may not be shown).

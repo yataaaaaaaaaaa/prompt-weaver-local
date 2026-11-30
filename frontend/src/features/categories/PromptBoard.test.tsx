@@ -1,5 +1,5 @@
-// The prompt board (PromptBoard: toolbar, card grid, empty states, reorder by keyboard and pointer, live region) with
-// the real stores, inside the app's real providers. jsdom does no layout: the pointer drag gets the geometry it reads
+// The prompt board (PromptBoard: toolbar with Add category and the "More board commands" menu, card grid, empty
+// states, reorder by keyboard and pointer, live region) with the real stores, inside the app's real providers. jsdom does no layout: the pointer drag gets the geometry it reads
 // from stubs; the e2e suite (e2e/categories/board.spec.ts) drags in the real browser.
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -8,7 +8,10 @@ import type { Category } from '../../domain/categories';
 import { useBoardStore } from '../../stores/boardStore';
 import { useCategoriesStore } from '../../stores/categoriesStore';
 import { useNavigationStore } from '../../stores/navigationStore';
+import { menuItemNames, menuItemShortcut, openMenu } from '../../test/menus';
 import { renderWithProviders } from '../../test/render';
+import { shortcutLabel } from '../../ui/keyboard';
+import { BOARD_MENU_LABEL } from './boardLabels';
 import { PromptBoard } from './PromptBoard';
 
 const category = (text: string, extra: Partial<Category> = {}): Category => ({
@@ -36,6 +39,18 @@ function commands(): HTMLElement {
 	return screen.getByRole('toolbar', { name: 'Board commands' });
 }
 
+type User = ReturnType<typeof renderBoard>['user'];
+
+/** Opens the board's "More board commands" menu. */
+function openBoardMenu(user: User): Promise<HTMLElement> {
+	return openMenu(user, within(commands()).getByRole('button', { name: BOARD_MENU_LABEL }));
+}
+
+/** An item of the open board menu (its name ends with its shortcut hint, if any). */
+function boardMenuItem(menu: HTMLElement, label: string): HTMLElement {
+	return within(menu).getByRole('menuitem', { name: new RegExp(`^${label}`) });
+}
+
 function announcer(): HTMLElement {
 	const element = document.querySelector<HTMLElement>('[role="status"][aria-live="polite"]');
 	if (!element) {
@@ -55,16 +70,22 @@ describe('board', () => {
 		expect(screen.getByText('3 categories')).toBeInTheDocument();
 	});
 
-	it('has a toolbar with Add category, Collapse all, Expand all and Sort by priority (Ctrl+O)', () => {
+	it('has a toolbar with Add category and a menu with Collapse all, Expand all and Sort by priority (Ctrl+O)', async () => {
 		seed(category('Alpha'));
-		renderBoard();
+		const { user } = renderBoard();
 
-		for (const name of ['Add category', 'Collapse all', 'Expand all', 'Sort by priority']) {
-			expect(within(commands()).getByRole('button', { name })).toBeInTheDocument();
-		}
-		expect(within(commands()).getByRole('button', { name: 'Sort by priority' })).toHaveAttribute('aria-keyshortcuts', 'Control+O');
+		expect(within(commands()).getAllByRole('button').map((button) => button.getAttribute('aria-label') ?? button.textContent)).toEqual([
+			'Add category',
+			BOARD_MENU_LABEL,
+		]);
+		expect(BOARD_MENU_LABEL).toBe('More board commands');
+		const menu = await openBoardMenu(user);
+		expect(menuItemNames(menu)).toEqual(['Collapse all', 'Expand all', 'Sort by priority']);
+		expect(shortcutLabel('sort-categories')).toBe('Ctrl+O');
+		expect(menuItemShortcut(boardMenuItem(menu, 'Sort by priority'))).toBe('Ctrl+O');
 		// Nothing is collapsed yet.
-		expect(within(commands()).getByRole('button', { name: 'Expand all' })).toBeDisabled();
+		expect(boardMenuItem(menu, 'Expand all')).toHaveAttribute('aria-disabled', 'true');
+		expect(boardMenuItem(menu, 'Collapse all')).not.toHaveAttribute('aria-disabled', 'true');
 		const search = screen.getByRole('searchbox', { name: 'Search categories' });
 		expect(search).toHaveAttribute(SECTION_SEARCH_ATTRIBUTE);
 		expect(within(screen.getByRole('search', { name: 'Find categories' })).getByRole('combobox', { name: 'Filter by state' })).toHaveTextContent(
@@ -143,7 +164,9 @@ describe('board', () => {
 
 		expect(screen.getByRole('heading', { name: 'No categories yet' })).toBeInTheDocument();
 		expect(screen.getByText('0 categories')).toBeInTheDocument();
-		expect(within(commands()).getByRole('button', { name: 'Sort by priority' })).toBeDisabled();
+		const menu = await openBoardMenu(user);
+		expect(boardMenuItem(menu, 'Sort by priority')).toHaveAttribute('aria-disabled', 'true');
+		await user.keyboard('{Escape}');
 
 		await user.click(screen.getByRole('button', { name: 'Browse images' }));
 		expect(useNavigationStore.getState().section).toBe('images');
@@ -157,12 +180,13 @@ describe('board', () => {
 		seed(category('Alpha'), category('Beta'));
 		const { user } = renderBoard();
 
-		await user.click(within(commands()).getByRole('button', { name: 'Collapse all' }));
+		await user.click(boardMenuItem(await openBoardMenu(user), 'Collapse all'));
 		expect(useBoardStore.getState().collapsed).toEqual(['alpha', 'beta']);
 		expect(screen.queryAllByRole('list', { name: 'Sub-prompts' })).toHaveLength(0);
-		expect(within(commands()).getByRole('button', { name: 'Collapse all' })).toBeDisabled();
+		const menu = await openBoardMenu(user);
+		expect(boardMenuItem(menu, 'Collapse all')).toHaveAttribute('aria-disabled', 'true');
 
-		await user.click(within(commands()).getByRole('button', { name: 'Expand all' }));
+		await user.click(boardMenuItem(menu, 'Expand all'));
 		expect(useBoardStore.getState().collapsed).toEqual([]);
 		expect(screen.getAllByRole('list', { name: 'Sub-prompts' })).toHaveLength(2);
 	});
@@ -171,7 +195,7 @@ describe('board', () => {
 		seed(category('Alpha', { priority: 3 }), category('Beta', { priority: 1 }), category('Gamma', { priority: 2 }));
 		const { user } = renderBoard();
 
-		await user.click(within(commands()).getByRole('button', { name: 'Sort by priority' }));
+		await user.click(boardMenuItem(await openBoardMenu(user), 'Sort by priority'));
 
 		expect(cardNames()).toEqual(['Beta', 'Gamma', 'Alpha']);
 		expect(useBoardStore.getState().order).toEqual(['beta', 'gamma', 'alpha']);

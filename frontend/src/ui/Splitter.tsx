@@ -46,7 +46,8 @@ const useStyles = makeStyles({
 			transitionDuration: tokens.durationFaster,
 			transitionTimingFunction: tokens.curveEasyEase,
 		},
-		// The grip: shows that the boundary can be dragged.
+		// The grip: shows that the boundary can be dragged, once the pointer is over it (the canvas gap between the two
+		// panes is the handle; nothing is drawn there at rest).
 		'::after': {
 			content: '""',
 			position: 'absolute',
@@ -55,12 +56,11 @@ const useStyles = makeStyles({
 			left: `calc(50% - ${tokens.strokeWidthThick})`,
 			width: `calc(2 * ${tokens.strokeWidthThick})`,
 			borderRadius: tokens.borderRadiusCircular,
-			backgroundColor: tokens.colorNeutralStroke1,
+			backgroundColor: tokens.colorTransparentStroke,
 			transitionProperty: 'background-color',
 			transitionDuration: tokens.durationFaster,
 			transitionTimingFunction: tokens.curveEasyEase,
 		},
-		':hover::before': { backgroundColor: tokens.colorNeutralStroke1Hover },
 		':hover::after': { backgroundColor: tokens.colorNeutralForeground3Hover },
 		':focus-visible': {
 			outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,

@@ -7,7 +7,7 @@
 // Shift+F6 move to the next / previous region on screen (the rail, then the shown section's regions, wrapping), Ctrl+F
 // to the shown section's search box, and a section shown from the keyboard (Ctrl+1..5) gets the focus on its first
 // region. A rail click keeps the focus on the rail.
-import { makeStyles, tokens } from '@fluentui/react-components';
+import { makeStyles } from '@fluentui/react-components';
 import { useEffect, useRef, type RefObject } from 'react';
 import { SECTION_IDS, SECTION_LABELS, type SectionId } from '../app/sections';
 import { useIsSectionShown, useIsSectionVisited, useNavigationStore, type FocusRequest } from '../stores/navigationStore';
@@ -23,7 +23,6 @@ const useStyles = makeStyles({
 		display: 'flex',
 		height: '100%',
 		minHeight: 0,
-		backgroundColor: tokens.colorNeutralBackground2,
 	},
 	// No `display` here: the `hidden` attribute of an inactive section must keep its display: none.
 	section: {

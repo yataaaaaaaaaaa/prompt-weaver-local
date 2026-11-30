@@ -9,11 +9,13 @@ import { useLibraryStore } from '../../stores/libraryStore';
 import { useNavigationStore } from '../../stores/navigationStore';
 import { useTasksStore } from '../../stores/tasksStore';
 import { ALICE_ID, BOB, character } from '../../test/characterData';
+import { openInfoTip } from '../../test/infoTips';
 import { renderWithProviders } from '../../test/render';
 import { seedCharacterActions, seedIpAdapterActions } from '../../test/characterStores';
 import { hasActionIntent } from '../../test/stateClasses';
 import { GENERATION_LABELS } from './generationLabels';
 import { GenerationActionsCompact, GenerationPanel } from './GenerationPanel';
+import { SEED_INFO } from './SeedSection';
 
 // Several user-event interactions with Fluent popovers and tooltips per test: slow on a busy machine.
 
@@ -45,6 +47,18 @@ function seedSettings(initial: Partial<GenerationSettingsState> = {}) {
 }
 
 describe('GenerationPanel - generation actions', () => {
+	it('labels Generate; Continuous and Cancel are quiet icon buttons named by their aria-label', () => {
+		seedGeneration();
+		renderWithProviders(<GenerationPanel />);
+
+		expect(screen.getByRole('button', { name: 'Generate' })).toHaveTextContent('Generate');
+		for (const name of ['Continuous', 'Cancel']) {
+			const button = screen.getByRole('button', { name });
+			expect(button).toHaveAttribute('aria-label', name);
+			expect(button).toHaveTextContent('');
+		}
+	});
+
 	it('disables Generate and Continuous without a model', () => {
 		seedGeneration({ withModel: false });
 		renderWithProviders(<GenerationPanel />);
@@ -212,24 +226,31 @@ describe('GenerationPanel - settings', () => {
 		expect(setters.setImageSeedBehavior).toHaveBeenCalledWith('increment');
 	});
 
-	it('disables the prompt seed in per-category mode and explains it', () => {
+	it('disables the prompt seed in per-category mode and explains it behind the Seeds info button', async () => {
 		seedGeneration();
 		seedSettings({ promptSeedBehavior: 'per_category_cycle' });
-		renderWithProviders(<GenerationPanel />);
+		const { user } = renderWithProviders(<GenerationPanel />);
 
 		const promptSeed = screen.getByRole('textbox', { name: 'Prompt seed' });
 		expect(promptSeed).toBeDisabled();
 		expect(promptSeed).toHaveAttribute('placeholder', 'Managed automatically per category');
-		expect(screen.getByText(/Each active category advances on its own counter/)).toBeInTheDocument();
+		// No helper sentence in the panel: the explanation is in the popover.
+		expect(screen.queryByText(SEED_INFO.perCategory)).not.toBeInTheDocument();
+		const info = await openInfoTip(user, 'Seeds');
+		expect(within(info).getByText(SEED_INFO.behaviors)).toBeInTheDocument();
+		expect(within(info).getByText(SEED_INFO.perCategory)).toBeInTheDocument();
+		expect(SEED_INFO.perCategory).toMatch(/each active category advances on its own counter/);
 	});
 
-	it('keeps the prompt seed editable in the other modes', () => {
+	it('keeps the prompt seed editable in the other modes; the info then explains only the behaviors', async () => {
 		seedGeneration();
 		seedSettings({ promptSeedBehavior: 'increment' });
-		renderWithProviders(<GenerationPanel />);
+		const { user } = renderWithProviders(<GenerationPanel />);
 
 		expect(screen.getByRole('textbox', { name: 'Prompt seed' })).toBeEnabled();
-		expect(screen.queryByText(/Each active category advances on its own counter/)).not.toBeInTheDocument();
+		const info = await openInfoTip(user, 'Seeds');
+		expect(within(info).getByText(SEED_INFO.behaviors)).toBeInTheDocument();
+		expect(within(info).queryByText(SEED_INFO.perCategory)).not.toBeInTheDocument();
 	});
 });
 

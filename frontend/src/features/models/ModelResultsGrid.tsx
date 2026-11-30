@@ -21,8 +21,8 @@ import { ProviderInfoError } from './CatalogSearchBar';
 import { DownloadsSection } from './DownloadsSection';
 import { ModelResultCard } from './ModelResultCard';
 
-/** Narrowest card column of the results grid (more columns as the section grows). */
-export const RESULT_CARD_MIN_WIDTH = '320px';
+/** Narrowest tile column of the results grid (more columns as the section grows). */
+export const RESULT_CARD_MIN_WIDTH = '200px';
 
 const useStyles = makeStyles({
 	root: {

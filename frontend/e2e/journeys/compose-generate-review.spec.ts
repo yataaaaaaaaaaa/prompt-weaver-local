@@ -80,8 +80,9 @@ test('compose on the board, generate with a seed, review the output, copy its pr
 	const current = mood.locator('[aria-current="true"]');
 	await expect(current).toHaveCount(1);
 	await expect(current).toContainText(MOOD);
-	// The highlighted row is drawn in the 'current' state color (or its stronger lock state: the row is locked).
-	const border = await computedStyle(current, 'border-top-color');
+	// The highlighted row is drawn in the 'current' state color (its accent bar; or its stronger lock state: the row is
+	// locked).
+	const border = await computedStyle(current, 'border-left-color');
 	expect([await resolveColor(page, STATE_COLORS.current.border), await resolveColor(page, STATE_COLORS.locked.border)]).toContain(border);
 	await app.parkPointer({ blur: true });
 	await assertAppVisible(page);

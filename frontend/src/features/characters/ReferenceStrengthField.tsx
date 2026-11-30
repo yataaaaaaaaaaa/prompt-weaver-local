@@ -7,6 +7,7 @@ import { Body1, Field, makeStyles, Slider, tokens } from '@fluentui/react-compon
 import { useRef, useState } from 'react';
 import { REFERENCE_DEFAULTS } from '../../api/defaults.gen';
 import { formatWeight } from '../../domain/text';
+import { labelWithInfo } from '../../ui/InfoTip';
 
 const useStyles = makeStyles({
 	row: {
@@ -66,7 +67,7 @@ export function ReferenceStrengthField({ value, onCommit, label = 'Reference str
 	};
 
 	return (
-		<Field label={label} hint="How strongly the reference images steer the image (0: not at all).">
+		<Field label={labelWithInfo(label, 'How strongly the reference images steer the image (0: not at all).')}>
 			{(fieldProps) => (
 				<div className={styles.row}>
 					<Slider
