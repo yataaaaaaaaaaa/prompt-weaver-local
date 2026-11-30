@@ -3,7 +3,7 @@
 // useComboboxFilter on the typed text; LoRAs already listed show but cannot be picked again). Presentational: the owner
 // passes the items and its store actions (the character editor's form LoRAs, a story scene's LoRAs). Local (ephemeral)
 // state: the Combobox text.
-import { Body1, Button, Combobox, Field, Label, makeStyles, Option, tokens, Tooltip, useComboboxFilter, useId } from '@fluentui/react-components';
+import { Body1, Button, Combobox, InfoLabel, makeStyles, Option, tokens, Tooltip, useComboboxFilter, useId } from '@fluentui/react-components';
 import { DeleteRegular } from '@fluentui/react-icons';
 import { useMemo, useState } from 'react';
 import type { LoraWeight } from '../../api/types';
@@ -53,7 +53,8 @@ export type WeightedLorasFieldProps = {
 	label: string;
 	/** The list's accessible name ('Character LoRAs'). */
 	listLabel: string;
-	hint: string;
+	/** What the list does (the label's info button). */
+	info: string;
 	items: readonly LoraWeight[];
 	onAdd: (loraId: string) => void;
 	onRemove: (loraId: string) => void;
@@ -77,7 +78,7 @@ function LoraRow({ item, onRemove, onWeight }: { item: LoraWeight } & Pick<Weigh
 	);
 }
 
-export function WeightedLorasField({ label, listLabel, hint, items, onAdd, onRemove, onWeight }: WeightedLorasFieldProps): JSX.Element {
+export function WeightedLorasField({ label, listLabel, info, items, onAdd, onRemove, onWeight }: WeightedLorasFieldProps): JSX.Element {
 	const styles = useStyles();
 	const labelId = useId('weighted-loras-');
 	const libraryLoras = useLibraryStore((state) => state.loras);
@@ -96,7 +97,9 @@ export function WeightedLorasField({ label, listLabel, hint, items, onAdd, onRem
 
 	return (
 		<div className={styles.root} role="group" aria-labelledby={labelId}>
-			<Label id={labelId}>{label}</Label>
+			<InfoLabel id={labelId} info={info}>
+				{label}
+			</InfoLabel>
 			{items.length > 0 ? (
 				<ul className={styles.list} aria-label={listLabel}>
 					{items.map((item) => (
@@ -104,25 +107,23 @@ export function WeightedLorasField({ label, listLabel, hint, items, onAdd, onRem
 					))}
 				</ul>
 			) : null}
-			<Field hint={hint}>
-				<Combobox
-					aria-label="Add a LoRA"
-					className={styles.combobox}
-					disabled={empty}
-					placeholder={empty ? 'No LoRAs in the library' : 'Add a LoRA: search the library'}
-					value={query}
-					selectedOptions={[]}
-					onChange={(event) => setQuery(event.target.value)}
-					onOptionSelect={(_event, data) => {
-						if (data.optionValue) {
-							onAdd(data.optionValue);
-						}
-						setQuery('');
-					}}
-				>
-					{filtered}
-				</Combobox>
-			</Field>
+			<Combobox
+				aria-label="Add a LoRA"
+				className={styles.combobox}
+				disabled={empty}
+				placeholder={empty ? 'No LoRAs in the library' : 'Add a LoRA: search the library'}
+				value={query}
+				selectedOptions={[]}
+				onChange={(event) => setQuery(event.target.value)}
+				onOptionSelect={(_event, data) => {
+					if (data.optionValue) {
+						onAdd(data.optionValue);
+					}
+					setQuery('');
+				}}
+			>
+				{filtered}
+			</Combobox>
 		</div>
 	);
 }

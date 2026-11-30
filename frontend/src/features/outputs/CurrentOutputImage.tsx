@@ -7,6 +7,7 @@ import { Image, makeStyles, tokens } from '@fluentui/react-components';
 import { ImageMultipleRegular, ImageOffRegular, SparkleRegular } from '@fluentui/react-icons';
 import { useState } from 'react';
 import { selectCurrentImageUrl, useOutputsStore } from '../../stores/outputsStore';
+import { radius } from '../../ui/design';
 import { EmptyState } from '../../ui/EmptyState';
 import { withShortcut } from '../../ui/keyboard';
 import { outputPictureName } from './viewerLabels';
@@ -20,14 +21,14 @@ const useStyles = makeStyles({
 		minHeight: 0,
 		minWidth: 0,
 		boxSizing: 'border-box',
-		padding: tokens.spacingHorizontalS,
-		// The canvas of the picture: a step darker than the toolbar and the panels around it.
-		backgroundColor: tokens.colorNeutralBackground3,
+		padding: tokens.spacingHorizontalM,
+		// On the viewer's stage (src/ui/design.ts): the picture gets the room and the attention.
 		overflow: 'hidden',
 	},
 	image: {
 		minWidth: 0,
 		minHeight: 0,
+		borderRadius: radius.control,
 	},
 });
 

@@ -1,6 +1,7 @@
-// THE generation action buttons: Generate, Continuous and Cancel, for the generation panel's sticky action area
-// (labelled buttons in a row that wraps) and for the collapsed generation strip (`compact`: icon-only buttons stacked
-// vertically). One component, so both places always offer the same actions with the same names, states and intents.
+// THE generation action buttons: Generate, Continuous and Cancel, for the generation panel's sticky action area (the one
+// labelled primary button, Generate, filling the row, then Continuous and Cancel as quiet icon buttons) and for the
+// collapsed generation strip (`compact`: icon-only buttons stacked vertically). One component, so both places always
+// offer the same actions with the same names, states and intents.
 //
 // Action intents (src/ui/stateColors.ts): Generate is the primary action; Cancel is a warning action (it interrupts what
 // is running without deleting anything); a running continuous loop shows the checked toggle in the primary color. A
@@ -17,15 +18,13 @@ import { GENERATION_ACTION_NAMES } from './generationLabels';
 const useStyles = makeStyles({
 	row: {
 		display: 'flex',
-		flexWrap: 'wrap',
+		alignItems: 'center',
 		gap: tokens.spacingHorizontalS,
 	},
-	// Every button grows: one row when they fit, else Generate alone on the first row and the others sharing the second.
-	rowButton: {
-		flexGrow: 1,
-	},
+	// Generate takes the row; the icon buttons keep their size.
 	generate: {
-		flexGrow: 2,
+		flex: '1 1 auto',
+		minWidth: 0,
 	},
 	column: {
 		display: 'flex',
@@ -74,51 +73,45 @@ export function GenerationActions({ compact = false }: GenerationActionsProps): 
 	const cancel = useGenerationStore((state) => state.cancel);
 	const canCancel = generating || continuous;
 	const generateName = generateLabel(generating);
-	const buttonClass = compact ? undefined : styles.rowButton;
-	// Icon-only buttons are named by aria-label; labelled ones by their text.
-	const nameProps = (name: string) => (compact ? { 'aria-label': name } : {});
-	const label = (name: string) => (compact ? undefined : name);
+	// Generate is labelled in the panel; every other button is icon-only, named by aria-label.
+	const generateNameProps = compact ? { 'aria-label': generateName } : {};
 
 	return (
 		<div className={compact ? styles.column : styles.row}>
 			<ActionTooltip compact={compact} text="Generate one image with the current prompt and settings" command="generate">
 				<Button
 					appearance="primary"
-					className={mergeClasses(buttonClass, !compact && styles.generate, actions.filled.primary)}
+					className={mergeClasses(!compact && styles.generate, actions.filled.primary)}
 					icon={<Sparkle20Regular />}
 					disabled={!canGenerate}
 					aria-keyshortcuts={ariaKeyShortcuts('generate')}
 					onClick={() => void generate()}
-					{...nameProps(generateName)}
+					{...generateNameProps}
 				>
-					{label(generateName)}
+					{compact ? undefined : generateName}
 				</Button>
 			</ActionTooltip>
 			<ActionTooltip compact={compact} text="Keep generating until you stop it" command="toggle-continuous-generate">
 				<ToggleButton
-					appearance={continuous ? 'primary' : 'secondary'}
-					className={mergeClasses(buttonClass, continuous && actions.filled.primary)}
+					appearance={continuous ? 'primary' : 'subtle'}
+					className={mergeClasses(continuous && actions.filled.primary)}
 					icon={<ArrowRepeatAll20Regular />}
 					checked={continuous}
 					disabled={!canToggleContinuous}
 					aria-keyshortcuts={ariaKeyShortcuts('toggle-continuous-generate')}
 					onClick={() => void toggleContinuous()}
-					{...nameProps(GENERATION_ACTION_NAMES.continuous)}
-				>
-					{label(GENERATION_ACTION_NAMES.continuous)}
-				</ToggleButton>
+					aria-label={GENERATION_ACTION_NAMES.continuous}
+				/>
 			</ActionTooltip>
 			<ActionTooltip compact={compact} text="Stop the running generation (nothing is deleted)">
 				<Button
 					appearance="subtle"
-					className={mergeClasses(buttonClass, actions.subtle.warning)}
+					className={actions.subtle.warning}
 					icon={<Dismiss20Regular />}
 					disabled={!canCancel}
 					onClick={() => void cancel()}
-					{...nameProps(GENERATION_ACTION_NAMES.cancel)}
-				>
-					{label(GENERATION_ACTION_NAMES.cancel)}
-				</Button>
+					aria-label={GENERATION_ACTION_NAMES.cancel}
+				/>
 			</ActionTooltip>
 		</div>
 	);

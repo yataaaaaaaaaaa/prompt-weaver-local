@@ -1,12 +1,19 @@
+// The Used sub-prompts pane of the viewer (UsedSelectionsPane): the status line saying what to pick next, the legend of
+// P / C / tag chips behind its info button, one row per used selection (state tint and accent bar; the chips a state
+// ring), the association picks and the row's Copy revealed on hover or focus.
 import { act, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AssociationEndpoint } from '../../domain/forbiddenRules';
 import { useForbiddenRulesStore, useUsedSelectionRows, type UsedSelectionRow } from '../../stores/forbiddenRulesStore';
 import { useOutputsStore } from '../../stores/outputsStore';
+import { openInfoTip } from '../../test/infoTips';
 import { renderWithProviders } from '../../test/render';
+import { REVEAL_ATTRIBUTE, REVEAL_HOST_ATTRIBUTE } from '../../ui/HoverActions';
 import { STATE_COLORS, type VisualState } from '../../ui/stateColors';
 import { hasClasses, stateClasses } from '../../test/stateClasses';
 import { UsedSelectionsPane } from './UsedSelectionsPane';
+
+const LEGEND = 'P = sub-prompt association. C = category association. Click a tag chip for tag association.';
 
 // Rows, their flags and their visual states are derived by the forbidden-rules store (selections of the current
 // output + rules + source + locks; tested there without rendering): the view is tested against that contract.
@@ -73,13 +80,16 @@ beforeEach(() => {
 });
 
 describe('UsedSelectionsPane', () => {
-	it('shows the empty state, the legend and the initial hint', () => {
+	it('shows the empty state, the initial hint and the legend behind its info button', async () => {
 		seedActions();
-		renderWithProviders(<UsedSelectionsPane />);
+		const { user } = renderWithProviders(<UsedSelectionsPane />);
 
 		expect(screen.getByText('No selected sub-prompts for the current image.')).toBeInTheDocument();
-		expect(screen.getByText('P = sub-prompt association. C = category association. Click a tag chip for tag association.')).toBeInTheDocument();
 		expect(screen.getByRole('status')).toHaveTextContent('Pick P, C, or a tag on a row to select the source association target.');
+		expect(screen.queryByText(LEGEND)).not.toBeInTheDocument();
+
+		const legend = await openInfoTip(user, 'associations');
+		expect(legend).toHaveTextContent(LEGEND);
 	});
 
 	it('renders one row per selection with its tags', () => {
@@ -132,7 +142,12 @@ describe('UsedSelectionsPane', () => {
 		vi.mocked(useUsedSelectionRows).mockReturnValue([HAIR, POSE]);
 		const { user } = renderWithProviders(<UsedSelectionsPane />);
 
-		await user.click(within(rowItem('Pose: sitting')).getByRole('button', { name: 'Copy sub-prompt' }));
+		const pose = rowItem('Pose: sitting');
+		const copy = within(pose).getByRole('button', { name: 'Copy sub-prompt' });
+		// Revealed while the row is hovered or focused.
+		expect(pose).toHaveAttribute(REVEAL_HOST_ATTRIBUTE, 'row');
+		expect(copy.closest(`[${REVEAL_ATTRIBUTE}]`)).toHaveAttribute(REVEAL_ATTRIBUTE, 'row');
+		await user.click(copy);
 
 		expect(actions.copySelectionPrompt).toHaveBeenCalledWith(1);
 	});
@@ -157,17 +172,19 @@ describe('UsedSelectionsPane', () => {
 		]);
 		renderWithProviders(<UsedSelectionsPane />);
 		const classes = stateClasses();
-		const expectState = (element: HTMLElement, state: VisualState | null) => {
+		// Chips (P, C, tags) show a state as a ring and a tint; rows as a tint and an accent bar.
+		const expectState = (element: HTMLElement, state: VisualState | null, family: 'surface' | 'row' = 'surface') => {
 			if (state === null) {
 				expect(element).not.toHaveAttribute('data-visual-state');
 				return;
 			}
 			expect(element).toHaveAttribute('data-visual-state', state);
-			expect(hasClasses(element, classes.surface[state])).toBe(true);
+			expect(hasClasses(element, classes[family][state])).toBe(true);
 		};
 
 		const hair = rowItem('Hair: red hair, long');
-		expectState(hair, 'associated');
+		expectState(hair, 'associated', 'row');
+		expect(hasClasses(hair, classes.surface.associated)).toBe(false);
 		expect(promptButton(hair)).toHaveAttribute('aria-pressed', 'true');
 		expectState(promptButton(hair), 'associated');
 		expect(promptButton(hair)).toHaveAccessibleDescription(STATE_COLORS.associated.label);
@@ -178,7 +195,7 @@ describe('UsedSelectionsPane', () => {
 		expect(categoryButton(hair)).not.toHaveAccessibleDescription();
 
 		const pose = rowItem('Pose: sitting');
-		expectState(pose, 'forbiddenLocked');
+		expectState(pose, 'forbiddenLocked', 'row');
 		expect(promptButton(pose)).toHaveAttribute('aria-pressed', 'false');
 		expectState(promptButton(pose), 'forbidden');
 		expect(promptButton(pose)).toHaveAccessibleDescription(STATE_COLORS.forbidden.label);

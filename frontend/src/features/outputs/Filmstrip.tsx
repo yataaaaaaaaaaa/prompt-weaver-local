@@ -14,7 +14,8 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { outputThumbnailUrl } from '../../api/config';
 import { selectFilmstripIds, selectLatestOutputId, useOutputsStore } from '../../stores/outputsStore';
-import { useStateFrameClasses } from '../../ui/stateStyles';
+import { surfaces } from '../../ui/design';
+import { useStateRingClasses } from '../../ui/stateStyles';
 import { outputPictureName, VIEWER_LABELS } from './viewerLabels';
 
 /** Side of a thumbnail (CSS px; the backend's thumbnails are at most 256 px, OUTPUT_THUMBNAIL_MAX_SIDE). */
@@ -29,8 +30,6 @@ const useStyles = makeStyles({
 		minWidth: 0,
 		paddingLeft: tokens.spacingHorizontalS,
 		paddingRight: tokens.spacingHorizontalS,
-		borderTop: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-		backgroundColor: tokens.colorNeutralBackground1,
 	},
 	strip: {
 		// The offset parent of the thumbnails (scrollOptionIntoView).
@@ -58,9 +57,9 @@ const useStyles = makeStyles({
 		width: `${THUMBNAIL_SIZE}px`,
 		height: `${THUMBNAIL_SIZE}px`,
 		boxSizing: 'border-box',
-		borderRadius: tokens.borderRadiusMedium,
+		borderRadius: tokens.borderRadiusLarge,
 		border: `${tokens.strokeWidthThick} solid transparent`,
-		backgroundColor: tokens.colorNeutralBackground3,
+		backgroundColor: surfaces.stage,
 		color: tokens.colorNeutralForeground3,
 		cursor: 'pointer',
 		overflow: 'hidden',
@@ -69,13 +68,13 @@ const useStyles = makeStyles({
 			outlineOffset: tokens.strokeWidthThin,
 		},
 	},
-	// Hover feedback of the other thumbnails (the selected one keeps its frame).
+	// The other thumbnails rest a little dimmed (the current one stands out); hover brings one up.
 	unselected: {
+		opacity: 0.72,
+		transitionProperty: 'opacity',
+		transitionDuration: tokens.durationFaster,
 		':hover': {
-			borderTopColor: tokens.colorNeutralStroke1Hover,
-			borderRightColor: tokens.colorNeutralStroke1Hover,
-			borderBottomColor: tokens.colorNeutralStroke1Hover,
-			borderLeftColor: tokens.colorNeutralStroke1Hover,
+			opacity: 1,
 		},
 	},
 	thumbnail: {
@@ -94,7 +93,7 @@ const useStyles = makeStyles({
 
 function Thumbnail({ outputId, selected, tabbable }: { outputId: string; selected: boolean; tabbable: boolean }): JSX.Element {
 	const styles = useStyles();
-	const frame = useStateFrameClasses();
+	const ring = useStateRingClasses();
 	const select = useOutputsStore((state) => state.select);
 	const [failed, setFailed] = useState(false);
 	return (
@@ -104,7 +103,7 @@ function Thumbnail({ outputId, selected, tabbable }: { outputId: string; selecte
 			aria-selected={selected}
 			tabIndex={tabbable ? 0 : -1}
 			data-output-id={outputId}
-			className={mergeClasses(styles.option, selected ? frame.card.current : styles.unselected)}
+			className={mergeClasses(styles.option, selected ? ring.current : styles.unselected)}
 			onClick={() => void select(outputId)}
 		>
 			{failed ? (

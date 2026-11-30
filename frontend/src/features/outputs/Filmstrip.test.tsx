@@ -60,13 +60,14 @@ describe('Filmstrip', () => {
 		expect(screen.queryByRole('img', { name: /^Output / })).not.toBeInTheDocument();
 	});
 
-	it('marks the current thumbnail with the current frame of the state styles', () => {
+	it('marks the current thumbnail with the current ring of the state styles (a frame all around)', () => {
 		useOutputsStore.setState({ ids: ids(3), currentId: formatOutputId(2) });
 		renderWithProviders(<Filmstrip />);
 
-		const current = stateClasses().frame.card.current;
+		const current = stateClasses().ring.current;
 		expect(hasClasses(option(formatOutputId(2)), current)).toBe(true);
 		expect(hasClasses(option(formatOutputId(1)), current)).toBe(false);
+		expect(hasClasses(option(formatOutputId(3)), current)).toBe(false);
 	});
 
 	it('renders a window around the current output, never the whole history', () => {

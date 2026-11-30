@@ -9,8 +9,7 @@ import { GENERATION_LABELS } from './generationLabels';
 
 const useStyles = makeStyles({
 	root: {
-		paddingTop: tokens.spacingVerticalXS,
-		borderTop: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+		paddingTop: tokens.spacingVerticalS,
 		minWidth: 0,
 	},
 	header: {

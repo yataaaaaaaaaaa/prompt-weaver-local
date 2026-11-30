@@ -1,27 +1,32 @@
 // Used sub-prompts of the current output + two-click forbidden associations (P = sub-prompt, C = category,
 // tag chips = tag). Rows, their flags and their visual states are derived by the forbidden-rules store
 // (useUsedSelectionRows): the association source is 'associated' (green), an endpoint a rule forbids with it is
-// 'forbidden' (red) or 'forbiddenLocked' (purple). Colors and icons come from src/ui/stateStyles.tsx only; every
-// click goes to pickAssociationEndpoint, which owns the association rules.
+// 'forbidden' (red) or 'forbiddenLocked' (purple). Colors and icons come from src/ui/stateStyles.tsx only (rows: tint
+// and accent bar; the P / C / tag chips: a state ring); every click goes to pickAssociationEndpoint, which owns the
+// association rules. What P, C and the tags mean is behind the info button; the status line says what to pick next.
+// A row's Copy is revealed while the row is hovered or focused.
 import { Badge, Body1, Button, Caption1, Caption1Strong, makeStyles, mergeClasses, ToggleButton, tokens, Tooltip } from '@fluentui/react-components';
+import { HoverActions, revealHostProps } from '../../ui/HoverActions';
+import { InfoTip } from '../../ui/InfoTip';
+import { useSurfaceStyles } from '../../ui/Surface';
 import { CopyRegular } from '@fluentui/react-icons';
 import type { AssociationEndpoint } from '../../domain/forbiddenRules';
 import { useForbiddenRulesStore, useUsedSelectionRows, type UsedSelectionRow } from '../../stores/forbiddenRulesStore';
 import { useOutputsStore } from '../../stores/outputsStore';
 import { PaneContent } from '../../ui/PaneLayout';
 import { STATE_COLORS, type VisualState } from '../../ui/stateColors';
-import { STATE_ICONS, useStateBadgeClasses, useStateSurfaceClasses } from '../../ui/stateStyles';
+import { STATE_ICONS, useStateBadgeClasses, useStateRowClasses, useStateSurfaceClasses } from '../../ui/stateStyles';
 import { VIEWER_LABELS } from '../outputs/viewerLabels';
 
 const useStyles = makeStyles({
 	intro: {
 		display: 'flex',
-		flexDirection: 'column',
-		gap: tokens.spacingVerticalXXS,
+		alignItems: 'center',
+		gap: tokens.spacingHorizontalXS,
 		color: tokens.colorNeutralForeground3,
 	},
 	hint: {
-		color: tokens.colorNeutralForeground2,
+		color: tokens.colorNeutralForeground3,
 	},
 	list: {
 		display: 'flex',
@@ -39,9 +44,6 @@ const useStyles = makeStyles({
 		paddingBottom: tokens.spacingVerticalS,
 		paddingLeft: tokens.spacingHorizontalM,
 		paddingRight: tokens.spacingHorizontalM,
-		borderRadius: tokens.borderRadiusLarge,
-		border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-		backgroundColor: tokens.colorNeutralBackground2,
 	},
 	top: {
 		display: 'flex',
@@ -133,7 +135,8 @@ function EndpointButton({ children, ariaLabel, tooltip, className, isSource, sta
 
 function UsedSelectionRowView({ row }: { row: UsedSelectionRow }): JSX.Element {
 	const styles = useStyles();
-	const surface = useStateSurfaceClasses();
+	const card = useSurfaceStyles();
+	const rowState = useStateRowClasses();
 	const badges = useStateBadgeClasses();
 	const pickAssociationEndpoint = useForbiddenRulesStore((state) => state.pickAssociationEndpoint);
 	const copySelectionPrompt = useOutputsStore((state) => state.copySelectionPrompt);
@@ -141,9 +144,10 @@ function UsedSelectionRowView({ row }: { row: UsedSelectionRow }): JSX.Element {
 
 	return (
 		<li
-			className={mergeClasses(styles.row, row.state ? surface[row.state] : undefined)}
+			className={mergeClasses(card.card, styles.row, row.state ? rowState[row.state] : undefined)}
 			aria-label={`${row.categoryName}: ${row.promptText}`}
 			data-visual-state={row.state ?? undefined}
+			{...revealHostProps('row')}
 		>
 			<div className={styles.top}>
 				<Caption1Strong className={styles.category}>
@@ -155,15 +159,17 @@ function UsedSelectionRowView({ row }: { row: UsedSelectionRow }): JSX.Element {
 					) : null}
 				</Caption1Strong>
 				<div className={styles.actions}>
-					<Tooltip content={row.promptText || 'Empty sub-prompt'} relationship="description">
-						<Button
-							appearance="subtle"
-							size="small"
-							icon={<CopyRegular />}
-							aria-label="Copy sub-prompt"
-							onClick={() => void copySelectionPrompt(row.index)}
-						/>
-					</Tooltip>
+					<HoverActions scope="row">
+						<Tooltip content={row.promptText || 'Empty sub-prompt'} relationship="description">
+							<Button
+								appearance="subtle"
+								size="small"
+								icon={<CopyRegular />}
+								aria-label="Copy sub-prompt"
+								onClick={() => void copySelectionPrompt(row.index)}
+							/>
+						</Tooltip>
+					</HoverActions>
 					<EndpointButton
 						className={styles.modeButton}
 						ariaLabel="P: sub-prompt association"
@@ -216,10 +222,10 @@ export function UsedSelectionsPane(): JSX.Element {
 	return (
 		<PaneContent>
 			<div className={styles.intro}>
-				<Caption1>P = sub-prompt association. C = category association. Click a tag chip for tag association.</Caption1>
 				<Caption1 className={styles.hint} role="status">
 					{hint}
 				</Caption1>
+				<InfoTip topic="associations">P = sub-prompt association. C = category association. Click a tag chip for tag association.</InfoTip>
 			</div>
 			{rows.length > 0 ? (
 				<ul className={styles.list} aria-label={VIEWER_LABELS.usedSubPrompts}>
