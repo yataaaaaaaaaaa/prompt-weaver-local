@@ -16,8 +16,21 @@ export type SaveTextOptions = PickOptions & {
 	content: string;
 };
 
+/** How the desktop window is drawn (frontend/electron/windowChrome.cjs): the backdrop material behind the page
+ *  ('mica': Windows 11 Mica, the page's canvas is transparent) and the title bar ('overlay': the app draws its own
+ *  title bar under the window controls; 'native': the system draws it). */
+export type WindowChrome = {
+	material: 'mica' | 'none';
+	titleBar: 'overlay' | 'native';
+};
+
+/** The browser (no desktop app): no backdrop material, the browser's own frame. */
+export const BROWSER_WINDOW_CHROME: WindowChrome = { material: 'none', titleBar: 'native' };
+
 export type DesktopBridge = {
 	platform: string;
+	/** Absent in desktop apps older than the window chrome (treated as BROWSER_WINDOW_CHROME). */
+	windowChrome?: WindowChrome;
 	pickDirectory: (options?: PickOptions) => Promise<string | null>;
 	pickFile: (options?: PickOptions) => Promise<string | null>;
 	pickFiles: (options?: PickOptions) => Promise<string[]>;
@@ -36,6 +49,8 @@ function bridge(): DesktopBridge | null {
 
 export const desktop = {
 	isAvailable: (): boolean => bridge() != null,
+	/** How the window is drawn (fixed for the window's life). */
+	windowChrome: (): WindowChrome => bridge()?.windowChrome ?? BROWSER_WINDOW_CHROME,
 	pickDirectory: async (options?: PickOptions): Promise<string | null> => (await bridge()?.pickDirectory(options)) ?? null,
 	pickFile: async (options?: PickOptions): Promise<string | null> => (await bridge()?.pickFile(options)) ?? null,
 	pickFiles: async (options?: PickOptions): Promise<string[]> => (await bridge()?.pickFiles(options)) ?? [],

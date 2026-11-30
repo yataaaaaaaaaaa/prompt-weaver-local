@@ -5,6 +5,7 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain, nativeTheme, shell } = require('electron');
 const fs = require('node:fs/promises');
 const http = require('node:http');
+const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { backendUrl } = require('../../config/appConfig.cjs');
@@ -13,13 +14,15 @@ const channels = require('./ipcChannels.cjs');
 const { installExternalLinkHandler } = require('./externalLinks.cjs');
 const { saveTextFile } = require('./saveTextFile.cjs');
 const { shortcutMenuItems } = require('./shortcutMenu.cjs');
-const { windowBackgroundColor } = require('./windowTheme.cjs');
+const { applyScheme, browserWindowOptions, rendererArguments, windowChrome } = require('./windowChrome.cjs');
 
 const BACKEND_HEALTH_URL = `${backendUrl()}/api/health`;
 const BACKEND_START_TIMEOUT_MS = 15000;
 const BACKEND_POLL_INTERVAL_MS = 250;
 
 let backendProcess = null;
+/** How the windows are drawn on this system (Mica, the app's own title bar): windowChrome.cjs. */
+const chrome = windowChrome(process.platform, os.release(), process.env);
 
 function makeBackendCommand() {
 	if (process.env.PROMPT_WEAVER_BACKEND_COMMAND) {
@@ -137,12 +140,13 @@ function createWindow() {
 		// The smallest window the docked layout supports (1280 x 720, e2e SMALL_VIEWPORT): everything fits there.
 		minWidth: 1280,
 		minHeight: 720,
-		backgroundColor: windowBackgroundColor(nativeTheme.shouldUseDarkColors),
+		...browserWindowOptions(chrome, nativeTheme.shouldUseDarkColors),
 		webPreferences: {
 			contextIsolation: true,
 			nodeIntegration: false,
 			sandbox: false,
 			preload: path.join(__dirname, 'preload.cjs'),
+			additionalArguments: rendererArguments(chrome),
 		},
 	});
 	installExternalLinkHandler(window.webContents, shell);
@@ -172,9 +176,8 @@ ipcMain.handle(channels.PICK_FILES, (_event, options = {}) => pickPaths(options,
 ipcMain.handle(channels.SAVE_TEXT_FILE, (_event, options = {}) => saveTextFile(dialog, fs, options));
 
 nativeTheme.on('updated', () => {
-	const color = windowBackgroundColor(nativeTheme.shouldUseDarkColors);
 	for (const window of BrowserWindow.getAllWindows()) {
-		window.setBackgroundColor(color);
+		applyScheme(window, chrome, nativeTheme.shouldUseDarkColors);
 	}
 });
 
