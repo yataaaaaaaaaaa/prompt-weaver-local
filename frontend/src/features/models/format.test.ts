@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatBytes, formatDownloads, formatTransfer, pathSegments } from './format';
+import { formatBytes, formatCompactCount, formatDownloads, formatTransfer, pathSegments } from './format';
 
 const KB = 1024;
 const MB = KB * 1024;
@@ -44,6 +44,20 @@ describe('formatTransfer', () => {
 
 	it('shows only the received size while the total is unknown', () => {
 		expect(formatTransfer(512 * KB, 0)).toBe('512.0 KB');
+	});
+});
+
+describe('formatCompactCount', () => {
+	it('shows a count in a few characters', () => {
+		expect(formatCompactCount(120400)).toBe('120.4K');
+		expect(formatCompactCount(9800)).toBe('9.8K');
+		expect(formatCompactCount(2_400_000)).toBe('2.4M');
+		expect(formatCompactCount(512)).toBe('512');
+	});
+
+	it('shows 0 for negative or non-finite counts', () => {
+		expect(formatCompactCount(-3)).toBe('0');
+		expect(formatCompactCount(Number.NaN)).toBe('0');
 	});
 });
 

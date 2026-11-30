@@ -111,8 +111,8 @@ export function installProgress(scope: Locator): Locator {
 	return scope.getByRole('progressbar', { name: /^Installing / });
 }
 
-/** The preview of a card (picture or placeholder) fills the card's height and its picture covers the preview,
- *  whatever the card's content height (Fluent's horizontal Card centers its children). */
+/** The preview of a tile (picture or placeholder) spans the top of the card, edge to edge, and its picture covers the
+ *  preview. */
 export async function expectPreviewFillsCard(card: Locator): Promise<void> {
 	await card.scrollIntoViewIfNeeded();
 	const boxes = await card.evaluate((element) => {
@@ -123,9 +123,11 @@ export async function expectPreviewFillsCard(card: Locator): Promise<void> {
 	});
 	expect(boxes.preview, 'the card has a preview').not.toBeNull();
 	const { card: cardBox, preview, picture } = boxes as { card: DOMRect; preview: DOMRect; picture: DOMRect | null };
+	// A tile: the preview on top, as wide as the card.
 	expect(Math.abs(preview.top - cardBox.top), 'preview top at the card top').toBeLessThanOrEqual(1.5);
-	expect(Math.abs(preview.bottom - cardBox.bottom), 'preview bottom at the card bottom').toBeLessThanOrEqual(1.5);
 	expect(Math.abs(preview.left - cardBox.left), 'preview at the card left edge').toBeLessThanOrEqual(1.5);
+	expect(Math.abs(preview.right - cardBox.right), 'preview at the card right edge').toBeLessThanOrEqual(1.5);
+	expect(preview.bottom, 'the name and the details under the preview').toBeLessThan(cardBox.bottom);
 	if (picture) {
 		expect([picture.top, picture.bottom, picture.left, picture.right].map(Math.round)).toEqual(
 			[preview.top, preview.bottom, preview.left, preview.right].map(Math.round),

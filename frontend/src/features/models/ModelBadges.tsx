@@ -3,17 +3,27 @@
 // cards and detail panel, the local library entries and the image detail panel. File statuses ('In library', 'On disk', ...)
 // are VersionStatusBadge's (VersionStatusBadge.tsx).
 //
-// Every look reads in both themes: never the 'subtle' color with the outline / tint appearances (white text and
-// border, meant for dark or colored surfaces: invisible on a light card).
-import { Badge } from '@fluentui/react-components';
+// Calm: they are quiet labels (Fluent 'ghost' badges: colored text and icon, no box), not chips; only NSFW keeps a
+// tint (a warning to notice). Every look reads in both themes (text contrast 4.5:1, checked by the e2e suite).
+import { Badge, makeStyles, tokens } from '@fluentui/react-components';
 import { CheckmarkCircleRegular, DocumentRegular, EyeOffRegular, WarningRegular } from '@fluentui/react-icons';
 import type { ModelKind } from '../../api/types';
 import { MODEL_KIND_LABELS } from '../../domain/modelCatalog';
 
+/** The text of a quiet brand badge: Fluent's ghost brand text is just under 4.5:1 on a dark card; its second brand
+ *  foreground reads on every surface of both themes. */
+export const useQuietBadgeStyles = makeStyles({
+	brand: {
+		color: tokens.colorBrandForeground2,
+		'& .fui-Badge__icon': { color: tokens.colorBrandForeground2 },
+	},
+});
+
 /** Checkpoint / LoRA / Embedding (MODEL_KIND_LABELS). */
 export function ModelKindBadge({ kind }: { kind: ModelKind }): JSX.Element {
+	const quiet = useQuietBadgeStyles();
 	return (
-		<Badge appearance="tint" color="brand">
+		<Badge appearance="ghost" color="brand" className={quiet.brand}>
 			{MODEL_KIND_LABELS[kind]}
 		</Badge>
 	);
@@ -22,7 +32,7 @@ export function ModelKindBadge({ kind }: { kind: ModelKind }): JSX.Element {
 /** The provider's base model (e.g. 'SDXL 1.0'). */
 export function BaseModelBadge({ baseModel }: { baseModel: string }): JSX.Element {
 	return (
-		<Badge appearance="outline" color="informative">
+		<Badge appearance="ghost" color="informative">
 			{baseModel}
 		</Badge>
 	);
@@ -31,7 +41,7 @@ export function BaseModelBadge({ baseModel }: { baseModel: string }): JSX.Elemen
 /** The provider's version name (e.g. 'v1.2'). */
 export function VersionNameBadge({ name }: { name: string }): JSX.Element {
 	return (
-		<Badge appearance="outline" color="informative">
+		<Badge appearance="ghost" color="informative">
 			{name}
 		</Badge>
 	);
@@ -40,7 +50,7 @@ export function VersionNameBadge({ name }: { name: string }): JSX.Element {
 /** A library entry added from disk (no provenance). */
 export function LocalFileBadge(): JSX.Element {
 	return (
-		<Badge appearance="outline" color="informative" icon={<DocumentRegular />}>
+		<Badge appearance="ghost" color="informative" icon={<DocumentRegular />}>
 			Local file
 		</Badge>
 	);
@@ -58,7 +68,7 @@ export function NsfwBadge(): JSX.Element {
 /** Made with a base model the local runtime cannot load. */
 export function NotSupportedLocallyBadge(): JSX.Element {
 	return (
-		<Badge appearance="tint" color="warning" icon={<WarningRegular />}>
+		<Badge appearance="ghost" color="warning" icon={<WarningRegular />}>
 			Not supported locally
 		</Badge>
 	);
@@ -66,8 +76,9 @@ export function NotSupportedLocallyBadge(): JSX.Element {
 
 /** The library entry is selected for generation. */
 export function SelectedBadge(): JSX.Element {
+	const quiet = useQuietBadgeStyles();
 	return (
-		<Badge appearance="filled" color="brand" icon={<CheckmarkCircleRegular />}>
+		<Badge appearance="ghost" color="brand" className={quiet.brand} icon={<CheckmarkCircleRegular />}>
 			Selected
 		</Badge>
 	);

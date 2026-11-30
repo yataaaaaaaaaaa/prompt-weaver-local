@@ -122,7 +122,8 @@ test.describe('a stalled download', () => {
 		await expectOnTop(models);
 		await expectReadable(badge);
 		await app.parkPointer();
-		await saveScreenshot(app.navigation(), testInfo, 'rail-badge');
+		// The calm rail is mostly the window canvas: a deliberately plain picture.
+		await saveScreenshot(app.navigation(), testInfo, 'rail-badge', { allowUniform: true });
 		await assertAppVisible(page);
 
 		// Back in Models, Cancel ends it: the count goes away.

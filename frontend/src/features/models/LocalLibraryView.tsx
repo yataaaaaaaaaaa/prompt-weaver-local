@@ -1,15 +1,18 @@
 // The Models section's local library: the checkpoints and LoRAs of the library store as card grids, with their
 // provenance (preview, base model, version, trigger words) or a 'Local file' badge, their file path (wrapping between
-// folder names), 'Use' of a checkpoint (catalog store applyLibraryCheckpoint: the current model, with 'Go to Create'),
-// 'Use by default' and Remove (danger action) of a LoRA; and the model folders reported by the backend (catalog
+// folder names), 'Use' of a checkpoint over its preview, revealed on hover or focus (catalog store
+// applyLibraryCheckpoint: the current model, with 'Go to Create'), 'Use by default' and Remove (danger action, revealed
+// on hover or focus) of a LoRA; and the model folders reported by the backend (catalog
 // store info), shown in the detail panel next to the grids (ModelFolders).
-import { Body1, Button, Checkbox, makeStyles, Subtitle1, tokens, Tooltip } from '@fluentui/react-components';
+import { Body1, Button, Checkbox, makeStyles, tokens, Tooltip } from '@fluentui/react-components';
 import { CheckmarkRegular, DeleteRegular } from '@fluentui/react-icons';
 import type { ModelDirs, ModelKind, ModelSource, ModelSpec } from '../../api/types';
 import { MODEL_KIND_LABELS } from '../../domain/modelCatalog';
 import { selectIsEntrySelected, useLibraryStore, useLoraRows, type LoraRow } from '../../stores/libraryStore';
 import { useModelCatalogStore } from '../../stores/modelCatalogStore';
 import { FactList } from '../../ui/FactList';
+import { GroupHeader } from '../../ui/GroupHeader';
+import { HoverActions } from '../../ui/HoverActions';
 import { PaneSection } from '../../ui/PaneLayout';
 import { useActionClasses } from '../../ui/stateStyles';
 import { BaseModelBadge, LocalFileBadge, SelectedBadge, VersionNameBadge } from './ModelBadges';
@@ -40,11 +43,8 @@ const useStyles = makeStyles({
 		display: 'flex',
 		flexDirection: 'column',
 		gap: tokens.spacingVerticalM,
-		padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalL}`,
+		padding: `${tokens.spacingVerticalL} ${tokens.spacingHorizontalL}`,
 		minWidth: 0,
-	},
-	folderTitle: {
-		margin: 0,
 	},
 	actions: {
 		display: 'flex',
@@ -73,10 +73,13 @@ function SourceBadges({ source }: { source: ModelSource | null }): JSX.Element {
 
 type LibraryEntryProps = {
 	entry: { name: string; path: string; source: ModelSource | null };
-	actions: JSX.Element;
+	/** The entry's state and actions, in its body. */
+	actions: JSX.Element | null;
+	/** Its everyday action, over the preview (revealed on hover or focus). */
+	previewActions?: JSX.Element;
 };
 
-function LibraryEntry({ entry, actions }: LibraryEntryProps): JSX.Element {
+function LibraryEntry({ entry, actions, previewActions }: LibraryEntryProps): JSX.Element {
 	const styles = useStyles();
 	return (
 		<li className={styles.item}>
@@ -85,9 +88,10 @@ function LibraryEntry({ entry, actions }: LibraryEntryProps): JSX.Element {
 				description={<PathText path={entry.path} />}
 				previewUrl={entry.source?.preview_url ?? null}
 				badges={<SourceBadges source={entry.source} />}
+				previewActions={previewActions}
 			>
 				{entry.source ? <TriggerWords words={entry.source.trigger_words} /> : null}
-				<div className={styles.actions}>{actions}</div>
+				{actions ? <div className={styles.actions}>{actions}</div> : null}
 			</ModelEntryCard>
 		</li>
 	);
@@ -99,10 +103,9 @@ function CheckpointEntry({ model }: { model: ModelSpec }): JSX.Element {
 	return (
 		<LibraryEntry
 			entry={model}
-			actions={
-				selected ? (
-					<SelectedBadge />
-				) : (
+			actions={selected ? <SelectedBadge /> : null}
+			previewActions={
+				selected ? undefined : (
 					<Button appearance="primary" icon={<CheckmarkRegular />} onClick={() => applyLibraryCheckpoint(model.id)}>
 						Use
 					</Button>
@@ -124,20 +127,25 @@ function LoraEntry({ row }: { row: LoraRow }): JSX.Element {
 			actions={
 				<>
 					<Checkbox label="Use by default" checked={selected} onChange={(_event, data) => setLoraSelected(lora.id, data.checked === true)} />
-					<Tooltip content={removeLabel} relationship="label">
-						<Button
-							appearance="subtle"
-							className={actionClasses.subtle.danger}
-							icon={<DeleteRegular />}
-							aria-label={removeLabel}
-							onClick={() => removeLora(lora.id)}
-						/>
-					</Tooltip>
+					<HoverActions scope="card">
+						<Tooltip content={removeLabel} relationship="label">
+							<Button
+								appearance="subtle"
+								className={actionClasses.subtle.danger}
+								icon={<DeleteRegular />}
+								aria-label={removeLabel}
+								onClick={() => removeLora(lora.id)}
+							/>
+						</Tooltip>
+					</HoverActions>
 				</>
 			}
 		/>
 	);
 }
+
+/** What the model folders are (behind the info button of their heading). */
+export const MODEL_FOLDERS_INFO = 'Downloads are saved in these folders, and files already there are found and used instead of being downloaded again.';
 
 /** The model folders of the backend (detail panel of the local library): where the files are looked for and where
  *  downloads go. */
@@ -146,13 +154,7 @@ export function ModelFolders(): JSX.Element {
 	const modelDirs = useModelCatalogStore((state) => state.info?.model_dirs ?? null);
 	return (
 		<div className={styles.folderPanel}>
-			<Subtitle1 as="h2" className={styles.folderTitle}>
-				Model folders
-			</Subtitle1>
-			<Body1 className={styles.muted}>
-				Downloads are saved in these folders, and files already there are found and used instead of being downloaded
-				again.
-			</Body1>
+			<GroupHeader title="Model folders" level={2} info={MODEL_FOLDERS_INFO} />
 			<FolderList modelDirs={modelDirs} />
 		</div>
 	);

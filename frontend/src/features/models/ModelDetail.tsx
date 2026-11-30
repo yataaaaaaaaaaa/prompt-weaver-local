@@ -19,11 +19,13 @@ import { OpenRegular } from '@fluentui/react-icons';
 import type { RemoteFile, RemoteModel, RemoteModelVersion } from '../../api/types';
 import { modelKey } from '../../domain/modelCatalog';
 import { useModelCatalogStore, usePickedVersion, useVersionStatus } from '../../stores/modelCatalogStore';
+import { radius, surfaces } from '../../ui/design';
 import { PaneSection } from '../../ui/PaneLayout';
 import { siteName } from '../images/imageLabels';
 import { DetailPanel } from '../../ui/DetailPanel';
 import { formatBytes } from './format';
 import { InstallAction } from './InstallAction';
+import { useQuietBadgeStyles } from './ModelBadges';
 import { modelDescriptionText, ResultBadges } from './ModelResultCard';
 import { TriggerWords } from './TriggerWords';
 
@@ -34,8 +36,8 @@ const useStyles = makeStyles({
 		justifyContent: 'center',
 		minWidth: 0,
 		overflow: 'hidden',
-		borderRadius: tokens.borderRadiusLarge,
-		backgroundColor: tokens.colorNeutralBackground3,
+		borderRadius: radius.card,
+		backgroundColor: surfaces.stage,
 	},
 	previewImage: {
 		width: '100%',
@@ -51,7 +53,9 @@ const useStyles = makeStyles({
 	badges: {
 		display: 'flex',
 		flexWrap: 'wrap',
-		gap: tokens.spacingHorizontalXS,
+		columnGap: tokens.spacingHorizontalS,
+		rowGap: tokens.spacingVerticalXXS,
+		marginLeft: `calc(-1 * ${tokens.spacingHorizontalXS})`,
 	},
 	muted: {
 		color: tokens.colorNeutralForeground3,
@@ -125,6 +129,7 @@ function fileFacts(file: RemoteFile): string {
 
 function FilesSection({ version }: { version: RemoteModelVersion }): JSX.Element {
 	const styles = useStyles();
+	const quiet = useQuietBadgeStyles();
 	return (
 		<PaneSection title="Files">
 			{version.files.length > 0 ? (
@@ -136,7 +141,7 @@ function FilesSection({ version }: { version: RemoteModelVersion }): JSX.Element
 								<Body1 className={styles.fileName}>{file.name}</Body1>
 								<Caption1 className={styles.size}>{formatBytes(file.size_bytes)}</Caption1>
 								{file.id === version.default_file_id ? (
-									<Badge appearance="tint" color="brand">
+									<Badge appearance="ghost" color="brand" className={quiet.brand}>
 										Default file
 									</Badge>
 								) : null}
@@ -172,7 +177,7 @@ function VersionDetail({ model, version }: { model: RemoteModel; version: Remote
 				</div>
 			) : null}
 			<div className={styles.facts}>
-				<Body1>{modelDescriptionText(model)}</Body1>
+				<Body1 className={styles.muted}>{modelDescriptionText(model)}</Body1>
 				<div className={styles.badges}>
 					<ResultBadges model={model} version={version} status={status} />
 				</div>
