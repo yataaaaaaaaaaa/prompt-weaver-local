@@ -289,7 +289,7 @@ test('Delete asks for a confirmation; Cancel keeps the character', async ({ app,
 	await expect(dialog).toBeHidden();
 	await expect(characters.card(BRAM.name)).toHaveCount(0);
 	await expect(characters.toast(`${BRAM.name} was deleted.`)).toBeVisible();
-	await expect(characters.details().getByText('No character selected')).toBeVisible();
+	await expect(characters.details().getByText('Select a character to see its details')).toBeVisible();
 	// Its focused Delete is gone: the focus goes to New character.
 	await expect(characters.newCharacter()).toBeFocused();
 	expect(await backendCharacterNames(backend)).toEqual([MIRA.name, NOVA.name]);

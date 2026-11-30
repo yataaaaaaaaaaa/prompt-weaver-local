@@ -1,11 +1,12 @@
 // Read-only details of the gallery's selected character (detail panel of the Characters section; a section named by
-// the character): its picture (CharacterPicture) next to its name, an 'Active' badge and the actions: Activate /
-// Deactivate (toggleActive; Activate is the primary action, the next step after creating a character, and the focus
-// target of the section after a save), Edit (startEdit) and Delete (DeleteCharacterButton); then its values (tags,
+// the character): its picture (CharacterPicture) next to its name, an 'Active' badge (what being active means is
+// behind the heading's info button) and the actions: Activate / Deactivate (toggleActive; Activate is the primary
+// action, the next step after creating a character, and the focus target of the section after a save), Edit
+// (startEdit) and Delete (DeleteCharacterButton); then its values (tags,
 // LoRAs with their weights, seed and its lock, reference focus and strength) and its reference images (whether they
 // apply with the selected model: the IP-Adapter section right under the details). Changes go through the editor. Thin
 // view over the characters store (and the library store for the LoRA names: useLoraName).
-import { Body1, Button, Caption1, Image, makeStyles, tokens } from '@fluentui/react-components';
+import { Button, Caption1, Image, makeStyles, tokens } from '@fluentui/react-components';
 import { EditRegular, PersonAvailableRegular, PersonDeleteRegular } from '@fluentui/react-icons';
 import { characterImageUrl } from '../../api/config';
 import { REFERENCE_DEFAULTS } from '../../api/defaults.gen';
@@ -14,6 +15,7 @@ import { REFERENCE_FOCUS_LABELS } from '../../domain/characterDrafts';
 import { formatWeight, joinPromptTags } from '../../domain/text';
 import { selectIsCharacterBusy, useCharactersStore } from '../../stores/charactersStore';
 import { useLoraName } from '../../stores/libraryStore';
+import { radius, surfaces } from '../../ui/design';
 import { PaneSection } from '../../ui/PaneLayout';
 import { ActiveBadge } from './ActiveBadge';
 import { CharacterPicture } from './CharacterPicture';
@@ -58,7 +60,7 @@ const useStyles = makeStyles({
 	},
 	references: {
 		display: 'grid',
-		gridTemplateColumns: 'repeat(auto-fill, 56px)',
+		gridTemplateColumns: 'repeat(auto-fill, 72px)',
 		gap: tokens.spacingHorizontalS,
 		margin: 0,
 		padding: 0,
@@ -66,10 +68,13 @@ const useStyles = makeStyles({
 	},
 	reference: {
 		display: 'block',
-		width: '56px',
+		width: '72px',
 		aspectRatio: '3 / 4',
-		borderRadius: tokens.borderRadiusSmall,
-		backgroundColor: tokens.colorNeutralBackground3,
+		borderRadius: radius.control,
+		backgroundColor: surfaces.stage,
+	},
+	label: {
+		color: tokens.colorNeutralForeground3,
 	},
 	lineList: {
 		margin: 0,
@@ -77,6 +82,10 @@ const useStyles = makeStyles({
 		listStyleType: 'none',
 	},
 });
+
+/** What an active character does (the info button of the details' heading). */
+export const ACTIVE_CHARACTER_INFO =
+	'An active character applies its tags, LoRAs, seed and reference images to every generation. Edit adds reference images (the current output or image files) for a stronger likeness.';
 
 /** The tags as one line of text ('None' without any). */
 function tagsText(tags: readonly string[]): string {
@@ -119,7 +128,7 @@ function ReferenceImages({ character }: { character: Character }): JSX.Element {
 	const images = character.reference_images;
 	return (
 		<div className={styles.group}>
-			<Body1>Reference images</Body1>
+			<Caption1 className={styles.label}>Reference images</Caption1>
 			{images.length > 0 ? (
 				<>
 					<ul className={styles.references} aria-label={`Reference images of ${character.name}`}>
@@ -140,7 +149,7 @@ function ReferenceImages({ character }: { character: Character }): JSX.Element {
 					</Caption1>
 				</>
 			) : (
-				<Caption1 className={styles.muted}>None yet: Edit adds some (the current output or image files) for a stronger likeness.</Caption1>
+				<Caption1 className={styles.muted}>None yet</Caption1>
 			)}
 		</div>
 	);
@@ -167,15 +176,12 @@ export function CharacterDetails({ character }: { character: Character }): JSX.E
 			level={2}
 			title={character.name}
 			actions={active ? <ActiveBadge /> : null}
+			info={ACTIVE_CHARACTER_INFO}
+			infoTopic="the active character"
 		>
 			<div className={styles.summary}>
 				<CharacterPicture character={character} className={styles.picture} />
 				<div className={styles.summaryText}>
-					<Caption1 className={styles.muted}>
-						{active
-							? 'Active: its tags, LoRAs, seed and reference images apply to every generation.'
-							: 'Activate it to apply its tags, LoRAs, seed and reference images to the next generations.'}
-					</Caption1>
 					<div className={styles.actions} role="group" aria-label={`Actions of ${character.name}`}>
 						<Button
 							appearance={active ? 'secondary' : 'primary'}
@@ -187,7 +193,7 @@ export function CharacterDetails({ character }: { character: Character }): JSX.E
 						>
 							{active ? 'Deactivate' : 'Activate'}
 						</Button>
-						<Button icon={<EditRegular />} disabled={busy} onClick={() => startEdit(character.id)}>
+						<Button appearance="subtle" icon={<EditRegular />} disabled={busy} onClick={() => startEdit(character.id)}>
 							Edit
 						</Button>
 						<DeleteCharacterButton character={character} />

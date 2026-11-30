@@ -74,11 +74,11 @@ function CharactersToolbar(): JSX.Element {
 function NoSelection(): JSX.Element {
 	const hasCharacters = useCharactersStore((state) => state.characters.length > 0);
 	return (
-		<EmptyState icon={PersonSearchRegular} title={hasCharacters ? 'No character selected' : 'No character yet'}>
-			{hasCharacters
-				? 'Select a character in the gallery to see its tags, LoRAs, seed and reference images.'
-				: 'The details of a character show here once it is created.'}
-		</EmptyState>
+		<EmptyState
+			icon={PersonSearchRegular}
+			title={hasCharacters ? 'Select a character to see its details' : 'No character yet'}
+			size="small"
+		/>
 	);
 }
 

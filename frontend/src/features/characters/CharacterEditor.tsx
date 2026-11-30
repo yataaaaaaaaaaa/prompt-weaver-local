@@ -32,6 +32,7 @@ import { CharacterReferenceImages } from './CharacterReferenceImages';
 import { ReferenceStrengthField } from './ReferenceStrengthField';
 import { ReferenceSupportHint } from './ReferenceSupportHint';
 import { focusTarget } from './useCharactersSectionFocus';
+import { labelWithInfo } from '../../ui/InfoTip';
 
 /** The focuses, in REFERENCE_FOCUS_LABELS order (exhaustive record of ReferenceFocus). */
 const REFERENCE_FOCUSES = Object.keys(REFERENCE_FOCUS_LABELS) as ReferenceFocus[];
@@ -96,7 +97,7 @@ function TagsField({ field, label, hint }: { field: TagsTextField; label: string
 	const value = useCharactersStore((state) => state.editor?.form[field] ?? '');
 	const updateForm = useCharactersStore((state) => state.updateForm);
 	return (
-		<Field label={label} hint={hint}>
+		<Field label={labelWithInfo(label, hint)}>
 			<Textarea
 				value={value}
 				resize="vertical"
@@ -120,8 +121,7 @@ function SeedFields(): JSX.Element {
 	return (
 		<>
 			<Field
-				label="Seed"
-				hint="Locked, it replaces the image seed while the character is active (the seed field is left unchanged)."
+				label={labelWithInfo('Seed', 'Locked, it replaces the image seed while the character is active (the seed field is left unchanged).')}
 				validationState={error ? 'error' : 'none'}
 				validationMessage={error}
 			>

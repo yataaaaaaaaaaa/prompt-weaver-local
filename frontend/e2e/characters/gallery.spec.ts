@@ -77,7 +77,7 @@ test('the gallery shows every fixture character as a readable card', async ({ ap
 	await expect(section.getByRole('heading', { name: 'Characters', exact: true, level: 1 })).toBeVisible();
 	await expect(section.getByRole('region', { name: 'Characters', exact: true })).toHaveCount(0);
 	// Nothing selected yet: the detail panel says how to see details, the IP-Adapter section is under it.
-	await expect(characters.details().getByText('No character selected')).toBeVisible();
+	await expect(characters.details().getByText('Select a character to see its details')).toBeVisible();
 	await expect(characters.ipAdapter()).toBeVisible();
 	await expectNoHorizontalOverflow(section);
 

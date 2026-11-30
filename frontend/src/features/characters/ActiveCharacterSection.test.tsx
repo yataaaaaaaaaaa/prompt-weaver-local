@@ -4,8 +4,9 @@ import { characterImageUrl } from '../../api/config';
 import { useCharactersStore } from '../../stores/charactersStore';
 import { useIpAdapterStore } from '../../stores/ipAdapterStore';
 import { ALICE_ID, BOB, BOB_ID, character, ipAdapterStatus, THUMBNAIL_IMAGE_ID } from '../../test/characterData';
+import { openInfoTip } from '../../test/infoTips';
 import { renderWithProviders } from '../../test/render';
-import { ActiveCharacterSection } from './ActiveCharacterSection';
+import { ActiveCharacterSection, CHARACTER_SECTION_INFO } from './ActiveCharacterSection';
 import { seedCharacterActions, seedIpAdapterActions } from '../../test/characterStores';
 
 const ALICE = character();
@@ -36,6 +37,16 @@ describe('ActiveCharacterSection without an active character', () => {
 		expect(actions.setActive).toHaveBeenCalledWith(BOB_ID);
 		// No reference support is asked for without an active character.
 		expect(ipAdapterActions.refresh).not.toHaveBeenCalled();
+	});
+
+	it('explains what an active character does behind the info button of the heading, not in a sentence', async () => {
+		useCharactersStore.setState({ loadStatus: 'ready', characters: [BOB, ALICE] });
+		const { user } = renderWithProviders(<ActiveCharacterSection />);
+
+		expect(within(section()).queryByText(CHARACTER_SECTION_INFO)).not.toBeInTheDocument();
+		const info = await openInfoTip(user, 'Character', section());
+		expect(info).toHaveTextContent(CHARACTER_SECTION_INFO);
+		expect(CHARACTER_SECTION_INFO).toMatch(/^An active character keeps the same person across generations/);
 	});
 
 	it('creates a new character, also when there is none yet', async () => {

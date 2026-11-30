@@ -1,11 +1,15 @@
 // The 'Reference images (IP-Adapter)' section of the Characters section's detail panel, under the character details or
 // the editor (IP-Adapter store): the reference support of the selected model per focus (ReferenceSupportHint: ready,
-// downloading with Cancel, failed with Retry, or the reason with Download), every IP-Adapter variant in a bordered
-// list with the status of each file (the shared VersionStatusBadge: on disk, downloading, failed, to download) and the
-// folders the files are found in and downloaded to (FactList). Spinner while the status loads, error with Retry.
-// Refreshes the status on mount and when the selected model changes. References are optional: generation works
-// without them.
+// downloading with Cancel, failed with Retry, or the reason with Download), then, disclosed on demand ('IP-Adapter
+// files', collapsed by default), every IP-Adapter variant with the status of each file (the shared VersionStatusBadge:
+// on disk, downloading, failed, to download) and the folders the files are found in and downloaded to (FactList).
+// Spinner while the status loads, error with Retry. Refreshes the status on mount and when the selected model changes.
+// References are optional: generation works without them (the heading's info button says what an IP-Adapter does).
 import {
+	Accordion,
+	AccordionHeader,
+	AccordionItem,
+	AccordionPanel,
 	Badge,
 	Body1,
 	Body1Strong,
@@ -31,6 +35,10 @@ import { VersionStatusBadge } from '../models/VersionStatusBadge';
 import { FactList } from '../../ui/FactList';
 import { ReferenceSupportHint } from './ReferenceSupportHint';
 import { useIpAdapterStatusRefresh } from './useIpAdapterStatusRefresh';
+
+/** What an IP-Adapter does (the info button of the section heading). */
+export const IP_ADAPTER_INFO =
+	"An IP-Adapter keeps the face or the whole look of a character's reference images. It is optional: without it, generation works and only the tags, LoRAs and seed of the character apply.";
 
 /** Every IpAdapterFileRole with its UI label (exhaustive: the type-check fails when the backend adds one). */
 const FILE_ROLE_LABELS: Record<IpAdapterFileRole, string> = {
@@ -66,24 +74,27 @@ const useStyles = makeStyles({
 	variants: {
 		display: 'flex',
 		flexDirection: 'column',
+		gap: tokens.spacingVerticalM,
 		margin: 0,
 		padding: 0,
 		listStyleType: 'none',
-		border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-		borderRadius: tokens.borderRadiusMedium,
 	},
 	variant: {
 		display: 'flex',
 		flexDirection: 'column',
 		gap: tokens.spacingVerticalXS,
 		minWidth: 0,
-		paddingTop: tokens.spacingVerticalS,
+	},
+	disclosure: {
+		marginLeft: `calc(-1 * ${tokens.spacingHorizontalS})`,
+	},
+	disclosurePanel: {
+		display: 'flex',
+		flexDirection: 'column',
+		gap: tokens.spacingVerticalM,
+		margin: 0,
+		paddingLeft: tokens.spacingHorizontalS,
 		paddingBottom: tokens.spacingVerticalS,
-		paddingLeft: tokens.spacingHorizontalM,
-		paddingRight: tokens.spacingHorizontalM,
-		':not(:first-child)': {
-			borderTop: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-		},
 	},
 	files: {
 		display: 'flex',
@@ -149,7 +160,7 @@ function VariantItem({ variant }: { variant: IpAdapterVariant }): JSX.Element {
 					{variant.label}
 				</Body1Strong>
 				{variant.ready ? (
-					<Badge appearance="filled" color="success" icon={<CheckmarkCircleRegular />}>
+					<Badge appearance="ghost" color="success" icon={<CheckmarkCircleRegular />}>
 						Ready
 					</Badge>
 				) : null}
@@ -206,25 +217,29 @@ function SupportList(): JSX.Element {
 	);
 }
 
+/** The IP-Adapter variants and folders: details for who wants them, disclosed on demand (collapsed by default). */
 function VariantsList({ status }: { status: IpAdapterStatus }): JSX.Element {
 	const styles = useStyles();
 	return (
-		<div className={styles.group}>
-			<Body1Strong as="h3" className={styles.heading}>
-				IP-Adapter files
-			</Body1Strong>
-			<ul className={styles.variants} aria-label="IP-Adapter variants">
-				{status.variants.map((variant) => (
-					<VariantItem key={variant.id} variant={variant} />
-				))}
-			</ul>
-			<Folders folders={status.folders} />
-		</div>
+		<Accordion collapsible className={styles.disclosure}>
+			<AccordionItem value="files">
+				<AccordionHeader as="h3" size="small">
+					IP-Adapter files
+				</AccordionHeader>
+				<AccordionPanel className={styles.disclosurePanel}>
+					<ul className={styles.variants} aria-label="IP-Adapter variants">
+						{status.variants.map((variant) => (
+							<VariantItem key={variant.id} variant={variant} />
+						))}
+					</ul>
+					<Folders folders={status.folders} />
+				</AccordionPanel>
+			</AccordionItem>
+		</Accordion>
 	);
 }
 
 export function IpAdapterSection(): JSX.Element {
-	const styles = useStyles();
 	useIpAdapterStatusRefresh();
 	const status = useIpAdapterStore((state) => state.status);
 	const loadStatus = useIpAdapterStore((state) => state.loadStatus);
@@ -233,11 +248,7 @@ export function IpAdapterSection(): JSX.Element {
 	const loading = loadStatus === 'loading' || loadStatus === 'idle';
 
 	return (
-		<PaneSection level={2} title="Reference images (IP-Adapter)">
-			<Caption1 className={styles.muted}>
-				An IP-Adapter keeps the face or the whole look of a character's reference images. It is optional: without it,
-				generation works and only the tags, LoRAs and seed of the character apply.
-			</Caption1>
+		<PaneSection level={2} title="Reference images (IP-Adapter)" infoTopic="Reference images" info={IP_ADAPTER_INFO}>
 			{loadStatus === 'failed' ? (
 				<MessageBar intent="error" layout="multiline">
 					<MessageBarBody>

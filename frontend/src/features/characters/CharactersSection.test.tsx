@@ -5,8 +5,10 @@ import { useCharactersStore } from '../../stores/charactersStore';
 import { useIsSectionShown, useNavigationStore } from '../../stores/navigationStore';
 import { ALICE_ID, BOB, BOB_ID, character } from '../../test/characterData';
 import { editorState, seedCharacterActions, seedIpAdapterActions } from '../../test/characterStores';
+import { openInfoTip } from '../../test/infoTips';
 import { renderWithProviders } from '../../test/render';
 import { hasActionIntent } from '../../test/stateClasses';
+import { ACTIVE_CHARACTER_INFO } from './CharacterDetails';
 import { CharactersSection } from './CharactersSection';
 
 const ALICE = character();
@@ -122,11 +124,12 @@ describe('CharactersSection empty gallery', () => {
 });
 
 describe('CharactersSection detail panel', () => {
-	it('asks to select a character while none is selected', () => {
+	it('asks to select a character while none is selected (a title, no sentence under it)', () => {
 		renderSection();
 
-		expect(within(details()).getByText('No character selected')).toBeInTheDocument();
-		expect(within(details()).getByText(/Select a character in the gallery/)).toBeInTheDocument();
+		const title = within(details()).getByRole('heading', { name: 'Select a character to see its details' });
+		expect(title.nextElementSibling).toBeNull();
+		expect(within(details()).queryByText(/Select a character in the gallery/)).not.toBeInTheDocument();
 	});
 
 	it("shows the selected character's details, with Activate (primary), Edit and Delete", async () => {
@@ -169,9 +172,9 @@ describe('CharactersSection detail panel', () => {
 		expect(hasActionIntent(within(alice).getByRole('button', { name: 'Delete Alice' }), 'subtle', 'danger')).toBe(true);
 	});
 
-	it('shows the active state, the seed lock and how to add reference images', () => {
+	it('shows the active state, the seed lock and no reference images yet; what being active does is behind the info', async () => {
 		const bob = { ...BOB, seed: 99, seed_locked: true, loras: [{ id: 'gone', weight: 0.8 }] };
-		renderSection({ characters: [ALICE, bob], selectedId: BOB_ID, activeId: BOB_ID });
+		const { user } = renderSection({ characters: [ALICE, bob], selectedId: BOB_ID, activeId: BOB_ID });
 
 		const panel = within(details()).getByRole('region', { name: 'Bob' });
 		expect(within(panel).getByText('Active', { selector: '.fui-Badge' })).toBeInTheDocument();
@@ -180,7 +183,12 @@ describe('CharactersSection detail panel', () => {
 		expect(within(panel).getByText('99 (locked)')).toBeInTheDocument();
 		// A LoRA no longer in the library shows its id.
 		expect(within(within(panel).getByRole('list', { name: 'LoRAs of Bob' })).getByRole('listitem')).toHaveTextContent('gone · 0.8');
-		expect(within(panel).getByText(/None yet: Edit adds some/)).toBeInTheDocument();
+		expect(within(panel).getByText('None yet')).toBeInTheDocument();
+		expect(within(panel).queryByText(/^Active: /)).not.toBeInTheDocument();
+		// How to add reference images is part of the heading's info.
+		const info = await openInfoTip(user, 'the active character', panel);
+		expect(info).toHaveTextContent(ACTIVE_CHARACTER_INFO);
+		expect(ACTIVE_CHARACTER_INFO).toMatch(/Edit adds reference images/);
 	});
 
 	it('shows the editor while it is open (the details hidden), the IP-Adapter section in every state', () => {
