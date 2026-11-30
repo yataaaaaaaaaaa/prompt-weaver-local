@@ -63,7 +63,7 @@ test('the storyboard shows the stories, the scene cards and the scene details, d
 	// Escape closes the details, back to the card.
 	await details2.getByRole('textbox', { name: STORY_LABELS.sceneTitle, exact: true }).focus();
 	await page.keyboard.press('Escape');
-	await expect(story.details().getByText('No scene selected')).toBeVisible();
+	await expect(story.details().getByText('Select a scene to edit it')).toBeVisible();
 	await expect(story.card(2, LIGHTHOUSE.scenes[1]).getByRole('button', { name: LIGHTHOUSE.scenes[1], exact: true })).toBeFocused();
 });
 

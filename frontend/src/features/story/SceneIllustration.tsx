@@ -13,10 +13,12 @@ import { availableVariantIds, sceneIllustrationId } from '../../domain/stories';
 import { useOutputsStore } from '../../stores/outputsStore';
 import { useOutputIdSet, useSceneStatus, useStoryStore } from '../../stores/storyStore';
 import { useGenerationProgress } from '../../stores/tasksStore';
-import { useActionClasses, useStateFrameClasses } from '../../ui/stateStyles';
+import { useActionClasses, useStateRingClasses } from '../../ui/stateStyles';
 import { GenerateSceneButton } from './SceneActions';
 import { SceneStatusBadge } from './SceneStatusBadge';
 import { removeVariantName, sceneIllustrationName, sceneVariantName, STORY_LABELS } from './storyLabels';
+import { radius, surfaces } from '../../ui/design';
+import { HoverActions, revealHostProps } from '../../ui/HoverActions';
 
 const VARIANT_SIZE = '56px';
 
@@ -33,9 +35,9 @@ const useStyles = makeStyles({
 		alignItems: 'center',
 		justifyContent: 'center',
 		height: '280px',
-		borderRadius: tokens.borderRadiusMedium,
+		borderRadius: radius.card,
 		overflow: 'hidden',
-		backgroundColor: tokens.colorNeutralBackground3,
+		backgroundColor: surfaces.stage,
 		color: tokens.colorNeutralForeground3,
 	},
 	picture: {
@@ -77,9 +79,6 @@ const useStyles = makeStyles({
 		position: 'relative',
 	},
 	removeVariant: {
-		position: 'absolute',
-		top: '2px',
-		right: '2px',
 		minWidth: '24px',
 		width: '24px',
 		height: '24px',
@@ -96,7 +95,7 @@ const useStyles = makeStyles({
 		overflow: 'hidden',
 		border: `${tokens.strokeWidthThick} solid transparent`,
 		borderRadius: tokens.borderRadiusMedium,
-		backgroundColor: tokens.colorNeutralBackground3,
+		backgroundColor: surfaces.stage,
 	},
 	variantPicture: {
 		display: 'block',
@@ -121,7 +120,7 @@ function SceneProgress(): JSX.Element {
 /** `onLastRemoved`: where the focus goes when the scene's last variant is removed (the group goes away). */
 function Variants({ storyId, scene, onLastRemoved }: { storyId: string; scene: Scene; onLastRemoved: () => void }): JSX.Element | null {
 	const styles = useStyles();
-	const frame = useStateFrameClasses();
+	const ring = useStateRingClasses();
 	const outputIds = useOutputIdSet();
 	const actions = useActionClasses();
 	const chooseVariant = useStoryStore((state) => state.chooseVariant);
@@ -150,10 +149,10 @@ function Variants({ storyId, scene, onLastRemoved }: { storyId: string; scene: S
 					const chosen = outputId === scene.chosen_output_id;
 					const removeLabel = removeVariantName(outputId);
 					return (
-						<span key={outputId} className={styles.variantTile}>
+						<span key={outputId} className={styles.variantTile} {...revealHostProps('row')}>
 							<Tooltip content={chosen ? `#${outputId}, the scene's picture` : `Use #${outputId} as the scene's picture`} relationship="description">
 								<Button
-									className={mergeClasses(styles.variant, chosen && frame.card.current)}
+									className={mergeClasses(styles.variant, chosen && ring.current)}
 									aria-label={sceneVariantName(outputId)}
 									aria-pressed={chosen}
 									onClick={() => (chosen ? undefined : void chooseVariant(storyId, scene.id, outputId))}
@@ -161,16 +160,18 @@ function Variants({ storyId, scene, onLastRemoved }: { storyId: string; scene: S
 									<img className={styles.variantPicture} src={outputThumbnailUrl(outputId)} alt="" loading="lazy" draggable={false} />
 								</Button>
 							</Tooltip>
-							<Tooltip content={`${removeLabel}: take it off the scene (the output is kept)`} relationship="description">
-								<Button
-									appearance="subtle"
-									size="small"
-									className={mergeClasses(styles.removeVariant, actions.subtle.danger)}
-									icon={<DismissRegular fontSize={12} />}
-									aria-label={removeLabel}
-									onClick={() => remove(outputId)}
-								/>
-							</Tooltip>
+							<HoverActions scope="row" overlay={{ top: '2px', end: '2px' }}>
+								<Tooltip content={`${removeLabel}: take it off the scene (the output is kept)`} relationship="description">
+									<Button
+										appearance="subtle"
+										size="small"
+										className={mergeClasses(styles.removeVariant, actions.subtle.danger)}
+										icon={<DismissRegular fontSize={12} />}
+										aria-label={removeLabel}
+										onClick={() => remove(outputId)}
+									/>
+								</Tooltip>
+							</HoverActions>
 						</span>
 					);
 				})}

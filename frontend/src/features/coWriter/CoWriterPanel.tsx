@@ -43,8 +43,7 @@ const useStyles = makeStyles({
 		display: 'flex',
 		alignItems: 'center',
 		gap: tokens.spacingHorizontalS,
-		padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalS} ${tokens.spacingVerticalS} ${tokens.spacingHorizontalM}`,
-		borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+		padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalS} ${tokens.spacingVerticalS} ${tokens.spacingHorizontalL}`,
 		minWidth: 0,
 	},
 	icon: {

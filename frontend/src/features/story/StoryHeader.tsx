@@ -1,18 +1,19 @@
 // The settings of the selected story, above its scenes: its title (saved when the edit is done; a blank title is
 // refused), its characters (CastPicker: applied to every scene that does not name its own), its flow (the logline,
 // and in a disclosure the synopsis and the style and tone notes: they plan the story, never part of a prompt), how far
-// it is illustrated, and Delete story (red, after a confirmation; its outputs are kept). Thin view over the story
-// store; the disclosure's open state is local.
+// and Delete story (red, after a confirmation; its outputs are kept; over the settings' top end corner, revealed while
+// they are hovered or focused; how far the story is illustrated is in the list of stories). A calm card surface. Thin
+// view over the story store; the disclosure's open state is local.
 import {
 	Accordion,
 	AccordionHeader,
 	AccordionItem,
 	AccordionPanel,
 	Button,
-	Caption1,
 	Field,
 	Input,
 	makeStyles,
+	mergeClasses,
 	Textarea,
 	tokens,
 	Tooltip,
@@ -21,40 +22,29 @@ import {
 import { DeleteRegular } from '@fluentui/react-icons';
 import { useState } from 'react';
 import type { Story, StoryPatch } from '../../api/types';
-import { storyProgress, storyProgressText } from '../../domain/stories';
-import { useOutputIdSet, useStoryStore } from '../../stores/storyStore';
+import { useStoryStore } from '../../stores/storyStore';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { useActionClasses } from '../../ui/stateStyles';
 import { CastPicker } from './CastPicker';
 import { STORY_LABELS } from './storyLabels';
 import { useCommitField } from './useCommitField';
+import { HoverActions, revealHostProps } from '../../ui/HoverActions';
+import { useSurfaceStyles } from '../../ui/Surface';
 
 const useStyles = makeStyles({
 	root: {
+		position: 'relative',
 		display: 'flex',
 		flexWrap: 'wrap',
 		alignItems: 'flex-start',
-		columnGap: tokens.spacingHorizontalM,
-		rowGap: tokens.spacingVerticalS,
-		padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalM}`,
-		marginBottom: tokens.spacingVerticalM,
-		borderRadius: tokens.borderRadiusLarge,
-		border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-		backgroundColor: tokens.colorNeutralBackground1,
+		columnGap: tokens.spacingHorizontalL,
+		rowGap: tokens.spacingVerticalM,
+		padding: `${tokens.spacingVerticalL} ${tokens.spacingHorizontalL}`,
+		marginBottom: tokens.spacingVerticalL,
 	},
 	field: {
 		flex: '1 1 240px',
 		minWidth: 0,
-	},
-	footer: {
-		display: 'flex',
-		alignItems: 'center',
-		justifyContent: 'space-between',
-		gap: tokens.spacingHorizontalS,
-		flexBasis: '100%',
-	},
-	progress: {
-		color: tokens.colorNeutralForeground3,
 	},
 	wide: {
 		flexBasis: '100%',
@@ -109,10 +99,10 @@ function StoryFlow({ story }: { story: Story }): JSX.Element {
 						{filled > 0 ? ` (${filled} of 2)` : ''}
 					</AccordionHeader>
 					<AccordionPanel className={styles.flowPanel}>
-						<Field label={STORY_LABELS.synopsis} hint="The whole story, beginning to end: the scenes' beats follow it.">
+						<Field label={STORY_LABELS.synopsis}>
 							<Textarea {...synopsis} className={styles.note} resize="vertical" placeholder="What happens in the story" />
 						</Field>
-						<Field label={STORY_LABELS.styleNotes} hint="The look and tone of the pictures and texts (Ctrl+Enter saves).">
+						<Field label={STORY_LABELS.styleNotes}>
 							<Textarea {...styleNotes} className={styles.note} resize="vertical" placeholder="e.g. soft watercolor, warm light, for children" />
 						</Field>
 					</AccordionPanel>
@@ -129,16 +119,18 @@ function DeleteStoryButton({ story }: { story: Story }): JSX.Element {
 	const restoreFocusTarget = useRestoreFocusTarget();
 	return (
 		<>
-			<Tooltip content={STORY_LABELS.deleteStory} relationship="label">
-				<Button
-					appearance="subtle"
-					className={actions.subtle.danger}
-					icon={<DeleteRegular />}
-					aria-label={STORY_LABELS.deleteStory}
-					onClick={() => setConfirming(true)}
-					{...restoreFocusTarget}
-				/>
-			</Tooltip>
+			<HoverActions scope="card" overlay={{ top: tokens.spacingVerticalS, end: tokens.spacingHorizontalS }}>
+				<Tooltip content={STORY_LABELS.deleteStory} relationship="label">
+					<Button
+						appearance="subtle"
+						className={actions.subtle.danger}
+						icon={<DeleteRegular />}
+						aria-label={STORY_LABELS.deleteStory}
+						onClick={() => setConfirming(true)}
+						{...restoreFocusTarget}
+					/>
+				</Tooltip>
+			</HoverActions>
 			<ConfirmDialog
 				open={confirming}
 				title={`Delete story '${story.title}'?`}
@@ -157,7 +149,7 @@ function DeleteStoryButton({ story }: { story: Story }): JSX.Element {
 
 export function StoryHeader({ story }: { story: Story }): JSX.Element {
 	const styles = useStyles();
-	const outputIds = useOutputIdSet();
+	const surface = useSurfaceStyles();
 	const updateStory = useStoryStore((state) => state.updateStory);
 	const title = useCommitField(story.title, (draft) => {
 		const next = draft.trim();
@@ -168,7 +160,7 @@ export function StoryHeader({ story }: { story: Story }): JSX.Element {
 		return true;
 	});
 	return (
-		<section className={styles.root} aria-label={`${story.title} settings`}>
+		<section className={mergeClasses(surface.card, styles.root)} aria-label={`${story.title} settings`} {...revealHostProps('card')}>
 			<Field label={STORY_LABELS.storyTitle} className={styles.field}>
 				<Input {...title} />
 			</Field>
@@ -177,14 +169,11 @@ export function StoryHeader({ story }: { story: Story }): JSX.Element {
 					label={STORY_LABELS.storyCharacters}
 					selectedIds={story.character_ids}
 					onChange={(ids) => void updateStory(story.id, { character_ids: ids })}
-					hint="In every scene without its own characters (none: the active character)"
+					info="In every scene without its own characters (none: the active character)"
 				/>
 			</div>
 			<StoryFlow story={story} />
-			<div className={styles.footer}>
-				<Caption1 className={styles.progress}>{storyProgressText(storyProgress(story, outputIds))}</Caption1>
-				<DeleteStoryButton story={story} />
-			</div>
+			<DeleteStoryButton story={story} />
 		</section>
 	);
 }

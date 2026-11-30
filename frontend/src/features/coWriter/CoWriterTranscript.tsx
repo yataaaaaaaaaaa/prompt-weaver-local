@@ -17,6 +17,7 @@ import { EmptyState } from '../../ui/EmptyState';
 import { Markdown } from '../../ui/Markdown';
 import { useVisuallyHiddenClass } from '../../ui/visuallyHidden';
 import { CO_WRITER_LABELS, showTargetLabel } from './coWriterLabels';
+import { surfaces } from '../../ui/design';
 
 /** How close to the bottom (px) still counts as "following" the conversation. */
 const FOLLOW_DISTANCE_PX = 48;
@@ -29,7 +30,7 @@ const useStyles = makeStyles({
 		flex: 1,
 		minHeight: 0,
 		overflowY: 'auto',
-		padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalM}`,
+		padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalL}`,
 		':focus-visible': {
 			outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
 			outlineOffset: `calc(-1 * ${tokens.strokeWidthThick})`,
@@ -51,7 +52,7 @@ const useStyles = makeStyles({
 	},
 	assistant: {
 		alignSelf: 'flex-start',
-		backgroundColor: tokens.colorNeutralBackground3,
+		backgroundColor: surfaces.card,
 		color: tokens.colorNeutralForeground1,
 		whiteSpace: 'normal',
 		minWidth: 0,
@@ -233,7 +234,7 @@ export function CoWriterTranscript({ storyId }: { storyId: string | null }): JSX
 						<Spinner size="small" label="Loading the conversation…" className={styles.empty} />
 					) : (
 						<EmptyState icon={SparkleRegular} title="Write with Codex" titleAs="p" size="small" className={styles.empty}>
-							Ask Codex to plan the story and its outline, create and keep characters consistent, set every scene's tags and LoRAs, preview the prompts, illustrate the scenes and check them. It works on the story you are viewing.
+							Plan the story, keep its characters consistent, set each scene's tags and illustrate it, together.
 						</EmptyState>
 					)
 				) : (

@@ -1,7 +1,7 @@
-// The co-writer's message box: Enter sends (Ctrl+Enter too), Shift+Enter starts a new line; while Codex answers, Send
+// The co-writer's message box: Enter sends (Ctrl+Enter too), Shift+Enter starts a new line (Send's tooltip says so); while Codex answers, Send
 // becomes Stop (amber: it stops the answer and what it started, e.g. a scene generation) and the next message can
 // already be typed. The draft lives in the co-writer store (it survives a collapsed dock or another story).
-import { Button, makeStyles, Spinner, Textarea, tokens, typographyStyles } from '@fluentui/react-components';
+import { Button, makeStyles, mergeClasses, Spinner, Textarea, tokens, Tooltip } from '@fluentui/react-components';
 import { SendRegular, StopRegular } from '@fluentui/react-icons';
 import { useMemo, type KeyboardEvent } from 'react';
 import { conversationKey } from '../../domain/coWriter';
@@ -14,9 +14,7 @@ const useStyles = makeStyles({
 		display: 'flex',
 		flexDirection: 'column',
 		gap: tokens.spacingVerticalS,
-		padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalM} ${tokens.spacingVerticalM}`,
-		borderTop: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-		backgroundColor: tokens.colorNeutralBackground1,
+		padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalL} ${tokens.spacingVerticalL}`,
 	},
 	input: {
 		width: '100%',
@@ -31,9 +29,8 @@ const useStyles = makeStyles({
 		gap: tokens.spacingHorizontalS,
 		minHeight: '32px',
 	},
-	hint: {
-		...typographyStyles.caption1,
-		color: tokens.colorNeutralForeground3,
+	send: {
+		marginLeft: 'auto',
 	},
 });
 
@@ -72,19 +69,17 @@ export function CoWriterComposer({ storyId }: { storyId: string | null }): JSX.E
 				onKeyDown={onKeyDown}
 			/>
 			<div className={styles.actions}>
+				{running ? <Spinner size="extra-tiny" label={CO_WRITER_LABELS.working} labelPosition="after" /> : null}
 				{running ? (
-					<Spinner size="extra-tiny" label={CO_WRITER_LABELS.working} labelPosition="after" />
-				) : (
-					<span className={styles.hint}>Enter sends · Shift+Enter: new line</span>
-				)}
-				{running ? (
-					<Button className={actions.filled.warning} icon={<StopRegular />} onClick={() => void stop(storyId)}>
+					<Button className={mergeClasses(styles.send, actions.filled.warning)} icon={<StopRegular />} onClick={() => void stop(storyId)}>
 						{CO_WRITER_LABELS.stop}
 					</Button>
 				) : (
-					<Button appearance="primary" icon={<SendRegular />} disabled={!canSend} onClick={() => void send(storyId, draft)}>
-						{CO_WRITER_LABELS.send}
-					</Button>
+					<Tooltip content="Enter sends · Shift+Enter: a new line" relationship="description">
+						<Button className={styles.send} appearance="primary" icon={<SendRegular />} disabled={!canSend} onClick={() => void send(storyId, draft)}>
+							{CO_WRITER_LABELS.send}
+						</Button>
+					</Tooltip>
 				)}
 			</div>
 		</div>

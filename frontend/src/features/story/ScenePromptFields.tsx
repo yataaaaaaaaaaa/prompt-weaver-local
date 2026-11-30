@@ -32,6 +32,8 @@ import { WeightedLorasField } from '../library/WeightedLorasField';
 import { CastPicker } from './CastPicker';
 import { STORY_LABELS } from './storyLabels';
 import { useCommitField } from './useCommitField';
+import { labelWithInfo } from '../../ui/InfoTip';
+import { surfaces } from '../../ui/design';
 
 /** Separates a lock option's category name from its sub-prompt in the option value. */
 const LOCK_VALUE_SEPARATOR = '\u0000';
@@ -58,7 +60,7 @@ const useStyles = makeStyles({
 		columnGap: tokens.spacingHorizontalS,
 		padding: `${tokens.spacingVerticalXXS} ${tokens.spacingHorizontalS}`,
 		borderRadius: tokens.borderRadiusMedium,
-		backgroundColor: tokens.colorNeutralBackground2,
+		backgroundColor: surfaces.subtleHover,
 	},
 	lockText: {
 		display: 'flex',
@@ -89,7 +91,7 @@ function TagsField({ label, hint, tags, onCommit }: { label: string; hint: strin
 		onCommit(splitPromptTags(draft));
 	});
 	return (
-		<Field label={label} hint={hint}>
+		<Field label={labelWithInfo(label, hint)}>
 			<Input {...field} placeholder="Comma-separated tags" />
 		</Field>
 	);
@@ -115,7 +117,7 @@ function LockedSubPrompts({ story, scene }: FieldsProps): JSX.Element {
 		.filter((group) => group.prompts.length > 0);
 
 	return (
-		<Field label={STORY_LABELS.lockedSubPrompts} hint="Chosen for this scene: each one replaces what its category would pick.">
+		<Field label={labelWithInfo(STORY_LABELS.lockedSubPrompts, 'Chosen for this scene: each one replaces what its category would pick.')}>
 			<>
 				{scene.locks.length > 0 ? (
 					<ul className={styles.locks}>
@@ -183,7 +185,7 @@ function SceneLoras({ story, scene }: FieldsProps): JSX.Element {
 		<WeightedLorasField
 			label={STORY_LABELS.sceneLoras}
 			listLabel={STORY_LABELS.sceneLoras}
-			hint="Only in this scene, after the characters' LoRAs; the weight here wins (0: off in this scene)."
+			info="Only in this scene, after the characters' LoRAs; the weight here wins (0: off in this scene)."
 			items={scene.loras}
 			onAdd={(loraId) => void setSceneLora(story.id, scene.id, loraId)}
 			onRemove={(loraId) => void removeSceneLora(story.id, scene.id, loraId)}
@@ -214,7 +216,7 @@ function SceneCharacters({ story, scene }: FieldsProps): JSX.Element {
 					label={STORY_LABELS.sceneCharacters}
 					selectedIds={scene.character_ids ?? []}
 					onChange={(ids) => void updateScene(story.id, scene.id, { character_ids: ids })}
-					hint="None: no character in this scene"
+					info="None: no character in this scene"
 				/>
 			) : (
 				<Caption1 className={styles.castNames}>
@@ -245,8 +247,7 @@ function SeedField({ story, scene }: FieldsProps): JSX.Element {
 	});
 	return (
 		<Field
-			label={STORY_LABELS.seed}
-			hint={error ? undefined : 'Empty: a new seed for every picture. Fixed: the same picture again.'}
+			label={labelWithInfo(STORY_LABELS.seed, 'Empty: a new seed for every picture. Fixed: the same picture again.')}
 			validationMessage={error ?? undefined}
 			validationState={error ? 'error' : 'none'}
 		>

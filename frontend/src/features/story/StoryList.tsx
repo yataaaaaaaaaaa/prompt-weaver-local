@@ -10,6 +10,7 @@ import { storyCoverId, storyProgress, storyProgressText } from '../../domain/sto
 import { useOutputIdSet, useStoryStore } from '../../stores/storyStore';
 import { EmptyState } from '../../ui/EmptyState';
 import { STORY_LABELS } from './storyLabels';
+import { surfaces } from '../../ui/design';
 
 const COVER_SIZE = '48px';
 
@@ -53,13 +54,12 @@ const useStyles = makeStyles({
 		justifyContent: 'start',
 		textAlign: 'start',
 		fontWeight: tokens.fontWeightRegular,
-		border: `${tokens.strokeWidthThin} solid transparent`,
 	},
 	current: {
-		backgroundColor: tokens.colorBrandBackground2,
-		border: `${tokens.strokeWidthThin} solid ${tokens.colorBrandStroke1}`,
+		backgroundColor: surfaces.subtleSelected,
+		boxShadow: `inset ${tokens.strokeWidthThicker} 0 0 ${tokens.colorBrandStroke1}`,
 		':hover': {
-			backgroundColor: tokens.colorBrandBackground2Hover,
+			backgroundColor: surfaces.subtleSelected,
 		},
 	},
 	cover: {
@@ -70,7 +70,7 @@ const useStyles = makeStyles({
 		height: COVER_SIZE,
 		borderRadius: tokens.borderRadiusMedium,
 		overflow: 'hidden',
-		backgroundColor: tokens.colorNeutralBackground3,
+		backgroundColor: surfaces.stage,
 		color: tokens.colorNeutralForeground3,
 		fontSize: tokens.fontSizeBase500,
 	},
