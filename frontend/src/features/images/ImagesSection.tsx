@@ -14,15 +14,7 @@ import { FavoritesGrid, SearchResultsGrid } from './ImageGrid';
 import { ImagesToolbar } from './ImagesToolbar';
 
 function NoImageSelected(): JSX.Element {
-	return (
-		<EmptyState icon={ImageMultipleRegular} title="Pick an image to see its tags, LoRAs and checkpoint">
-			<p>Then reuse them in one click: Use these LoRAs, Use this checkpoint, or add its tags to a category.</p>
-			<p>
-				A keyword finds matching LoRAs and checkpoints and shows the images of their galleries. Without a keyword, all
-				recent images are browsed by sort and period.
-			</p>
-		</EmptyState>
-	);
+	return <EmptyState icon={ImageMultipleRegular} title="Pick an image to see its tags, LoRAs and checkpoint" />;
 }
 
 export function ImagesSection(): JSX.Element {

@@ -58,7 +58,7 @@ describe('ImagesSection', () => {
 		expect(actions.activate).toHaveBeenCalledTimes(1);
 	});
 
-	it('lays out the title, the toolbar, the grid and the empty detail panel with its guidance', () => {
+	it('lays out the title, the toolbar, the grid and the empty detail panel (its title only)', () => {
 		seed();
 		renderWithProviders(<ImagesSection />);
 
@@ -74,8 +74,10 @@ describe('ImagesSection', () => {
 		const results = screen.getByRole('region', { name: 'Image search results' });
 		expect(within(within(results).getByRole('list', { name: 'Search results' })).getAllByRole('button')).toHaveLength(2);
 
-		expect(within(detailPanel()).getByRole('heading', { name: EMPTY_DETAIL })).toBeInTheDocument();
-		expect(within(detailPanel()).getByText(/^A keyword finds matching LoRAs and checkpoints/)).toBeInTheDocument();
+		const empty = within(detailPanel()).getByRole('heading', { name: EMPTY_DETAIL });
+		// No guidance sentence under the title.
+		expect(empty.nextElementSibling).toBeNull();
+		expect(within(detailPanel()).queryByText(/^A keyword finds matching LoRAs and checkpoints/)).not.toBeInTheDocument();
 	});
 
 	it('switches to the favorites (no search filters) and back', async () => {

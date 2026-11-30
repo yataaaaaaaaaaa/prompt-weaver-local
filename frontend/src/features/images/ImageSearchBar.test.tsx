@@ -1,3 +1,6 @@
+// The image search controls of the Images toolbar: the search box, then the filters (Sort by and Period dropdowns
+// named by their aria-label, no visible field labels; the 'ignored' hint next to Period only while a keyword is
+// typed; the NSFW and usable-models switches), all through the image library store.
 import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ImageFilters } from '../../domain/imageLibrary';
@@ -46,6 +49,16 @@ describe('ImageSearchBar', () => {
 		expect(box).toHaveAttribute(SECTION_SEARCH_ATTRIBUTE);
 	});
 
+	it('names the dropdowns by their aria-label, without visible field labels', () => {
+		seedActions();
+		renderWithProviders(<ImageSearchBar />);
+
+		expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveAttribute('aria-label', 'Sort by');
+		expect(screen.getByRole('combobox', { name: 'Period' })).toHaveAttribute('aria-label', 'Period');
+		expect(screen.queryByText('Sort by')).not.toBeInTheDocument();
+		expect(screen.queryByText('Period')).not.toBeInTheDocument();
+	});
+
 	it('changes the sort', async () => {
 		const actions = seedActions();
 		const { user } = renderWithProviders(<ImageSearchBar />);
@@ -76,7 +89,7 @@ describe('ImageSearchBar', () => {
 		const period = screen.getByRole('combobox', { name: 'Period' });
 		expect(period).toBeEnabled();
 		expect(period).toHaveTextContent('Week');
-		expect(period).toHaveAccessibleDescription(PERIOD_HINTS.applicable);
+		// Nothing to explain while the period applies.
 		expect(screen.queryByText(PERIOD_HINTS.ignored)).not.toBeInTheDocument();
 		await user.click(period);
 		await user.click(screen.getByRole('option', { name: 'All time' }));
@@ -84,16 +97,21 @@ describe('ImageSearchBar', () => {
 		expect(actions.setPeriod).toHaveBeenCalledWith('all_time');
 	});
 
-	it('disables the period with a hint while a keyword is set', async () => {
+	it('disables the period with a hint next to it while a keyword is set', async () => {
 		seedActions();
 		const { user } = renderWithProviders(<ImageSearchBar />);
+		const box = screen.getByRole('searchbox', { name: 'Search images' });
 
-		await user.type(screen.getByRole('searchbox', { name: 'Search images' }), 'detail');
+		await user.type(box, 'detail');
 
 		const period = screen.getByRole('combobox', { name: 'Period' });
 		expect(period).toBeDisabled();
-		expect(period).toHaveAccessibleDescription('Keyword searches ignore the period.');
-		expect(screen.queryByText(PERIOD_HINTS.applicable)).not.toBeInTheDocument();
+		expect(PERIOD_HINTS).toEqual({ ignored: 'Keyword searches ignore the period.' });
+		expect(screen.getByText(PERIOD_HINTS.ignored)).toBeInTheDocument();
+
+		await user.clear(box);
+		expect(period).toBeEnabled();
+		expect(screen.queryByText(PERIOD_HINTS.ignored)).not.toBeInTheDocument();
 	});
 
 	it('keeps the period applicable for a blank keyword', () => {

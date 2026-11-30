@@ -55,17 +55,18 @@ test('the feed shows safe, locally usable images as 3:4 thumbnails in a regular 
 	const filters = section.getByRole('group', { name: 'Image filters' });
 	await expect(filters.getByRole('switch', { name: 'Show NSFW' })).not.toBeChecked();
 	await expect(filters.getByRole('switch', { name: 'Only locally usable models' })).toBeChecked();
-	// Nothing picked yet: the detail panel says what it shows and how keywords search.
+	// Nothing picked yet: the detail panel says what it shows; the filters need no hint without a keyword.
 	const detail = imageDetail(section);
 	await expect(detail.getByRole('heading', { name: EMPTY_DETAIL })).toBeVisible();
-	await expectReadable(detail.getByText(/^A keyword finds matching LoRAs/));
-	await expectReadable(filters.getByText('Applies without a keyword.'));
-	// In this tall window the infinite scroll prefetches the second page: the baseline shows both.
-	await expect(grid.getByRole('button')).toHaveCount(FEED_TOTAL);
+	await expectReadable(detail.getByRole('heading', { name: EMPTY_DETAIL }));
+	await expect(filters.getByText('Keyword searches ignore the period.')).toHaveCount(0);
+	// The thumbnails of the first page fill the window: the second page loads when the end of the grid comes into view.
+	await expect(grid.getByRole('button')).toHaveCount(FEED_FIRST_PAGE);
 	await expectPicturesLoaded(grid);
 	await app.parkPointer();
 	await saveScreenshot(page, testInfo, 'feed');
-	await expectBaseline(grid, 'image-grid.png');
+	// The results as they show (the grid is taller than its pane: the pane, not the whole list).
+	await expectBaseline(section.getByRole('region', { name: 'Image search results' }), 'image-grid.png');
 });
 
 test('the thumbnails take the keyboard focus with a visible ring and move with the arrow keys; Enter opens the detail', async ({ app, page }, testInfo) => {
@@ -126,12 +127,13 @@ test('a keyword shows the galleries of the matching models, and the period is di
 	await expect(period).toBeDisabled();
 	await expect(section.getByText('Keyword searches ignore the period.')).toBeVisible();
 	await expectReadable(section.getByText('Keyword searches ignore the period.'));
-	// The hint under Period does not stretch the Sort by dropdown next to it, nor move the filter row.
+	// The hint next to Period does not stretch the Sort by dropdown, nor change the height of the filter row.
 	const sortBox = await section.getByRole('combobox', { name: 'Sort by' }).boundingBox();
 	const periodBox = await period.boundingBox();
 	expect(sortBox?.height).toBe(periodBox?.height);
 	expect(sortBox?.y).toBe(periodBox?.y);
-	expect(await boxOf(section.getByRole('group', { name: 'Image filters' }))).toEqual(filtersBox);
+	const filtersNow = await boxOf(section.getByRole('group', { name: 'Image filters' }));
+	expect({ y: filtersNow.y, height: filtersNow.height }).toEqual({ y: filtersBox.y, height: filtersBox.height });
 	await waitForPicturesInView(page);
 	await saveScreenshot(section, testInfo, 'keyword');
 

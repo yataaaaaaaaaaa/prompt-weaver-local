@@ -28,10 +28,11 @@ import { ownsKeysProps } from '../../ui/keyboard';
 import { useInfiniteScroll } from '../../ui/useInfiniteScroll';
 import { LoadMoreButton } from '../../ui/LoadMoreButton';
 import { detailOpenerProps } from '../../ui/DetailPanel';
+import { radius, surfaces } from '../../ui/design';
 import { imageLabel } from './imageLabels';
 
 /** Narrowest thumbnail column of the grids (more columns as the section grows). */
-export const THUMBNAIL_MIN_WIDTH = '168px';
+export const THUMBNAIL_MIN_WIDTH = '200px';
 
 const useStyles = makeStyles({
 	root: {
@@ -60,18 +61,14 @@ const useStyles = makeStyles({
 		aspectRatio: '3 / 4',
 		padding: 0,
 		border: 'none',
-		borderRadius: tokens.borderRadiusMedium,
-		backgroundColor: tokens.colorNeutralBackground3,
-		boxShadow: tokens.shadow2,
+		borderRadius: radius.card,
+		backgroundColor: surfaces.stage,
 		cursor: 'pointer',
-		transitionProperty: 'box-shadow',
+		transitionProperty: 'filter',
 		transitionDuration: tokens.durationFaster,
 		transitionTimingFunction: tokens.curveEasyEase,
 		':hover': {
-			boxShadow: tokens.shadow8,
-		},
-		':active': {
-			boxShadow: tokens.shadow4,
+			filter: 'brightness(1.08)',
 		},
 		...createFocusOutlineStyle(),
 	},
@@ -85,6 +82,7 @@ const useStyles = makeStyles({
 		display: 'block',
 		width: '100%',
 		height: '100%',
+		borderRadius: radius.card,
 	},
 	muted: {
 		color: tokens.colorNeutralForeground3,
@@ -105,7 +103,7 @@ function Thumbnail({ image }: { image: RemoteImage }): JSX.Element {
 			{...detailOpenerProps(key)}
 			onClick={() => openImage(key)}
 		>
-			<Image className={styles.picture} src={image.thumbnail_url} alt="" fit="cover" shape="rounded" loading="lazy" />
+			<Image className={styles.picture} src={image.thumbnail_url} alt="" fit="cover" loading="lazy" />
 		</button>
 	);
 }

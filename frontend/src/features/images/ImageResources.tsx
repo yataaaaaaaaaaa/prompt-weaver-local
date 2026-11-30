@@ -28,15 +28,19 @@ import { useModelCatalogStore } from '../../stores/modelCatalogStore';
 import { useDownloadProgress } from '../../stores/tasksStore';
 import { PaneSection } from '../../ui/PaneLayout';
 import { InstallProgress } from '../models/InstallProgress';
+import { useQuietBadgeStyles } from '../models/ModelBadges';
 import { StatusBadge, VERSION_STATUS_BADGES, type StatusBadgeLook } from '../models/VersionStatusBadge';
 
 /** Badge of every resource status (exhaustive: the type-check fails when a status is added): the shared version
  *  statuses (VERSION_STATUS_BADGES) plus the resolution states of the image library. */
 const STATUS_BADGES: Record<ImageResourceStatusKind, StatusBadgeLook> = {
 	...VERSION_STATUS_BADGES,
-	unresolved: { label: 'Not identified', color: 'subtle', icon: QuestionCircleRegular },
+	unresolved: { label: 'Not identified', color: 'informative', icon: QuestionCircleRegular },
 	resolving: { label: 'Resolving', color: 'informative', icon: ArrowSyncRegular },
 };
+
+/** What 'Use these LoRAs' does (its tooltip). */
+export const USE_LORAS_HINT = 'Sets exactly these LoRAs with these weights; missing ones are downloaded first.';
 
 /** Statuses whose checkpoint cannot be switched to (yet). */
 const CHECKPOINT_BLOCKED: ReadonlySet<ImageResourceStatusKind> = new Set<ImageResourceStatusKind>([
@@ -136,13 +140,14 @@ function ResourceInstall({ row }: { row: ImageResourceRow }): JSX.Element | null
 
 function LoraRow({ row }: { row: ImageResourceRow }): JSX.Element {
 	const styles = useStyles();
+	const quiet = useQuietBadgeStyles();
 	return (
 		<li className={styles.row}>
 			<div className={styles.line}>
 				<ResourceName row={row} />
 				<span className={styles.badges}>
 					{row.weight !== null ? (
-						<Badge appearance="outline" color={row.weightPublished ? 'brand' : 'informative'}>
+						<Badge appearance="ghost" color={row.weightPublished ? 'brand' : 'informative'} className={row.weightPublished ? quiet.brand : undefined}>
 							{row.weightPublished ? `Weight ${formatWeight(row.weight)}` : `Weight ${formatWeight(row.weight)} (unpublished, default)`}
 						</Badge>
 					) : null}
@@ -196,15 +201,16 @@ export function ImageLorasSection({ imageKey }: { imageKey: string }): JSX.Eleme
 				<Body1 className={styles.muted}>This image publishes no LoRAs.</Body1>
 			)}
 			<div className={styles.actions}>
-				<Button
-					appearance="primary"
-					icon={applying ? <Spinner size="tiny" /> : <CheckmarkCircleRegular />}
-					disabled={applying || rows.length === 0}
-					onClick={() => void applyImageLoras(imageKey)}
-				>
-					Use these LoRAs
-				</Button>
-				<Caption1 className={styles.muted}>Sets exactly these LoRAs with these weights; missing ones are downloaded first.</Caption1>
+				<Tooltip content={USE_LORAS_HINT} relationship="description">
+					<Button
+						appearance="primary"
+						icon={applying ? <Spinner size="tiny" /> : <CheckmarkCircleRegular />}
+						disabled={applying || rows.length === 0}
+						onClick={() => void applyImageLoras(imageKey)}
+					>
+						Use these LoRAs
+					</Button>
+				</Tooltip>
 			</div>
 		</PaneSection>
 	);
