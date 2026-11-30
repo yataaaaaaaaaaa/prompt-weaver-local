@@ -25,7 +25,8 @@ import {
 	useId,
 } from '@fluentui/react-components';
 import { ArrowClockwiseRegular, CheckmarkCircleRegular } from '@fluentui/react-icons';
-import type { IpAdapterFile, IpAdapterFileRole, IpAdapterStatus, IpAdapterVariant } from '../../api/types';
+import type { AuxModelFile, IpAdapterStatus, IpAdapterVariant } from '../../api/types';
+import { AUX_FILE_ROLE_LABELS } from '../auxModels/auxModelLabels';
 import { REFERENCE_FOCUS_LABELS } from '../../domain/characterDrafts';
 import { ipAdapterFileStatus, selectFileFailure, useIpAdapterStore } from '../../stores/ipAdapterStore';
 import { selectSelectedModel, useLibraryStore } from '../../stores/libraryStore';
@@ -39,12 +40,6 @@ import { useIpAdapterStatusRefresh } from './useIpAdapterStatusRefresh';
 /** What an IP-Adapter does (the info button of the section heading). */
 export const IP_ADAPTER_INFO =
 	"An IP-Adapter keeps the face or the whole look of a character's reference images. It is optional: without it, generation works and only the tags, LoRAs and seed of the character apply.";
-
-/** Every IpAdapterFileRole with its UI label (exhaustive: the type-check fails when the backend adds one). */
-const FILE_ROLE_LABELS: Record<IpAdapterFileRole, string> = {
-	adapter: 'Adapter',
-	image_encoder: 'Image encoder',
-};
 
 const useStyles = makeStyles({
 	group: {
@@ -134,7 +129,7 @@ const useStyles = makeStyles({
 	},
 });
 
-function VariantFile({ file }: { file: IpAdapterFile }): JSX.Element {
+function VariantFile({ file }: { file: AuxModelFile }): JSX.Element {
 	const styles = useStyles();
 	const failure = useIpAdapterStore(selectFileFailure(file.id));
 	return (
@@ -142,7 +137,7 @@ function VariantFile({ file }: { file: IpAdapterFile }): JSX.Element {
 			<Body1 className={styles.name}>{file.name}</Body1>
 			<span className={styles.fileFacts}>
 				<Caption1 className={styles.size}>
-					{FILE_ROLE_LABELS[file.role]} · {formatBytes(file.size_bytes)}
+					{AUX_FILE_ROLE_LABELS[file.role]} · {formatBytes(file.size_bytes)}
 				</Caption1>
 				<VersionStatusBadge kind={ipAdapterFileStatus(file, failure)} />
 			</span>

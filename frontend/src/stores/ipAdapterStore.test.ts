@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError, api } from '../api/client';
-import type { IpAdapterInstallResponse, IpAdapterStatus, ModelSpec } from '../api/types';
+import type { AuxModelInstallResponse, IpAdapterStatus, ModelSpec } from '../api/types';
 import { IMAGE_ENCODER_FILE, ipAdapterFile, ipAdapterStatus, ipAdapterVariant, READY_SDXL_FACE, referenceSupport } from '../test/characterData';
 import { downloadEvent } from '../test/modelLibraryData';
 import {
@@ -170,7 +170,7 @@ describe('ipAdapterStore.install', () => {
 	it("refreshes and announces a variant already on disk ('installed')", async () => {
 		selectModel('sdxl');
 		useIpAdapterStore.setState({ status: ipAdapterStatus(), modelPath: SDXL_PATH, loadStatus: 'ready' });
-		const answer = deferred<IpAdapterInstallResponse>();
+		const answer = deferred<AuxModelInstallResponse>();
 		const install = vi.spyOn(api, 'installIpAdapter').mockReturnValue(answer.promise);
 		const status = vi.spyOn(api, 'ipAdapterStatus').mockResolvedValue(READY);
 
@@ -258,7 +258,7 @@ describe('ipAdapterStore.install', () => {
 			loadStatus: 'ready',
 			installFailures: { 'sdxl-face': { [ipAdapterFile().id]: 'Size mismatch.', [IMAGE_ENCODER_FILE.id]: 'Size mismatch.' }, 'sdxl-general': general },
 		});
-		const answer = deferred<IpAdapterInstallResponse>();
+		const answer = deferred<AuxModelInstallResponse>();
 		vi.spyOn(api, 'installIpAdapter').mockReturnValue(answer.promise);
 		vi.spyOn(api, 'ipAdapterStatus').mockResolvedValue(READY);
 

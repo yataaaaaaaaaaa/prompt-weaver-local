@@ -77,6 +77,7 @@ const RECORD = {
 	selections: [selection('Main', '1girl, silver hair'), selection('Character outfit', 'school uniform')],
 	character: null,
 	story: null,
+	edit: null,
 } as unknown as OutputRecord;
 
 const lora = (id: string): LoRASpec => ({ id, name: `${id}.safetensors`, path: `D:/loras/${id}.safetensors`, source: null });

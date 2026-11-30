@@ -102,10 +102,34 @@ export type ReferenceFocus = Schemas['ReferenceDefaults']['focus'];
 export type ReferenceDefaults = Schemas['ReferenceDefaults'];
 export type IpAdapterStatus = Schemas['IpAdapterStatus'];
 export type IpAdapterVariant = Schemas['IpAdapterVariant'];
-export type IpAdapterFile = Schemas['IpAdapterFile'];
-export type IpAdapterFileRole = IpAdapterFile['role'];
 export type ReferenceSupport = Schemas['ReferenceSupport'];
-export type IpAdapterInstallResponse = Schemas['IpAdapterInstallResponse'];
+
+// Auxiliary models (IP-Adapters, ControlNets, the pose estimator and the face detector; /api/aux-models)
+export type AuxModel = Schemas['AuxModel'];
+export type AuxModelFile = Schemas['AuxModelFile'];
+export type AuxFileRole = AuxModelFile['role'];
+export type AuxModelPurpose = AuxModel['purpose'];
+export type AuxModelStatus = Schemas['AuxModelStatus'];
+export type AuxModelInstallResponse = Schemas['AuxModelInstallResponse'];
+
+// Edits of generated images (/api/edits)
+export type EditRequest = Schemas['EditRequest'];
+export type EditParams = EditRequest['params'];
+export type EditOperation = Schemas['OutputEdit']['operation'];
+export type OutputEdit = Schemas['OutputEdit'];
+export type MaskStroke = Schemas['MaskStroke-Output'];
+export type MaskStrokeInput = Schemas['MaskStroke-Input'];
+export type FaceRegion = Schemas['FaceRegion-Output'];
+export type PoseFigure = Schemas['PoseFigure'];
+export type PoseKeypoint = PoseFigure['keypoints'][number];
+export type PoseDetection = Schemas['PoseDetection'];
+export type FaceDetection = Schemas['FaceDetection'];
+export type EditRequirements = Schemas['EditRequirements'];
+export type EditOperationSupport = Schemas['EditOperationSupport'];
+export type EditNeed = Schemas['EditNeed'];
+export type EditHistory = Schemas['EditHistory'];
+export type EditVersion = Schemas['EditVersion'];
+export type EditDefaults = Schemas['EditDefaults'];
 
 // Stories (backend-owned illustrated storyboards, /api/stories)
 export type Story = Schemas['Story'];

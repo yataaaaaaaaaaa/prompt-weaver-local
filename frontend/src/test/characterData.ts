@@ -7,7 +7,7 @@ import type {
 	Character,
 	CharacterCollection,
 	CharacterImage,
-	IpAdapterFile,
+	AuxModelFile,
 	IpAdapterStatus,
 	IpAdapterVariant,
 	OutputCharacter,
@@ -75,7 +75,7 @@ export function outputCharacter(overrides: Partial<OutputCharacter> = {}): Outpu
 }
 
 // IP-Adapter files and variants (names and sizes of the backend catalog, services/ip_adapters.py).
-export const IMAGE_ENCODER_FILE: IpAdapterFile = {
+export const IMAGE_ENCODER_FILE: AuxModelFile = {
 	id: 'image-encoder-vit-h',
 	role: 'image_encoder',
 	name: 'CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors',
@@ -84,7 +84,7 @@ export const IMAGE_ENCODER_FILE: IpAdapterFile = {
 	task_id: null,
 };
 
-export function ipAdapterFile(overrides: Partial<IpAdapterFile> = {}): IpAdapterFile {
+export function ipAdapterFile(overrides: Partial<AuxModelFile> = {}): AuxModelFile {
 	return {
 		id: 'ip-adapter-plus-face-sdxl-vit-h',
 		role: 'adapter',

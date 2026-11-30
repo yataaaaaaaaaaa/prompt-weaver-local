@@ -1,6 +1,7 @@
 """Application factory. Tests call create_app(paths=AppPaths.for_root(tmp_path, models_root=...),
-generator_factory=Fake..., http_client_factory=FakeHttp..., codex_runtime=<a fake Codex>, install_signal_handlers=False)
-and use `with TestClient(app) as client:` so the lifespan runs."""
+generator_factory=Fake..., http_client_factory=FakeHttp..., codex_runtime=<a fake Codex>, annotator_factory=<fake
+annotators>, aux_catalog=<a tiny auxiliary catalog>, install_signal_handlers=False) and use `with TestClient(app) as
+client:` so the lifespan runs."""
 
 from __future__ import annotations
 
@@ -18,7 +19,9 @@ from pydantic import TypeAdapter
 
 from .schemas import EXPORT_DEFAULTS_FLAG, EXPORTED_DEFAULTS_SCHEMAS, EXPORTED_MESSAGE_TYPES
 from .services.codex.service import CodexRuntime
+from .services.aux_models import AuxModelCatalog
 from .services.container import build_services
+from .services.edits import AnnotatorFactory
 from .services.generation import GeneratorFactory, GeneratorPort
 from .services.http import HttpClientFactory, default_http_client
 from .services.signals import install_cancel_signal_handlers
@@ -85,6 +88,8 @@ def create_app(
     generator_factory: GeneratorFactory | None = None,
     http_client_factory: HttpClientFactory | None = None,
     codex_runtime: CodexRuntime | None = None,
+    annotator_factory: AnnotatorFactory | None = None,
+    aux_catalog: AuxModelCatalog | None = None,
     install_signal_handlers: bool = True,
 ) -> FastAPI:
     """Build the FastAPI app. Performs no filesystem or network IO until the lifespan starts."""
@@ -93,6 +98,8 @@ def create_app(
         generator_factory or _default_generator_factory,
         http_client_factory or default_http_client,
         codex_runtime,
+        annotator_factory=annotator_factory,
+        aux_catalog=aux_catalog,
     )
 
     @asynccontextmanager

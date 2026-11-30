@@ -2,6 +2,27 @@
 // Do not make direct changes to the file: the defaults are defined once, in backend/app/schemas.py.
 import type { components } from './schema.gen';
 
+/** Defaults of the backend schema EditDefaults. */
+export const EDIT_DEFAULTS: Readonly<components['schemas']['EditDefaults']> = Object.freeze({
+	"angle_strength": 1,
+	"expression_strength": 0.5,
+	"face_margin": 0.3,
+	"identity_strength": 0.6,
+	"inpaint_strength": 0.75,
+	"mask_feather": 12,
+	"max_mask_feather": 96,
+	"max_outpaint": 2048,
+	"max_strokes": 400,
+	"outpaint_strength": 1,
+	"pose_control_scale": 0.9,
+	"pose_strength": 1,
+	"upscale_max_scale": 2,
+	"upscale_min_scale": 1.25,
+	"upscale_scale": 1.5,
+	"upscale_strength": 0.3,
+	"variation_strength": 0.45
+});
+
 /** Defaults of the backend schema GenerationDefaults. */
 export const GENERATION_DEFAULTS: Readonly<components['schemas']['GenerationDefaults']> = Object.freeze({
 	"guidance_scale": 7,
@@ -46,6 +67,192 @@ export const MODEL_SEARCH_QUERY_DEFAULTS: Readonly<components['schemas']['ModelS
 	"provider": "civitai",
 	"query": "",
 	"sort": "most_downloaded"
+});
+
+/** Defaults of the backend schema PoseSkeletonDefaults. */
+export const POSE_SKELETON_DEFAULTS: Readonly<components['schemas']['PoseSkeletonDefaults']> = Object.freeze({
+	"colors": [
+		[
+			255,
+			0,
+			0
+		],
+		[
+			255,
+			85,
+			0
+		],
+		[
+			255,
+			170,
+			0
+		],
+		[
+			255,
+			255,
+			0
+		],
+		[
+			170,
+			255,
+			0
+		],
+		[
+			85,
+			255,
+			0
+		],
+		[
+			0,
+			255,
+			0
+		],
+		[
+			0,
+			255,
+			85
+		],
+		[
+			0,
+			255,
+			170
+		],
+		[
+			0,
+			255,
+			255
+		],
+		[
+			0,
+			170,
+			255
+		],
+		[
+			0,
+			85,
+			255
+		],
+		[
+			0,
+			0,
+			255
+		],
+		[
+			85,
+			0,
+			255
+		],
+		[
+			170,
+			0,
+			255
+		],
+		[
+			255,
+			0,
+			255
+		],
+		[
+			255,
+			0,
+			170
+		],
+		[
+			255,
+			0,
+			85
+		]
+	],
+	"keypoints": [
+		"nose",
+		"neck",
+		"right_shoulder",
+		"right_elbow",
+		"right_wrist",
+		"left_shoulder",
+		"left_elbow",
+		"left_wrist",
+		"right_hip",
+		"right_knee",
+		"right_ankle",
+		"left_hip",
+		"left_knee",
+		"left_ankle",
+		"right_eye",
+		"left_eye",
+		"right_ear",
+		"left_ear"
+	],
+	"limbs": [
+		[
+			1,
+			2
+		],
+		[
+			1,
+			5
+		],
+		[
+			2,
+			3
+		],
+		[
+			3,
+			4
+		],
+		[
+			5,
+			6
+		],
+		[
+			6,
+			7
+		],
+		[
+			1,
+			8
+		],
+		[
+			8,
+			9
+		],
+		[
+			9,
+			10
+		],
+		[
+			1,
+			11
+		],
+		[
+			11,
+			12
+		],
+		[
+			12,
+			13
+		],
+		[
+			1,
+			0
+		],
+		[
+			0,
+			14
+		],
+		[
+			14,
+			16
+		],
+		[
+			0,
+			15
+		],
+		[
+			15,
+			17
+		]
+	]
 });
 
 /** Defaults of the backend schema ReferenceDefaults. */

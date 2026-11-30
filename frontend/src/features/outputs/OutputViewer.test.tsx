@@ -42,6 +42,7 @@ const DETAILS: CurrentOutputDetails = {
 	negativePrompt: 'lowres',
 	character: null,
 	story: null,
+	edit: null,
 };
 
 const RECORD = { output_id: '0000000002', prompt: '1girl, red hair' } as OutputRecord;

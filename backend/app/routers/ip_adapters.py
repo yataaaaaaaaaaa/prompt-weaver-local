@@ -12,7 +12,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query
 
 from ..dependencies import ServicesDep
-from ..schemas import IpAdapterInstallResponse, IpAdapterStatus
+from ..schemas import AuxModelInstallResponse, IpAdapterStatus
 from ..services.ip_adapters import UnknownIpAdapterVariant
 
 router = APIRouter(prefix="/api/ip-adapters", tags=["ip-adapters"])
@@ -32,10 +32,10 @@ def ip_adapter_status(
 
 @router.post(
     "/{variant_id}/install",
-    response_model=IpAdapterInstallResponse,
+    response_model=AuxModelInstallResponse,
     responses={404: {"description": "Unknown variant"}},
 )
-def install_ip_adapter(variant_id: str, services: ServicesDep) -> IpAdapterInstallResponse:
+def install_ip_adapter(variant_id: str, services: ServicesDep) -> AuxModelInstallResponse:
     """Downloads the files of the variant that are not on disk yet (a running download is joined)."""
     try:
         return services.ip_adapters.install(variant_id)

@@ -5,8 +5,10 @@
 // coordination in the actions:
 // - the model asked for is the selected model of the library store (selectSelectedModel(...).path);
 // - downloads are followed with useTasksStore.getState().waitForTask and cancelled with api.cancelDownload; their
-//   progress is read by the views from the tasks store (useDownloadProgress of IpAdapterFile.task_id);
-// - success / failure notifications through the notifications store.
+//   progress is read by the views from the tasks store (useDownloadProgress of AuxModelFile.task_id);
+// - success / failure notifications through the notifications store;
+// - the install follow-up (waiting for the downloads, the failed files) and the file status terms are the shared ones
+//   of auxiliary files (src/stores/auxInstalls.ts; auxModelsStore installs the edit models with them).
 // The failed downloads of an install are kept here (installFailures, per variant installed) after their tasks ended,
 // so the views keep showing them (file status 'failed', the support hint's error with Retry) once the toast is gone;
 // a cancelled download is no failure (the user asked for it): its file is simply to download again. Kept per variant
@@ -14,14 +16,12 @@
 // Rule: never read another store at module top level or in the initial state.
 import { create } from 'zustand';
 import { ApiError, api } from '../api/client';
-import type { IpAdapterFile, IpAdapterStatus, IpAdapterVariant, ReferenceFocus, ReferenceSupport, TaskEvent } from '../api/types';
-import { DOWNLOAD_FAILED, type VersionStatusKind } from '../domain/modelCatalog';
-import { namedProblemsText, uniqueStrings } from '../domain/text';
+import type { IpAdapterStatus, IpAdapterVariant, ReferenceFocus, ReferenceSupport } from '../api/types';
+import { auxFileStatus, fileFailure, followInstall, itemFailureText, runningTaskIds, withInstallFailures, type InstallFailures } from './auxInstalls';
 import { withFlag } from './flags';
 import { selectSelectedModel, useLibraryStore } from './libraryStore';
 import { describeError, reportError, useNotificationsStore } from './notificationsStore';
 import type { LoadStatus } from './pagedSearch';
-import { downloadTitleOf, TERMINAL_TASK_STAGES, useTasksStore } from './tasksStore';
 
 export type IpAdapterState = {
 	/** The last status read (null before the first answer). */
@@ -36,7 +36,7 @@ export type IpAdapterState = {
 	 *  the variant that ended with failed downloads; removed when an install of the variant starts again. A cancelled
 	 *  download leaves no failure. A file on disk or downloading reads as such whatever its failure
 	 *  (ipAdapterFileStatus). */
-	installFailures: Record<string, Record<string, string>>;
+	installFailures: InstallFailures;
 };
 
 export type IpAdapterActions = {
@@ -57,49 +57,12 @@ export type IpAdapterActions = {
 
 export type IpAdapterStore = IpAdapterState & IpAdapterActions;
 
-/** Why a download failed (its error event's message; DOWNLOAD_FAILED without one). */
-function downloadProblem(event: TaskEvent): string {
-	return event.message || DOWNLOAD_FAILED;
-}
-
-/** `failures` with the entry of `variantId` replaced by `files`, or removed when null (the same object when
- *  nothing changes). */
-function withVariantFailures(
-	failures: IpAdapterState['installFailures'],
-	variantId: string,
-	files: Record<string, string> | null,
-): IpAdapterState['installFailures'] {
-	if (files === null) {
-		if (!(variantId in failures)) {
-			return failures;
-		}
-		const next = { ...failures };
-		delete next[variantId];
-		return next;
-	}
-	return { ...failures, [variantId]: files };
-}
-
-/** The running download task ids of a variant's files (IpAdapterFile.task_id), minus those already ended. */
-function runningTaskIds(variant: IpAdapterVariant | null): string[] {
-	const events = useTasksStore.getState().events;
-	return uniqueStrings(
-		(variant?.files ?? []).flatMap((file) => (file.task_id !== null && !TERMINAL_TASK_STAGES.has(events[file.task_id]?.stage) ? [file.task_id] : [])),
-	);
-}
-
 export const useIpAdapterStore = create<IpAdapterStore>()((set, get) => {
 	/** Identifies the latest status request (an older answer is ignored); its abort controller. */
 	let requestToken = 0;
 	let runningRequest: AbortController | null = null;
 
 	const setInstalling = (variantId: string, on: boolean) => set((state) => ({ installing: withFlag(state.installing, variantId, on) }));
-
-	/** Task id -> the variant's file it downloads (IpAdapterFile.task_id of the current status). */
-	const filesByTask = (variantId: string): Map<string, IpAdapterFile> =>
-		new Map(
-			(selectIpAdapterVariant(variantId)(get())?.files ?? []).flatMap((file) => (file.task_id !== null ? [[file.task_id, file] as const] : [])),
-		);
 
 	return {
 		status: null,
@@ -142,7 +105,7 @@ export const useIpAdapterStore = create<IpAdapterStore>()((set, get) => {
 				return;
 			}
 			setInstalling(variantId, true);
-			set((state) => ({ installFailures: withVariantFailures(state.installFailures, variantId, null) }));
+			set((state) => ({ installFailures: withInstallFailures(state.installFailures, variantId, null) }));
 			const { notify } = useNotificationsStore.getState();
 			// Read when notifying: the status (refreshed by the install) names the variant.
 			const labelOf = () => selectIpAdapterVariant(variantId)(get())?.label ?? variantId;
@@ -151,27 +114,16 @@ export const useIpAdapterStore = create<IpAdapterStore>()((set, get) => {
 				// Files on disk, or files showing their task_id (download progress).
 				await get().refresh({ force: true });
 				if (response.state === 'downloading') {
-					const files = filesByTask(variantId);
-					const { waitForTask } = useTasksStore.getState();
-					const events = await Promise.all(response.task_ids.map((taskId) => waitForTask(taskId)));
-					const failed = events.filter((event) => event.stage === 'error');
-					const failures = failed.flatMap((event) => {
-						const file = files.get(event.task_id);
-						return file ? [[file.id, downloadProblem(event)] as const] : [];
-					});
-					if (failures.length) {
-						set((state) => ({ installFailures: withVariantFailures(state.installFailures, variantId, Object.fromEntries(failures)) }));
+					const outcome = await followInstall(response, selectIpAdapterVariant(variantId)(get())?.files ?? []);
+					if (Object.keys(outcome.failures).length) {
+						set((state) => ({ installFailures: withInstallFailures(state.installFailures, variantId, outcome.failures) }));
 					}
 					await get().refresh({ force: true });
-					if (failed.length) {
-						const problems = failed.map((event) => ({
-							name: files.get(event.task_id)?.name ?? (downloadTitleOf(event) || event.task_id),
-							problem: downloadProblem(event),
-						}));
-						notify('error', namedProblemsText(problems), { title: `${labelOf()} could not be installed` });
+					if (outcome.problemsText !== null) {
+						notify('error', outcome.problemsText, { title: `${labelOf()} could not be installed` });
 						return;
 					}
-					if (events.some((event) => event.stage === 'cancelled')) {
+					if (outcome.cancelled) {
 						return;
 					}
 				}
@@ -184,7 +136,7 @@ export const useIpAdapterStore = create<IpAdapterStore>()((set, get) => {
 		},
 
 		cancelInstall: async (variantId) => {
-			const taskIds = runningTaskIds(selectIpAdapterVariant(variantId)(get()));
+			const taskIds = runningTaskIds(selectIpAdapterVariant(variantId)(get())?.files ?? []);
 			await Promise.all(
 				taskIds.map(async (taskId) => {
 					try {
@@ -216,50 +168,22 @@ export const selectIpAdapterVariant =
 	(state: IpAdapterState): IpAdapterVariant | null =>
 		variantId === null ? null : (state.status?.variants.find((variant) => variant.id === variantId) ?? null);
 
-/** The status of an IP-Adapter file in the shared file status terms (VersionStatusKind, labelled by
- *  features/models/VersionStatusBadge), first match wins: downloading (a task_id), on disk (a local_path), failed (its
- *  last download failed: `failure`, see selectFileFailure), or to download. */
-export function ipAdapterFileStatus(
-	file: IpAdapterFile,
-	failure: string | null = null,
-): Extract<VersionStatusKind, 'installing' | 'on_disk' | 'failed' | 'remote'> {
-	if (file.task_id !== null) {
-		return 'installing';
-	}
-	if (file.local_path !== null) {
-		return 'on_disk';
-	}
-	return failure !== null ? 'failed' : 'remote';
-}
+/** The status of an IP-Adapter file (the shared auxiliary file status, src/stores/auxInstalls.ts). */
+export const ipAdapterFileStatus = auxFileStatus;
 
 /** Why the last failed download of the file failed (installFailures of any variant); null when none did. */
 export const selectFileFailure =
 	(fileId: string) =>
-	(state: IpAdapterState): string | null => {
-		for (const files of Object.values(state.installFailures)) {
-			if (fileId in files) {
-				return files[fileId];
-			}
-		}
-		return null;
-	};
+	(state: IpAdapterState): string | null =>
+		fileFailure(state.installFailures, fileId);
 
-/** The failed downloads of the variant's last install whose files are still failed (ipAdapterFileStatus: not on disk
- *  or downloading since), as one text naming each file (namedProblemsText); null when none is. A string, so a stable
- *  zustand selector result. */
+/** The failed downloads of the variant's last install whose files are still failed (not on disk or downloading since),
+ *  as one text naming each file (namedProblemsText); null when none is. A string, so a stable zustand selector
+ *  result. */
 export const selectVariantFailure =
 	(variantId: string | null) =>
-	(state: IpAdapterState): string | null => {
-		const failures = variantId === null ? undefined : state.installFailures[variantId];
-		if (!failures) {
-			return null;
-		}
-		const problems = (selectIpAdapterVariant(variantId)(state)?.files ?? []).flatMap((file) => {
-			const failure = failures[file.id];
-			return failure !== undefined && ipAdapterFileStatus(file, failure) === 'failed' ? [{ name: file.name, problem: failure }] : [];
-		});
-		return problems.length > 0 ? namedProblemsText(problems) : null;
-	};
+	(state: IpAdapterState): string | null =>
+		itemFailureText(state.installFailures, variantId, selectIpAdapterVariant(variantId)(state)?.files ?? []);
 
 export const selectIsVariantInstalling =
 	(variantId: string) =>

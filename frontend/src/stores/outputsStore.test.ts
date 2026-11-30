@@ -44,6 +44,7 @@ function makeRecord(outputId: string, overrides: Partial<OutputRecord> = {}): Ou
 		metadata_path: `D:\\data\\output\\${outputId}.json`,
 		character: null,
 		story: null,
+		edit: null,
 		...overrides,
 	};
 }

@@ -5,11 +5,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..settings import AppPaths
+from .aux_models import AuxModelCatalog, AuxModelFiles, AuxModelService
 from .backend_settings import BackendSettingsStore
 from .characters import CharacterStore
 from .codex.images import ToolImageReader
 from .codex.service import CodexRuntime, CodexService
 from .downloads import DownloadManager
+from .edit_models import AUX_MODEL_CATALOG
+from .edits import AnnotatorFactory, AnnotatorPort, EditService
 from .file_hashes import FileHashCache
 from .generation import GenerationService, GeneratorFactory
 from .http import HttpClientFactory
@@ -46,8 +49,17 @@ class AppServices:
     images: ImageLibraryService
     characters: CharacterStore
     ip_adapters: IpAdapterService
+    aux_models: AuxModelService
+    edits: EditService
     stories: StoryStore
     codex: CodexService
+
+
+def _default_annotator_factory() -> AnnotatorPort:
+    # Lazy: the runtime's annotators import onnxruntime on their first detection.
+    from .annotators import create_runtime_annotators
+
+    return create_runtime_annotators()
 
 
 def build_services(
@@ -55,8 +67,12 @@ def build_services(
     generator_factory: GeneratorFactory,
     http_client_factory: HttpClientFactory,
     codex_runtime: CodexRuntime | None = None,
+    annotator_factory: AnnotatorFactory | None = None,
+    aux_catalog: AuxModelCatalog | None = None,
 ) -> AppServices:
-    """Construct every service. Performs no filesystem or network IO (the lifespan calls paths.ensure_dirs())."""
+    """Construct every service. Performs no filesystem or network IO (the lifespan calls paths.ensure_dirs()).
+    `annotator_factory` (the picture annotators of the edits) and `aux_catalog` (the auxiliary model catalog, default
+    AUX_MODEL_CATALOG) are injectable for tests and the e2e backend."""
     outputs = OutputRepository(paths)
     tasks = TaskHub()
     settings = BackendSettingsStore(paths.settings_file)
@@ -67,23 +83,26 @@ def build_services(
     downloads = DownloadManager(tasks=tasks, client_factory=http_client_factory)
     catalog = ModelCatalogService(paths=paths, providers=providers, local_files=local_files, settings=settings)
     characters = CharacterStore(paths=paths, outputs=outputs, http_client_factory=http_client_factory)
-    ip_adapters = IpAdapterService(paths=paths, local_files=local_files, downloads=downloads)
+    aux_files = AuxModelFiles(paths=paths, local_files=local_files, downloads=downloads)
+    ip_adapters = IpAdapterService(paths=paths, local_files=local_files, downloads=downloads, files=aux_files)
+    aux_models = AuxModelService(files=aux_files, catalog=aux_catalog or AUX_MODEL_CATALOG)
     stories = StoryStore(paths=paths, outputs=outputs)
+    generation = GenerationService(
+        paths=paths,
+        outputs=outputs,
+        tasks=tasks,
+        generator_factory=generator_factory,
+        characters=characters,
+        ip_adapters=ip_adapters,
+        stories=stories,
+    )
     return AppServices(
         paths=paths,
         legacy=LegacyStateService(paths),
         outputs=outputs,
         stores=PersistedStoreRepository(paths.stores_dir),
         tasks=tasks,
-        generation=GenerationService(
-            paths=paths,
-            outputs=outputs,
-            tasks=tasks,
-            generator_factory=generator_factory,
-            characters=characters,
-            ip_adapters=ip_adapters,
-            stories=stories,
-        ),
+        generation=generation,
         settings=settings,
         downloads=downloads,
         catalog=catalog,
@@ -96,6 +115,14 @@ def build_services(
         ),
         characters=characters,
         ip_adapters=ip_adapters,
+        aux_models=aux_models,
+        edits=EditService(
+            outputs=outputs,
+            generation=generation,
+            aux_models=aux_models,
+            ip_adapters=ip_adapters,
+            annotator_factory=annotator_factory or _default_annotator_factory,
+        ),
         stories=stories,
         codex=CodexService(
             paths=paths,

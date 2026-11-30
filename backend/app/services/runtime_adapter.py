@@ -10,8 +10,10 @@ from pathlib import Path
 
 from diffusion_lora_runtime import (
     AdapterLoadError,
+    ControlNetSpec,
     DiffusionGenerator,
     GenerationCancelled,
+    ImageEditSpec,
     IPAdapterSpec,
     KSampleConfig,
     LoRASpec as RuntimeLoRASpec,
@@ -32,7 +34,8 @@ from .generation import (
 # Every runtime failure a generation can raise, reported as GenerationFailed. IP-Adapter failures are covered: a
 # missing/unreadable reference image is a ReferenceImageError (ValueError); missing weights, a bad image encoder,
 # an adapter made for another model family or any Diffusers error while loading/scaling/unloading the adapter is an
-# AdapterLoadError (RuntimeError).
+# AdapterLoadError (RuntimeError). Edits too: a missing or unreadable source, mask or control image is an
+# EditImageError (ValueError), a ControlNet that cannot be loaded an AdapterLoadError.
 _FAILURES = (
     RuntimeError,
     ValueError,
@@ -57,6 +60,8 @@ class RuntimeGenerator:
         prompt_embedding_dir: Path,
         on_step: StepCallback,
         reference: ReferenceInput | None = None,
+        edit: ImageEditSpec | None = None,
+        controlnet: ControlNetSpec | None = None,
     ) -> GeneratedImage:
         model = request.model
         try:
@@ -82,6 +87,8 @@ class RuntimeGenerator:
                 prompt_embedding_dir=prompt_embedding_dir,
                 progress_callback=on_step,
                 ip_adapter=_ip_adapter_spec(reference),
+                edit=edit,
+                controlnet=controlnet,
             )
         # GenerationCancelled is a RuntimeError: it must be matched first.
         except GenerationCancelled as exc:

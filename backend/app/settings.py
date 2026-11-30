@@ -27,6 +27,10 @@ MODEL_KIND_SUBDIRS: dict[ModelKind, str] = {
 # IP-Adapter files (character reference images), ComfyUI folders too: the adapters and their CLIP vision encoders.
 IP_ADAPTER_SUBDIR = "ipadapter"
 IMAGE_ENCODER_SUBDIR = "clip_vision"
+# The Edit section's auxiliary models (services/edit_models.py), ComfyUI folders too: ControlNets, and the ONNX pose
+# estimator and face detector.
+CONTROLNET_SUBDIR = "controlnet"
+ANNOTATOR_SUBDIR = "onnx"
 
 
 class SharedConfig(BaseModel):
@@ -77,6 +81,9 @@ class AppPaths(BaseModel):
     # IP-Adapter weights and their image encoders (services/ip_adapters.py: found there, downloaded there).
     ip_adapter_dir: Path
     image_encoder_dir: Path
+    # ControlNets and picture annotators of the Edit section (services/aux_models.py: found there, downloaded there).
+    controlnet_dir: Path
+    annotator_dir: Path
 
     @classmethod
     def for_root(cls, root: Path, *, models_root: Path | None = None) -> "AppPaths":
@@ -109,6 +116,8 @@ class AppPaths(BaseModel):
             prompt_embedding_dir=models_root / MODEL_KIND_SUBDIRS["embedding"],
             ip_adapter_dir=models_root / IP_ADAPTER_SUBDIR,
             image_encoder_dir=models_root / IMAGE_ENCODER_SUBDIR,
+            controlnet_dir=models_root / CONTROLNET_SUBDIR,
+            annotator_dir=models_root / ANNOTATOR_SUBDIR,
         )
 
     def model_dir(self, kind: ModelKind) -> Path:

@@ -344,6 +344,7 @@ describe('illustrations', () => {
 describe('addSceneFromOutput (Create)', () => {
 	const RECORD = sceneOutput('0000000007', {
 		story: null,
+		edit: null,
 		character: outputCharacter(),
 		image_seed: 4321,
 		selections: [

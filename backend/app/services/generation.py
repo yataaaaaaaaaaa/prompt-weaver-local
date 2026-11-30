@@ -11,6 +11,11 @@ characters are already in the request (the frontend pins them, src/domain/storie
 scene exists before generating (StoryScenes = services/stories.py StoryStore; an unknown one fails), records
 OutputRecord.story and, once the output is saved, adds it to the scene's variants as its chosen illustration (a scene
 deleted meanwhile only loses that link: the output is kept).
+
+Edits: services/edits.py runs every edit of an output through generate_edit, the same path (one generator, the same
+progress events, cancellation, output ids and saving): the runtime gets the edit (an ImageEditSpec: img2img,
+inpainting, outpainting, upscale) and/or a ControlNet (ControlNetSpec), both torch-free runtime dataclasses, and the
+saved output records what the edit service adds (OutputRecord.edit, the source's selections and character).
 """
 
 from __future__ import annotations
@@ -22,6 +27,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Protocol
 
+from diffusion_lora_runtime.schemas import ControlNetSpec, ImageEditSpec
 from PIL import Image
 
 from ..schemas import (
@@ -119,9 +125,14 @@ class GeneratorPort(Protocol):
         prompt_embedding_dir: Path,
         on_step: StepCallback,
         reference: ReferenceInput | None = None,
+        edit: ImageEditSpec | None = None,
+        controlnet: ControlNetSpec | None = None,
     ) -> GeneratedImage:
         """Raise GenerationFailed or GenerationCancelledError on failure. `reference`: apply these reference images
-        through the IP-Adapter (None: no IP-Adapter; one loaded by an earlier call is unloaded)."""
+        through the IP-Adapter (None: no IP-Adapter; one loaded by an earlier call is unloaded). `edit` / `controlnet`
+        (services/edits.py): repaint an existing picture (request.width x height is then the sampling budget and the
+        image returned is the finished picture at the canvas size) / guide it with a ControlNet; None: a plain
+        generation."""
         ...
 
     def cancel(self) -> None: ...
@@ -170,16 +181,82 @@ class GenerationService:
 
         With request.story: an unknown story or scene fails (GenerationFailed) before anything is generated; the saved
         metadata gets a `story` entry (OutputStory) and the output becomes the scene's chosen variant."""
-        model = request.model
         _log_preflight(request)
-
         try:
             story = self._story_link(request)
             use = self._character_use(request)
-            reference = use.reference if use is not None else None
-            loading = "model, LoRAs and IP-Adapter" if reference is not None else "model and LoRAs"
+        except GenerationFailed as exc:
+            self._publish("error", str(exc))
+            raise
+        reference = use.reference if use is not None else None
+        extra: dict[str, Any] = {}
+        if use is not None:
+            extra["character"] = use.record.model_dump(mode="json")
+        if story is not None:
+            extra["story"] = story.model_dump(mode="json")
+        loading = "model, LoRAs and IP-Adapter" if reference is not None else "model and LoRAs"
+        record = self._run(request, loading=loading, reference=reference, extra_metadata=extra)
+
+        if story is not None:
+            self._attach_to_scene(story, record.output_id)
+        self._publish("complete", "Complete", current=request.steps, total=request.steps)
+        return record
+
+    def generate_edit(
+        self,
+        request: GenerateRequest,
+        *,
+        edit: ImageEditSpec | None,
+        controlnet: ControlNetSpec | None,
+        reference: ReferenceInput | None,
+        extra_metadata: dict[str, Any],
+    ) -> OutputRecord:
+        """One edit (services/edits.py builds it): the generation path of generate() (task events, cancellation, the
+        output saved under the next id) with the runtime's `edit` / `controlnet`; the saved size is the finished
+        picture's and `extra_metadata` (OutputRecord.edit, the source's character) is added to the metadata. Raises
+        GenerationFailed / GenerationCancelledError."""
+        _log_preflight(request)
+        parts = ["model", "LoRAs"]
+        if controlnet is not None:
+            parts.append("ControlNet")
+        if reference is not None:
+            parts.append("IP-Adapter")
+        loading = f"{', '.join(parts[:-1])} and {parts[-1]}"
+        record = self._run(
+            request,
+            loading=loading,
+            reference=reference,
+            edit=edit,
+            controlnet=controlnet,
+            extra_metadata=extra_metadata,
+            sized_by_image=True,
+        )
+        self._publish("complete", "Complete", current=request.steps, total=request.steps)
+        return record
+
+    def _run(
+        self,
+        request: GenerateRequest,
+        *,
+        loading: str,
+        reference: ReferenceInput | None,
+        extra_metadata: dict[str, Any],
+        edit: ImageEditSpec | None = None,
+        controlnet: ControlNetSpec | None = None,
+        sized_by_image: bool = False,
+    ) -> OutputRecord:
+        """Generate (task events: loading_model, sampling steps, saving; error | cancelled on failure) and save the
+        output with its metadata. `sized_by_image`: the metadata size is the picture's (edits change it), else the
+        request's."""
+        model = request.model
+        try:
             self._publish("loading_model", f"Loading {loading} for {model.name}")
             generator = self._ensure_generator()
+            options: dict[str, Any] = {}
+            if edit is not None:
+                options["edit"] = edit
+            if controlnet is not None:
+                options["controlnet"] = controlnet
             result = generator.generate(
                 request,
                 prompt_lora_dir=self._paths.prompt_lora_dir,
@@ -188,6 +265,7 @@ class GenerationService:
                     "sampling", f"Sampling step {current}/{total}", current=current, total=total
                 ),
                 reference=reference,
+                **options,
             )
         except GenerationFailed as exc:
             self._publish("error", str(exc))
@@ -202,6 +280,7 @@ class GenerationService:
             raise
 
         self._publish("saving", "Saving output")
+        width, height = result.image.size if sized_by_image else (request.width, request.height)
         metadata: dict[str, Any] = {
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "prompt": result.prompt,
@@ -209,31 +288,23 @@ class GenerationService:
             "seed": result.seed,
             "prompt_seed": request.prompt_seed,
             "image_seed": result.seed,
-            "width": request.width,
-            "height": request.height,
+            "width": width,
+            "height": height,
             "steps": request.steps,
             "guidance_scale": request.guidance_scale,
             "model_id": model.id,
             "active_loras": [{"id": spec.id, "weight": spec.weight} for spec in request.loras],
             "selections": [selection.model_dump(mode="json") for selection in request.selections],
+            **extra_metadata,
         }
-        if use is not None:
-            metadata["character"] = use.record.model_dump(mode="json")
-        if story is not None:
-            metadata["story"] = story.model_dump(mode="json")
         try:
             with self._save_lock:
-                record = self._outputs.save(result.image, {"output_id": self._outputs.next_id(), **metadata})
+                return self._outputs.save(result.image, {"output_id": self._outputs.next_id(), **metadata})
         except Exception as exc:
             logger.exception("Saving the generated output failed")
             message = f"Saving the output failed: {exc}"
             self._publish("error", message)
             raise GenerationFailed(message) from exc
-
-        if story is not None:
-            self._attach_to_scene(story, record.output_id)
-        self._publish("complete", "Complete", current=request.steps, total=request.steps)
-        return record
 
     def cancel(self) -> None:
         """Cancel the running generation (no-op when the generator was never created)."""

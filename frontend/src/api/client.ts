@@ -24,7 +24,7 @@ import type {
 	InstallJob,
 	InstallRequest,
 	InstallResponse,
-	IpAdapterInstallResponse,
+	AuxModelInstallResponse,
 	IpAdapterStatus,
 	ModelLibraryInfo,
 	ModelProviderInfo,
@@ -171,7 +171,7 @@ export const api = {
 	/** Every variant with its files; with a model path, also its family and the reference support per focus. */
 	ipAdapterStatus: (modelPath: string | null, signal?: AbortSignal): Promise<IpAdapterStatus> =>
 		unwrap(http.GET('/api/ip-adapters', { params: { query: { model_path: modelPath ?? undefined } }, signal })),
-	installIpAdapter: (variantId: string): Promise<IpAdapterInstallResponse> =>
+	installIpAdapter: (variantId: string): Promise<AuxModelInstallResponse> =>
 		unwrap(http.POST('/api/ip-adapters/{variant_id}/install', { params: { path: { variant_id: variantId } } })),
 
 	// Stories (backend app/routers/stories.py). Every scene change answers the whole story.

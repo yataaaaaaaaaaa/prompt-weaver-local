@@ -50,6 +50,7 @@ function outputRecord(overrides: Partial<OutputRecord> = {}): OutputRecord {
 		metadata_path: 'D:/data/output/0000000042.json',
 		character: null,
 		story: null,
+		edit: null,
 		...overrides,
 	};
 }

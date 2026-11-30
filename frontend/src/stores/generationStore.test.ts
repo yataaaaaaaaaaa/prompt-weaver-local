@@ -46,6 +46,7 @@ function record(request: GenerateRequest, outputId = '0000000004'): OutputRecord
 		selections: (request.selections ?? []).map((item) => ({ ...item, locked: item.locked, induced_lora_ids: item.induced_lora_ids ?? [] })),
 		character: null,
 		story: null,
+		edit: null,
 	};
 }
 

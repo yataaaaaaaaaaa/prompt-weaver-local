@@ -50,6 +50,7 @@ function outputUsing(...selections: [string, string][]): OutputRecord {
 		active_loras: [],
 		character: null,
 		story: null,
+		edit: null,
 		prompt: '',
 		negative_prompt: '',
 		width: 1024,

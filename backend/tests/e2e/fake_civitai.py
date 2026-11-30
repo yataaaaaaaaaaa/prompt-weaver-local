@@ -197,6 +197,11 @@ class SyntheticCivitai:
         for url in urls:
             http.add("GET", url, handler=self._hugging_face_download)
 
+    def install_hugging_face_files(self, http: FakeHttp, files: dict[str, bytes]) -> None:
+        """Paced exact bytes for the e2e edit models (url -> content: their catalog hashes match, installs succeed)."""
+        for url, content in files.items():
+            http.add("GET", url, handler=lambda request, content=content: self._stream(content))
+
     # -- Civitai API ---------------------------------------------------------------------------------------------
 
     def _api(self, answer: Any) -> Any:

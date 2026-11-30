@@ -86,6 +86,7 @@ export function sceneOutput(outputId: string, overrides: Partial<OutputRecord> =
 		selections: [],
 		character: null,
 		story: { story_id: STORY_ID, scene_id: SCENE_IDS[2], story_title: 'The lighthouse', scene_title: 'Morning calm' },
+		edit: null,
 		...overrides,
 	};
 }

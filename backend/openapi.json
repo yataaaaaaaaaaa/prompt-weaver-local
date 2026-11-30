@@ -23,6 +23,91 @@
         "title": "ActiveCharacterUpdate",
         "type": "object"
       },
+      "AngleParams-Input": {
+        "description": "Change the camera angle / view: regenerated with the view tags in the prompt and the source as the IP-Adapter\nreference (`identity`). A strength below 1 starts from the source picture.",
+        "properties": {
+          "identity": {
+            "default": true,
+            "title": "Identity",
+            "type": "boolean"
+          },
+          "identity_strength": {
+            "default": 0.6,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Identity Strength",
+            "type": "number"
+          },
+          "operation": {
+            "const": "angle",
+            "default": "angle",
+            "title": "Operation",
+            "type": "string"
+          },
+          "strength": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Strength",
+            "type": "number"
+          },
+          "view": {
+            "default": "",
+            "description": "The view preset picked (for the record).",
+            "maxLength": 200,
+            "title": "View",
+            "type": "string"
+          }
+        },
+        "title": "AngleParams",
+        "type": "object"
+      },
+      "AngleParams-Output": {
+        "description": "Change the camera angle / view: regenerated with the view tags in the prompt and the source as the IP-Adapter\nreference (`identity`). A strength below 1 starts from the source picture.",
+        "properties": {
+          "identity": {
+            "default": true,
+            "title": "Identity",
+            "type": "boolean"
+          },
+          "identity_strength": {
+            "default": 0.6,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Identity Strength",
+            "type": "number"
+          },
+          "operation": {
+            "const": "angle",
+            "default": "angle",
+            "title": "Operation",
+            "type": "string"
+          },
+          "strength": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Strength",
+            "type": "number"
+          },
+          "view": {
+            "default": "",
+            "description": "The view preset picked (for the record).",
+            "maxLength": 200,
+            "title": "View",
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation",
+          "view",
+          "strength",
+          "identity",
+          "identity_strength"
+        ],
+        "title": "AngleParams",
+        "type": "object"
+      },
       "AppState": {
         "properties": {
           "categories": {
@@ -208,6 +293,206 @@
           "last_output_id"
         ],
         "title": "AppState",
+        "type": "object"
+      },
+      "AuxModel": {
+        "description": "An auxiliary model of the catalog (GET /api/aux-models): its files and whether all are on disk.",
+        "properties": {
+          "architecture": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sd15",
+                  "sdxl"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The model family it works with; null: any.",
+            "title": "Architecture"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/AuxModelFile"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "enum": [
+                  "face",
+                  "general"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The reference focus of an IP-Adapter; null for the others.",
+            "title": "Focus"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "reference",
+              "pose_control",
+              "pose_estimator",
+              "face_detector"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          },
+          "ready": {
+            "description": "Every file is on disk.",
+            "title": "Ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "purpose",
+          "architecture",
+          "focus",
+          "files",
+          "ready"
+        ],
+        "title": "AuxModel",
+        "type": "object"
+      },
+      "AuxModelFile": {
+        "description": "One file an auxiliary model (an IP-Adapter variant, a ControlNet, an annotator) needs (services/aux_models.py\nowns the files, services/ip_adapters.py and services/edit_models.py the catalogs).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "local_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Local copy (same name and size, or a cached hash match in its folder, or an accepted equivalent file); null when it must be downloaded.",
+            "title": "Local Path"
+          },
+          "name": {
+            "description": "Local file name (ComfyUI conventions: models/ipadapter, models/clip_vision, models/controlnet, models/onnx).",
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "adapter",
+              "image_encoder",
+              "controlnet",
+              "annotator"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Running download of this file (DownloadTaskEvent on /ws/tasks).",
+            "title": "Task Id"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "name",
+          "size_bytes",
+          "local_path",
+          "task_id"
+        ],
+        "title": "AuxModelFile",
+        "type": "object"
+      },
+      "AuxModelInstallResponse": {
+        "description": "POST /api/ip-adapters/{variant_id}/install and POST /api/aux-models/{model_id}/install.",
+        "properties": {
+          "state": {
+            "enum": [
+              "installed",
+              "downloading"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "task_ids": {
+            "description": "Downloads of the missing files (state 'downloading'; a running download is joined); follow them on /ws/tasks, then ask for the status again.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Task Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "state",
+          "task_ids"
+        ],
+        "title": "AuxModelInstallResponse",
+        "type": "object"
+      },
+      "AuxModelStatus": {
+        "description": "GET /api/aux-models: every auxiliary model with its files, and the folder of each file role.",
+        "properties": {
+          "folders": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "enum": [
+                "adapter",
+                "image_encoder",
+                "controlnet",
+                "annotator"
+              ]
+            },
+            "title": "Folders",
+            "type": "object"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/AuxModel"
+            },
+            "title": "Models",
+            "type": "array"
+          }
+        },
+        "required": [
+          "models",
+          "folders"
+        ],
+        "title": "AuxModelStatus",
         "type": "object"
       },
       "BaseModelOption": {
@@ -4176,6 +4461,447 @@
         "title": "DownloadTaskEvent",
         "type": "object"
       },
+      "EditDefaults": {
+        "description": "The single definition of the edit defaults (strengths, scales, the mask feathering, the face margin), tuned on\nthe real GPU (README, Edit section). The parameter models below take their defaults from it; exported to the\nfrontend as EDIT_DEFAULTS.",
+        "properties": {
+          "angle_strength": {
+            "default": 1.0,
+            "title": "Angle Strength",
+            "type": "number"
+          },
+          "expression_strength": {
+            "default": 0.5,
+            "title": "Expression Strength",
+            "type": "number"
+          },
+          "face_margin": {
+            "default": 0.3,
+            "title": "Face Margin",
+            "type": "number"
+          },
+          "identity_strength": {
+            "default": 0.6,
+            "title": "Identity Strength",
+            "type": "number"
+          },
+          "inpaint_strength": {
+            "default": 0.75,
+            "title": "Inpaint Strength",
+            "type": "number"
+          },
+          "mask_feather": {
+            "default": 12,
+            "title": "Mask Feather",
+            "type": "integer"
+          },
+          "max_mask_feather": {
+            "default": 96,
+            "title": "Max Mask Feather",
+            "type": "integer"
+          },
+          "max_outpaint": {
+            "default": 2048,
+            "title": "Max Outpaint",
+            "type": "integer"
+          },
+          "max_strokes": {
+            "default": 400,
+            "title": "Max Strokes",
+            "type": "integer"
+          },
+          "outpaint_strength": {
+            "default": 1.0,
+            "title": "Outpaint Strength",
+            "type": "number"
+          },
+          "pose_control_scale": {
+            "default": 0.9,
+            "title": "Pose Control Scale",
+            "type": "number"
+          },
+          "pose_strength": {
+            "default": 1.0,
+            "title": "Pose Strength",
+            "type": "number"
+          },
+          "upscale_max_scale": {
+            "default": 2.0,
+            "title": "Upscale Max Scale",
+            "type": "number"
+          },
+          "upscale_min_scale": {
+            "default": 1.25,
+            "title": "Upscale Min Scale",
+            "type": "number"
+          },
+          "upscale_scale": {
+            "default": 1.5,
+            "title": "Upscale Scale",
+            "type": "number"
+          },
+          "upscale_strength": {
+            "default": 0.3,
+            "title": "Upscale Strength",
+            "type": "number"
+          },
+          "variation_strength": {
+            "default": 0.45,
+            "title": "Variation Strength",
+            "type": "number"
+          }
+        },
+        "required": [
+          "outpaint_strength",
+          "inpaint_strength",
+          "expression_strength",
+          "pose_strength",
+          "pose_control_scale",
+          "angle_strength",
+          "identity_strength",
+          "variation_strength",
+          "upscale_scale",
+          "upscale_min_scale",
+          "upscale_max_scale",
+          "upscale_strength",
+          "mask_feather",
+          "max_mask_feather",
+          "face_margin",
+          "max_outpaint",
+          "max_strokes"
+        ],
+        "title": "EditDefaults",
+        "type": "object",
+        "x-export-defaults": true
+      },
+      "EditDetectionRequest": {
+        "description": "POST /api/edits/detect-pose and /api/edits/detect-faces: the output to look at.",
+        "properties": {
+          "output_id": {
+            "pattern": "^\\d{10}$",
+            "title": "Output Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "output_id"
+        ],
+        "title": "EditDetectionRequest",
+        "type": "object"
+      },
+      "EditHistory": {
+        "description": "GET /api/edits/history/{output_id}: the edit chain the output belongs to: its root, then every edit made from\nit or from its edits (the outputs that exist), in creation order.",
+        "properties": {
+          "root_output_id": {
+            "title": "Root Output Id",
+            "type": "string"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/EditVersion"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "root_output_id",
+          "versions"
+        ],
+        "title": "EditHistory",
+        "type": "object"
+      },
+      "EditNeed": {
+        "description": "An auxiliary model an operation uses with the model asked for (the rule of services/edits.py, the same the\nedit applies).",
+        "properties": {
+          "aux_model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The auxiliary model (GET /api/aux-models); null when none fits.",
+            "title": "Aux Model Id"
+          },
+          "download_bytes": {
+            "description": "Bytes still to download (0 when ready).",
+            "title": "Download Bytes",
+            "type": "integer"
+          },
+          "downloading": {
+            "title": "Downloading",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "reference",
+              "pose_control",
+              "pose_estimator",
+              "face_detector"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it cannot be used now; null when ready.",
+            "title": "Reason"
+          },
+          "required": {
+            "description": "The operation cannot run without it (else it only improves the result).",
+            "title": "Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "aux_model_id",
+          "label",
+          "purpose",
+          "required",
+          "ready",
+          "downloading",
+          "download_bytes",
+          "reason"
+        ],
+        "title": "EditNeed",
+        "type": "object"
+      },
+      "EditOperationSupport": {
+        "properties": {
+          "needs": {
+            "items": {
+              "$ref": "#/components/schemas/EditNeed"
+            },
+            "title": "Needs",
+            "type": "array"
+          },
+          "operation": {
+            "enum": [
+              "outpaint",
+              "inpaint",
+              "expression",
+              "pose",
+              "angle",
+              "variation",
+              "upscale"
+            ],
+            "title": "Operation",
+            "type": "string"
+          },
+          "ready": {
+            "description": "Every required need is ready.",
+            "title": "Ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "operation",
+          "ready",
+          "needs"
+        ],
+        "title": "EditOperationSupport",
+        "type": "object"
+      },
+      "EditRequest": {
+        "description": "POST /api/edits: edit an output. The model, LoRAs (with their weights), prompt, negative prompt, steps, CFG and\nseed are those to use (the frontend prefills them from the source output); the result is saved as a new output\nwhose `edit` links back to the source.",
+        "properties": {
+          "guidance_scale": {
+            "default": 7.0,
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Guidance Scale",
+            "type": "number"
+          },
+          "loras": {
+            "items": {
+              "$ref": "#/components/schemas/GenerationLoRA"
+            },
+            "title": "Loras",
+            "type": "array"
+          },
+          "model": {
+            "$ref": "#/components/schemas/ModelSpec-Input"
+          },
+          "negative_prompt": {
+            "default": "",
+            "title": "Negative Prompt",
+            "type": "string"
+          },
+          "params": {
+            "discriminator": {
+              "mapping": {
+                "angle": "#/components/schemas/AngleParams-Input",
+                "expression": "#/components/schemas/ExpressionParams-Input",
+                "inpaint": "#/components/schemas/InpaintParams-Input",
+                "outpaint": "#/components/schemas/OutpaintParams-Input",
+                "pose": "#/components/schemas/PoseParams-Input",
+                "upscale": "#/components/schemas/UpscaleParams-Input",
+                "variation": "#/components/schemas/VariationParams-Input"
+              },
+              "propertyName": "operation"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OutpaintParams-Input"
+              },
+              {
+                "$ref": "#/components/schemas/InpaintParams-Input"
+              },
+              {
+                "$ref": "#/components/schemas/ExpressionParams-Input"
+              },
+              {
+                "$ref": "#/components/schemas/PoseParams-Input"
+              },
+              {
+                "$ref": "#/components/schemas/AngleParams-Input"
+              },
+              {
+                "$ref": "#/components/schemas/VariationParams-Input"
+              },
+              {
+                "$ref": "#/components/schemas/UpscaleParams-Input"
+              }
+            ],
+            "title": "Params"
+          },
+          "prompt": {
+            "default": "",
+            "title": "Prompt",
+            "type": "string"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: a new random seed.",
+            "title": "Seed"
+          },
+          "source_output_id": {
+            "pattern": "^\\d{10}$",
+            "title": "Source Output Id",
+            "type": "string"
+          },
+          "steps": {
+            "default": 30,
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Steps",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source_output_id",
+          "params",
+          "model"
+        ],
+        "title": "EditRequest",
+        "type": "object"
+      },
+      "EditRequirements": {
+        "description": "GET /api/edits/requirements: what each operation needs with a model, and whether it is on disk.",
+        "properties": {
+          "architecture": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sd15",
+                  "sdxl"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Architecture"
+          },
+          "operations": {
+            "items": {
+              "$ref": "#/components/schemas/EditOperationSupport"
+            },
+            "title": "Operations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "architecture",
+          "operations"
+        ],
+        "title": "EditRequirements",
+        "type": "object"
+      },
+      "EditVersion": {
+        "properties": {
+          "operation": {
+            "anyOf": [
+              {
+                "enum": [
+                  "outpaint",
+                  "inpaint",
+                  "expression",
+                  "pose",
+                  "angle",
+                  "variation",
+                  "upscale"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null for the chain's root.",
+            "title": "Operation"
+          },
+          "output_id": {
+            "title": "Output Id",
+            "type": "string"
+          },
+          "source_output_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The output it was edited from; null for the chain's root.",
+            "title": "Source Output Id"
+          }
+        },
+        "required": [
+          "output_id",
+          "source_output_id",
+          "operation"
+        ],
+        "title": "EditVersion",
+        "type": "object"
+      },
       "EditorState": {
         "properties": {
           "editing_target": {
@@ -4273,6 +4999,252 @@
           "prompt_id"
         ],
         "title": "EditorTarget",
+        "type": "object"
+      },
+      "ExpressionParams-Input": {
+        "description": "Change the expression: the face (`face`, grown by EditDefaults.face_margin, or the brushed `strokes`) is\nrepainted at the full resolution with the expression tags in the prompt; the source can keep the identity\n(`identity`: the source as the IP-Adapter face reference).",
+        "properties": {
+          "expression": {
+            "default": "",
+            "description": "The expression preset picked (for the record).",
+            "maxLength": 200,
+            "title": "Expression",
+            "type": "string"
+          },
+          "face": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FaceRegion-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "feather": {
+            "default": 12,
+            "maximum": 96.0,
+            "minimum": 0.0,
+            "title": "Feather",
+            "type": "integer"
+          },
+          "identity": {
+            "default": true,
+            "title": "Identity",
+            "type": "boolean"
+          },
+          "identity_strength": {
+            "default": 0.6,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Identity Strength",
+            "type": "number"
+          },
+          "operation": {
+            "const": "expression",
+            "default": "expression",
+            "title": "Operation",
+            "type": "string"
+          },
+          "strength": {
+            "default": 0.5,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Strength",
+            "type": "number"
+          },
+          "strokes": {
+            "items": {
+              "$ref": "#/components/schemas/MaskStroke-Input"
+            },
+            "maxItems": 400,
+            "title": "Strokes",
+            "type": "array"
+          }
+        },
+        "title": "ExpressionParams",
+        "type": "object"
+      },
+      "ExpressionParams-Output": {
+        "description": "Change the expression: the face (`face`, grown by EditDefaults.face_margin, or the brushed `strokes`) is\nrepainted at the full resolution with the expression tags in the prompt; the source can keep the identity\n(`identity`: the source as the IP-Adapter face reference).",
+        "properties": {
+          "expression": {
+            "default": "",
+            "description": "The expression preset picked (for the record).",
+            "maxLength": 200,
+            "title": "Expression",
+            "type": "string"
+          },
+          "face": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FaceRegion-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "feather": {
+            "default": 12,
+            "maximum": 96.0,
+            "minimum": 0.0,
+            "title": "Feather",
+            "type": "integer"
+          },
+          "identity": {
+            "default": true,
+            "title": "Identity",
+            "type": "boolean"
+          },
+          "identity_strength": {
+            "default": 0.6,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Identity Strength",
+            "type": "number"
+          },
+          "operation": {
+            "const": "expression",
+            "default": "expression",
+            "title": "Operation",
+            "type": "string"
+          },
+          "strength": {
+            "default": 0.5,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Strength",
+            "type": "number"
+          },
+          "strokes": {
+            "items": {
+              "$ref": "#/components/schemas/MaskStroke-Output"
+            },
+            "maxItems": 400,
+            "title": "Strokes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "operation",
+          "expression",
+          "face",
+          "strokes",
+          "strength",
+          "feather",
+          "identity",
+          "identity_strength"
+        ],
+        "title": "ExpressionParams",
+        "type": "object"
+      },
+      "FaceDetection": {
+        "description": "The faces of an output's picture (the anime face detector), best first.",
+        "properties": {
+          "faces": {
+            "items": {
+              "$ref": "#/components/schemas/FaceRegion-Output"
+            },
+            "title": "Faces",
+            "type": "array"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "width",
+          "height",
+          "faces"
+        ],
+        "title": "FaceDetection",
+        "type": "object"
+      },
+      "FaceRegion-Input": {
+        "description": "A face box in source picture pixels (x0, y0, x1, y1), from the face detector (`score`) or placed by hand.",
+        "properties": {
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "x0": {
+            "title": "X0",
+            "type": "number"
+          },
+          "x1": {
+            "title": "X1",
+            "type": "number"
+          },
+          "y0": {
+            "title": "Y0",
+            "type": "number"
+          },
+          "y1": {
+            "title": "Y1",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x0",
+          "y0",
+          "x1",
+          "y1"
+        ],
+        "title": "FaceRegion",
+        "type": "object"
+      },
+      "FaceRegion-Output": {
+        "description": "A face box in source picture pixels (x0, y0, x1, y1), from the face detector (`score`) or placed by hand.",
+        "properties": {
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "x0": {
+            "title": "X0",
+            "type": "number"
+          },
+          "x1": {
+            "title": "X1",
+            "type": "number"
+          },
+          "y0": {
+            "title": "Y0",
+            "type": "number"
+          },
+          "y1": {
+            "title": "Y1",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x0",
+          "y0",
+          "x1",
+          "y1",
+          "score"
+        ],
+        "title": "FaceRegion",
         "type": "object"
       },
       "FavoriteImage": {
@@ -5103,6 +6075,100 @@
         "type": "object",
         "x-export-defaults": true
       },
+      "InpaintParams-Input": {
+        "description": "Repaint the area painted with the brush (fix hands, change clothes, remove an object) with the edit prompt.",
+        "properties": {
+          "feather": {
+            "default": 12,
+            "maximum": 96.0,
+            "minimum": 0.0,
+            "title": "Feather",
+            "type": "integer"
+          },
+          "focus_region": {
+            "default": true,
+            "description": "Sample only the box around the mask, at the full resolution (best for small areas: hands, faces).",
+            "title": "Focus Region",
+            "type": "boolean"
+          },
+          "operation": {
+            "const": "inpaint",
+            "default": "inpaint",
+            "title": "Operation",
+            "type": "string"
+          },
+          "strength": {
+            "default": 0.75,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Strength",
+            "type": "number"
+          },
+          "strokes": {
+            "items": {
+              "$ref": "#/components/schemas/MaskStroke-Input"
+            },
+            "maxItems": 400,
+            "minItems": 1,
+            "title": "Strokes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "strokes"
+        ],
+        "title": "InpaintParams",
+        "type": "object"
+      },
+      "InpaintParams-Output": {
+        "description": "Repaint the area painted with the brush (fix hands, change clothes, remove an object) with the edit prompt.",
+        "properties": {
+          "feather": {
+            "default": 12,
+            "maximum": 96.0,
+            "minimum": 0.0,
+            "title": "Feather",
+            "type": "integer"
+          },
+          "focus_region": {
+            "default": true,
+            "description": "Sample only the box around the mask, at the full resolution (best for small areas: hands, faces).",
+            "title": "Focus Region",
+            "type": "boolean"
+          },
+          "operation": {
+            "const": "inpaint",
+            "default": "inpaint",
+            "title": "Operation",
+            "type": "string"
+          },
+          "strength": {
+            "default": 0.75,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Strength",
+            "type": "number"
+          },
+          "strokes": {
+            "items": {
+              "$ref": "#/components/schemas/MaskStroke-Output"
+            },
+            "maxItems": 400,
+            "minItems": 1,
+            "title": "Strokes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "operation",
+          "strokes",
+          "strength",
+          "feather",
+          "focus_region"
+        ],
+        "title": "InpaintParams",
+        "type": "object"
+      },
       "InstallJob": {
         "description": "An install whose download is still running (lets the frontend resume tracking after a reload).",
         "properties": {
@@ -5260,66 +6326,6 @@
         "title": "InstalledModel",
         "type": "object"
       },
-      "IpAdapterFile": {
-        "description": "One file an IP-Adapter variant needs (services/ip_adapters.py IP_ADAPTER_CATALOG owns the catalog).",
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "local_path": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Local copy (same name and size, or a cached hash match in its folder); null when it must be downloaded.",
-            "title": "Local Path"
-          },
-          "name": {
-            "description": "Local file name (ComfyUI conventions: models/ipadapter, models/clip_vision).",
-            "title": "Name",
-            "type": "string"
-          },
-          "role": {
-            "enum": [
-              "adapter",
-              "image_encoder"
-            ],
-            "title": "Role",
-            "type": "string"
-          },
-          "size_bytes": {
-            "title": "Size Bytes",
-            "type": "integer"
-          },
-          "task_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Running download of this file (DownloadTaskEvent on /ws/tasks).",
-            "title": "Task Id"
-          }
-        },
-        "required": [
-          "id",
-          "role",
-          "name",
-          "size_bytes",
-          "local_path",
-          "task_id"
-        ],
-        "title": "IpAdapterFile",
-        "type": "object"
-      },
       "IpAdapterFolders": {
         "description": "Where IP-Adapter files live and are downloaded to (settings.py AppPaths).",
         "properties": {
@@ -5337,33 +6343,6 @@
           "image_encoder"
         ],
         "title": "IpAdapterFolders",
-        "type": "object"
-      },
-      "IpAdapterInstallResponse": {
-        "description": "POST /api/ip-adapters/{variant_id}/install.",
-        "properties": {
-          "state": {
-            "enum": [
-              "installed",
-              "downloading"
-            ],
-            "title": "State",
-            "type": "string"
-          },
-          "task_ids": {
-            "description": "Downloads of the missing files (state 'downloading'; a running download is joined); follow them on /ws/tasks, then ask GET /api/ip-adapters again.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Task Ids",
-            "type": "array"
-          }
-        },
-        "required": [
-          "state",
-          "task_ids"
-        ],
-        "title": "IpAdapterInstallResponse",
         "type": "object"
       },
       "IpAdapterStatus": {
@@ -5426,7 +6405,7 @@
           },
           "files": {
             "items": {
-              "$ref": "#/components/schemas/IpAdapterFile"
+              "$ref": "#/components/schemas/AuxModelFile"
             },
             "title": "Files",
             "type": "array"
@@ -5602,6 +6581,79 @@
         "title": "LoraWeightDefaults",
         "type": "object",
         "x-export-defaults": true
+      },
+      "MaskStroke-Input": {
+        "description": "A brush stroke of an inpainting mask, in source picture pixels: a round brush of `radius` along `points`,\npainting the area to repaint, or erasing it (`erase`). Strokes apply in order.",
+        "properties": {
+          "erase": {
+            "default": false,
+            "title": "Erase",
+            "type": "boolean"
+          },
+          "points": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 20000,
+            "minItems": 1,
+            "title": "Points",
+            "type": "array"
+          },
+          "radius": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 2048.0,
+            "title": "Radius",
+            "type": "number"
+          }
+        },
+        "required": [
+          "points",
+          "radius"
+        ],
+        "title": "MaskStroke",
+        "type": "object"
+      },
+      "MaskStroke-Output": {
+        "description": "A brush stroke of an inpainting mask, in source picture pixels: a round brush of `radius` along `points`,\npainting the area to repaint, or erasing it (`erase`). Strokes apply in order.",
+        "properties": {
+          "erase": {
+            "default": false,
+            "title": "Erase",
+            "type": "boolean"
+          },
+          "points": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 20000,
+            "minItems": 1,
+            "title": "Points",
+            "type": "array"
+          },
+          "radius": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 2048.0,
+            "title": "Radius",
+            "type": "number"
+          }
+        },
+        "required": [
+          "points",
+          "radius",
+          "erase"
+        ],
+        "title": "MaskStroke",
+        "type": "object"
       },
       "ModelDirs": {
         "description": "Local folder of every model kind (settings.py owns them; downloads land there).",
@@ -6037,6 +7089,125 @@
         "title": "OkResponse",
         "type": "object"
       },
+      "OutpaintParams-Input": {
+        "description": "Outpaint / extend the canvas: pixels added on each side (source pixels); the new area is painted to match.",
+        "properties": {
+          "bottom": {
+            "default": 0,
+            "maximum": 2048.0,
+            "minimum": 0.0,
+            "title": "Bottom",
+            "type": "integer"
+          },
+          "feather": {
+            "default": 12,
+            "maximum": 96.0,
+            "minimum": 0.0,
+            "title": "Feather",
+            "type": "integer"
+          },
+          "left": {
+            "default": 0,
+            "maximum": 2048.0,
+            "minimum": 0.0,
+            "title": "Left",
+            "type": "integer"
+          },
+          "operation": {
+            "const": "outpaint",
+            "default": "outpaint",
+            "title": "Operation",
+            "type": "string"
+          },
+          "right": {
+            "default": 0,
+            "maximum": 2048.0,
+            "minimum": 0.0,
+            "title": "Right",
+            "type": "integer"
+          },
+          "strength": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Strength",
+            "type": "number"
+          },
+          "top": {
+            "default": 0,
+            "maximum": 2048.0,
+            "minimum": 0.0,
+            "title": "Top",
+            "type": "integer"
+          }
+        },
+        "title": "OutpaintParams",
+        "type": "object"
+      },
+      "OutpaintParams-Output": {
+        "description": "Outpaint / extend the canvas: pixels added on each side (source pixels); the new area is painted to match.",
+        "properties": {
+          "bottom": {
+            "default": 0,
+            "maximum": 2048.0,
+            "minimum": 0.0,
+            "title": "Bottom",
+            "type": "integer"
+          },
+          "feather": {
+            "default": 12,
+            "maximum": 96.0,
+            "minimum": 0.0,
+            "title": "Feather",
+            "type": "integer"
+          },
+          "left": {
+            "default": 0,
+            "maximum": 2048.0,
+            "minimum": 0.0,
+            "title": "Left",
+            "type": "integer"
+          },
+          "operation": {
+            "const": "outpaint",
+            "default": "outpaint",
+            "title": "Operation",
+            "type": "string"
+          },
+          "right": {
+            "default": 0,
+            "maximum": 2048.0,
+            "minimum": 0.0,
+            "title": "Right",
+            "type": "integer"
+          },
+          "strength": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Strength",
+            "type": "number"
+          },
+          "top": {
+            "default": 0,
+            "maximum": 2048.0,
+            "minimum": 0.0,
+            "title": "Top",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "operation",
+          "left",
+          "top",
+          "right",
+          "bottom",
+          "strength",
+          "feather"
+        ],
+        "title": "OutpaintParams",
+        "type": "object"
+      },
       "OutputCharacter": {
         "description": "The character active for a generation (snapshot of its id and name when the output was made).",
         "properties": {
@@ -6058,6 +7229,112 @@
           "reference"
         ],
         "title": "OutputCharacter",
+        "type": "object"
+      },
+      "OutputEdit": {
+        "description": "How an output was made by editing another one (OutputRecord.edit).",
+        "properties": {
+          "control_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "File name of the ControlNet used (pose); null when none.",
+            "title": "Control Model"
+          },
+          "identity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutputReference"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The source as the IP-Adapter identity reference (pose, angle, expression): applied, or why not; null when the operation uses none."
+          },
+          "operation": {
+            "enum": [
+              "outpaint",
+              "inpaint",
+              "expression",
+              "pose",
+              "angle",
+              "variation",
+              "upscale"
+            ],
+            "title": "Operation",
+            "type": "string"
+          },
+          "params": {
+            "discriminator": {
+              "mapping": {
+                "angle": "#/components/schemas/AngleParams-Output",
+                "expression": "#/components/schemas/ExpressionParams-Output",
+                "inpaint": "#/components/schemas/InpaintParams-Output",
+                "outpaint": "#/components/schemas/OutpaintParams-Output",
+                "pose": "#/components/schemas/PoseParams-Output",
+                "upscale": "#/components/schemas/UpscaleParams-Output",
+                "variation": "#/components/schemas/VariationParams-Output"
+              },
+              "propertyName": "operation"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OutpaintParams-Output"
+              },
+              {
+                "$ref": "#/components/schemas/InpaintParams-Output"
+              },
+              {
+                "$ref": "#/components/schemas/ExpressionParams-Output"
+              },
+              {
+                "$ref": "#/components/schemas/PoseParams-Output"
+              },
+              {
+                "$ref": "#/components/schemas/AngleParams-Output"
+              },
+              {
+                "$ref": "#/components/schemas/VariationParams-Output"
+              },
+              {
+                "$ref": "#/components/schemas/UpscaleParams-Output"
+              }
+            ],
+            "title": "Params"
+          },
+          "prompt": {
+            "default": "",
+            "description": "The prompt the edit was requested with (inline <lora:...> tags kept; OutputRecord.prompt is the prompt the runtime resolved): what an edit of this output starts from.",
+            "title": "Prompt",
+            "type": "string"
+          },
+          "root_output_id": {
+            "description": "The first output of the edit chain (not an edit itself).",
+            "title": "Root Output Id",
+            "type": "string"
+          },
+          "source_output_id": {
+            "description": "The output that was edited.",
+            "title": "Source Output Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_output_id",
+          "root_output_id",
+          "operation",
+          "params",
+          "prompt",
+          "identity",
+          "control_model"
+        ],
+        "title": "OutputEdit",
         "type": "object"
       },
       "OutputImageSource": {
@@ -6119,6 +7396,17 @@
               }
             ],
             "description": "The character active for this generation (GenerateRequest.character_id) and how its reference images were used; null without a character and in files written before characters existed."
+          },
+          "edit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutputEdit"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The edit this output was made by (POST /api/edits): its source, the chain's root, the operation and its parameters; null for generations and in files written before edits existed (no `edit` key)."
           },
           "generated_at": {
             "format": "date-time",
@@ -6231,7 +7519,8 @@
           "active_loras",
           "selections",
           "character",
-          "story"
+          "story",
+          "edit"
         ],
         "title": "OutputRecord",
         "type": "object"
@@ -6433,6 +7722,393 @@
         ],
         "title": "PersistedStoreRead",
         "type": "object"
+      },
+      "PoseDetection": {
+        "description": "The poses of an output's picture (DWPose): one figure per person, largest first.",
+        "properties": {
+          "figures": {
+            "items": {
+              "$ref": "#/components/schemas/PoseFigure"
+            },
+            "title": "Figures",
+            "type": "array"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "width",
+          "height",
+          "figures"
+        ],
+        "title": "PoseDetection",
+        "type": "object"
+      },
+      "PoseFigure": {
+        "description": "One person's OpenPose body pose: 18 keypoints in source picture pixels ([x, y], null when not visible), in the\norder of PoseSkeletonDefaults.keypoints.",
+        "properties": {
+          "keypoints": {
+            "items": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxItems": 18,
+            "minItems": 18,
+            "title": "Keypoints",
+            "type": "array"
+          }
+        },
+        "required": [
+          "keypoints"
+        ],
+        "title": "PoseFigure",
+        "type": "object"
+      },
+      "PoseParams-Input": {
+        "description": "Move limbs / change the pose: regenerated with ControlNet OpenPose guided by the edited skeletons, the same\nprompt and seed, and the source as the IP-Adapter reference (`identity`). A strength below 1 starts from the\nsource picture.",
+        "properties": {
+          "control_scale": {
+            "default": 0.9,
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Control Scale",
+            "type": "number"
+          },
+          "figures": {
+            "items": {
+              "$ref": "#/components/schemas/PoseFigure"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Figures",
+            "type": "array"
+          },
+          "identity": {
+            "default": true,
+            "title": "Identity",
+            "type": "boolean"
+          },
+          "identity_strength": {
+            "default": 0.6,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Identity Strength",
+            "type": "number"
+          },
+          "operation": {
+            "const": "pose",
+            "default": "pose",
+            "title": "Operation",
+            "type": "string"
+          },
+          "strength": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Strength",
+            "type": "number"
+          }
+        },
+        "required": [
+          "figures"
+        ],
+        "title": "PoseParams",
+        "type": "object"
+      },
+      "PoseParams-Output": {
+        "description": "Move limbs / change the pose: regenerated with ControlNet OpenPose guided by the edited skeletons, the same\nprompt and seed, and the source as the IP-Adapter reference (`identity`). A strength below 1 starts from the\nsource picture.",
+        "properties": {
+          "control_scale": {
+            "default": 0.9,
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Control Scale",
+            "type": "number"
+          },
+          "figures": {
+            "items": {
+              "$ref": "#/components/schemas/PoseFigure"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Figures",
+            "type": "array"
+          },
+          "identity": {
+            "default": true,
+            "title": "Identity",
+            "type": "boolean"
+          },
+          "identity_strength": {
+            "default": 0.6,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Identity Strength",
+            "type": "number"
+          },
+          "operation": {
+            "const": "pose",
+            "default": "pose",
+            "title": "Operation",
+            "type": "string"
+          },
+          "strength": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Strength",
+            "type": "number"
+          }
+        },
+        "required": [
+          "operation",
+          "figures",
+          "control_scale",
+          "strength",
+          "identity",
+          "identity_strength"
+        ],
+        "title": "PoseParams",
+        "type": "object"
+      },
+      "PoseSkeletonDefaults": {
+        "description": "The OpenPose body skeleton, from its one definition (diffusion_lora_runtime.openpose): the keypoint names in\norder, the limbs (pairs of keypoint indexes) and the color of each keypoint and limb (RGB). Exported to the\nfrontend as POSE_SKELETON_DEFAULTS (the skeleton editor draws the same skeleton the ControlNet sees).",
+        "properties": {
+          "colors": {
+            "default": [
+              [
+                255,
+                0,
+                0
+              ],
+              [
+                255,
+                85,
+                0
+              ],
+              [
+                255,
+                170,
+                0
+              ],
+              [
+                255,
+                255,
+                0
+              ],
+              [
+                170,
+                255,
+                0
+              ],
+              [
+                85,
+                255,
+                0
+              ],
+              [
+                0,
+                255,
+                0
+              ],
+              [
+                0,
+                255,
+                85
+              ],
+              [
+                0,
+                255,
+                170
+              ],
+              [
+                0,
+                255,
+                255
+              ],
+              [
+                0,
+                170,
+                255
+              ],
+              [
+                0,
+                85,
+                255
+              ],
+              [
+                0,
+                0,
+                255
+              ],
+              [
+                85,
+                0,
+                255
+              ],
+              [
+                170,
+                0,
+                255
+              ],
+              [
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                0,
+                170
+              ],
+              [
+                255,
+                0,
+                85
+              ]
+            ],
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "title": "Colors",
+            "type": "array"
+          },
+          "keypoints": {
+            "default": [
+              "nose",
+              "neck",
+              "right_shoulder",
+              "right_elbow",
+              "right_wrist",
+              "left_shoulder",
+              "left_elbow",
+              "left_wrist",
+              "right_hip",
+              "right_knee",
+              "right_ankle",
+              "left_hip",
+              "left_knee",
+              "left_ankle",
+              "right_eye",
+              "left_eye",
+              "right_ear",
+              "left_ear"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Keypoints",
+            "type": "array"
+          },
+          "limbs": {
+            "default": [
+              [
+                1,
+                2
+              ],
+              [
+                1,
+                5
+              ],
+              [
+                2,
+                3
+              ],
+              [
+                3,
+                4
+              ],
+              [
+                5,
+                6
+              ],
+              [
+                6,
+                7
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                8,
+                9
+              ],
+              [
+                9,
+                10
+              ],
+              [
+                1,
+                11
+              ],
+              [
+                11,
+                12
+              ],
+              [
+                12,
+                13
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                0,
+                14
+              ],
+              [
+                14,
+                16
+              ],
+              [
+                0,
+                15
+              ],
+              [
+                15,
+                17
+              ]
+            ],
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "title": "Limbs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "keypoints",
+          "limbs",
+          "colors"
+        ],
+        "title": "PoseSkeletonDefaults",
+        "type": "object",
+        "x-export-defaults": true
       },
       "PreviewImage": {
         "properties": {
@@ -8062,6 +9738,65 @@
         "title": "TaskSnapshot",
         "type": "object"
       },
+      "UpscaleParams-Input": {
+        "description": "Upscale: the picture enlarged by `scale`, then a light img2img pass (hires fix) adds the details.",
+        "properties": {
+          "operation": {
+            "const": "upscale",
+            "default": "upscale",
+            "title": "Operation",
+            "type": "string"
+          },
+          "scale": {
+            "default": 1.5,
+            "maximum": 2.0,
+            "minimum": 1.25,
+            "title": "Scale",
+            "type": "number"
+          },
+          "strength": {
+            "default": 0.3,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Strength",
+            "type": "number"
+          }
+        },
+        "title": "UpscaleParams",
+        "type": "object"
+      },
+      "UpscaleParams-Output": {
+        "description": "Upscale: the picture enlarged by `scale`, then a light img2img pass (hires fix) adds the details.",
+        "properties": {
+          "operation": {
+            "const": "upscale",
+            "default": "upscale",
+            "title": "Operation",
+            "type": "string"
+          },
+          "scale": {
+            "default": 1.5,
+            "maximum": 2.0,
+            "minimum": 1.25,
+            "title": "Scale",
+            "type": "number"
+          },
+          "strength": {
+            "default": 0.3,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Strength",
+            "type": "number"
+          }
+        },
+        "required": [
+          "operation",
+          "scale",
+          "strength"
+        ],
+        "title": "UpscaleParams",
+        "type": "object"
+      },
       "UrlImageSource": {
         "description": "An online image (e.g. RemoteImage.url of the image library), downloaded by the backend.",
         "properties": {
@@ -8121,6 +9856,50 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VariationParams-Input": {
+        "description": "A variation of the whole picture (img2img with a new seed).",
+        "properties": {
+          "operation": {
+            "const": "variation",
+            "default": "variation",
+            "title": "Operation",
+            "type": "string"
+          },
+          "strength": {
+            "default": 0.45,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Strength",
+            "type": "number"
+          }
+        },
+        "title": "VariationParams",
+        "type": "object"
+      },
+      "VariationParams-Output": {
+        "description": "A variation of the whole picture (img2img with a new seed).",
+        "properties": {
+          "operation": {
+            "const": "variation",
+            "default": "variation",
+            "title": "Operation",
+            "type": "string"
+          },
+          "strength": {
+            "default": 0.45,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Strength",
+            "type": "number"
+          }
+        },
+        "required": [
+          "operation",
+          "strength"
+        ],
+        "title": "VariationParams",
         "type": "object"
       },
       "WorkspaceLayout": {
@@ -8183,6 +9962,74 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/aux-models": {
+      "get": {
+        "description": "Every auxiliary model with its files (on disk, downloading) and the folder of each file role.",
+        "operationId": "aux_model_status_api_aux_models_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuxModelStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Aux Model Status",
+        "tags": [
+          "aux-models"
+        ]
+      }
+    },
+    "/api/aux-models/{model_id}/install": {
+      "post": {
+        "description": "Downloads the files of the model that are not on disk yet (found first by name and size or by hash, also an\naccepted equivalent file; a running download is joined).",
+        "operationId": "install_aux_model_api_aux_models__model_id__install_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "title": "Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuxModelInstallResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown auxiliary model"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Install Aux Model",
+        "tags": [
+          "aux-models"
+        ]
+      }
+    },
     "/api/bootstrap": {
       "get": {
         "description": "Everything the frontend needs at startup (see BootstrapResponse field docs).",
@@ -9094,6 +10941,242 @@
         ]
       }
     },
+    "/api/edits": {
+      "post": {
+        "description": "Edit an output and save the result as a new output (its `edit` links to the source). Blocks until done; the\nprogress streams as the generation task on /ws/tasks.",
+        "operationId": "create_edit_api_edits_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutputRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown output"
+          },
+          "409": {
+            "description": "A model it needs is missing; the edit failed or was cancelled"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Edit",
+        "tags": [
+          "edits"
+        ]
+      }
+    },
+    "/api/edits/detect-faces": {
+      "post": {
+        "description": "The faces of the output's picture (the anime face detector, on the CPU), best first.",
+        "operationId": "detect_faces_api_edits_detect_faces_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditDetectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaceDetection"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown output"
+          },
+          "409": {
+            "description": "A model it needs is not on disk, or the picture cannot be read"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Detect Faces",
+        "tags": [
+          "edits"
+        ]
+      }
+    },
+    "/api/edits/detect-pose": {
+      "post": {
+        "description": "The OpenPose body pose of every person of the output's picture (DWPose, on the CPU).",
+        "operationId": "detect_pose_api_edits_detect_pose_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditDetectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoseDetection"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown output"
+          },
+          "409": {
+            "description": "A model it needs is not on disk, or the picture cannot be read"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Detect Pose",
+        "tags": [
+          "edits"
+        ]
+      }
+    },
+    "/api/edits/history/{output_id}": {
+      "get": {
+        "description": "The edit chain of an output: its root and every edit made from it, in creation order.",
+        "operationId": "edit_history_api_edits_history__output_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "output_id",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{10}$",
+              "title": "Output Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditHistory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown output"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit History",
+        "tags": [
+          "edits"
+        ]
+      }
+    },
+    "/api/edits/requirements": {
+      "get": {
+        "description": "What every operation uses with this model (ControlNet, IP-Adapter, annotators) and whether it is on disk.",
+        "operationId": "edit_requirements_api_edits_requirements_get",
+        "parameters": [
+          {
+            "description": "Model (ModelSpec.path) the edits would run with.",
+            "in": "query",
+            "name": "model_path",
+            "required": true,
+            "schema": {
+              "description": "Model (ModelSpec.path) the edits would run with.",
+              "title": "Model Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditRequirements"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit Requirements",
+        "tags": [
+          "edits"
+        ]
+      }
+    },
     "/api/generate": {
       "post": {
         "description": "Generate one image, save it as the next output and return its metadata.\nProgress is published as GenerationTaskEvent on /ws/tasks.",
@@ -9565,7 +11648,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/IpAdapterInstallResponse"
+                  "$ref": "#/components/schemas/AuxModelInstallResponse"
                 }
               }
             },

@@ -12,7 +12,10 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from PIL import Image
+from diffusion_lora_runtime.annotators import FaceBox, PoseFigure as RuntimePoseFigure
+from diffusion_lora_runtime.canvas import finish_edit, open_image, prepare_edit
+from diffusion_lora_runtime.schemas import ControlNetSpec, ImageEditSpec
+from PIL import Image, ImageChops
 
 from app.schemas import (
     BaseModelOption,
@@ -20,7 +23,7 @@ from app.schemas import (
     ImageGenerationParams,
     ImageResource,
     ImageSearchPage,
-    IpAdapterFileRole,
+    AuxFileRole,
     ModelArchitecture,
     ModelKind,
     ModelProviderInfo,
@@ -32,6 +35,7 @@ from app.schemas import (
     RemoteModel,
     RemoteModelVersion,
 )
+from app.services.aux_models import AcceptedFile, AuxModelCatalog, AuxModelSpec, HubFileSpec
 from app.services.backend_settings import BackendSettingsStore
 from app.services.container import FILE_HASH_CACHE_NAME
 from app.services.downloads import CompletionCallback, DownloadSpec
@@ -40,7 +44,13 @@ from app.services.generation import GeneratedImage, GenerationCancelledError, Re
 from app.services.http import USER_AGENT
 from app.services.image_favorites import ImageFavoritesStore
 from app.services.image_library import ImageLibraryService
-from app.services.ip_adapters import IpAdapterCatalog, IpAdapterFileSpec, IpAdapterService, IpAdapterVariantSpec
+from app.services.ip_adapters import (
+    IpAdapterCatalog,
+    IpAdapterFileSpec,
+    IpAdapterService,
+    IpAdapterVariantSpec,
+    ip_adapter_file,
+)
 from app.services.local_models import LocalModelFiles
 from app.services.model_catalog import ModelCatalogService
 from app.services.model_providers import (
@@ -66,6 +76,8 @@ class GenerateCall:
     prompt_lora_dir: Path
     prompt_embedding_dir: Path
     reference: ReferenceInput | None = None
+    edit: ImageEditSpec | None = None
+    controlnet: ControlNetSpec | None = None
 
 
 ImageFactory = Callable[[GenerateRequest, int], Image.Image]
@@ -80,7 +92,12 @@ class FakeGenerator:
 
     Paced mode (the e2e server, tests/e2e/server.py): `step_delay_s` > 0 waits that long before each step, and a
     cancel() during the steps raises GenerationCancelledError like the runtime does. `reported_steps=None` reports
-    every step of the request. `image_factory(request, seed)` replaces the default tiny red image."""
+    every step of the request. `image_factory(request, seed)` replaces the default tiny red image.
+
+    Edits run through the runtime's own canvas math (diffusion_lora_runtime.canvas: prepare_edit / finish_edit, torch
+    free): the "sampled" picture (the image factory's, or a solid color) is blended back like the runtime does, so an
+    edited output keeps the source outside its mask and has the canvas size. A ControlNet's control image is drawn
+    over the picture (the new pose is visible)."""
 
     reported_steps: int | None = 2
     seed: int = 4242
@@ -101,8 +118,10 @@ class FakeGenerator:
         prompt_embedding_dir: Path,
         on_step: StepCallback,
         reference: ReferenceInput | None = None,
+        edit: ImageEditSpec | None = None,
+        controlnet: ControlNetSpec | None = None,
     ) -> GeneratedImage:
-        self.calls.append(GenerateCall(request, prompt_lora_dir, prompt_embedding_dir, reference))
+        self.calls.append(GenerateCall(request, prompt_lora_dir, prompt_embedding_dir, reference, edit, controlnet))
         self._cancelled.clear()
         steps = request.steps if self.reported_steps is None else self.reported_steps
         for step in range(1, steps + 1):
@@ -114,11 +133,14 @@ class FakeGenerator:
         if self.error is not None:
             raise self.error
         seed = request.seed if request.seed is not None else self.seed
-        image = (
-            self.image_factory(request, seed)
-            if self.image_factory is not None
-            else Image.new("RGB", (request.width // 64 or 1, request.height // 64 or 1), (200, 30, 30))
-        )
+        if edit is not None or controlnet is not None:
+            image = self._edited(request, seed, edit, controlnet)
+        else:
+            image = (
+                self.image_factory(request, seed)
+                if self.image_factory is not None
+                else Image.new("RGB", (request.width // 64 or 1, request.height // 64 or 1), (200, 30, 30))
+            )
         return GeneratedImage(
             image=image,
             seed=seed,
@@ -126,12 +148,80 @@ class FakeGenerator:
             negative_prompt=f"resolved({request.negative_prompt})",
         )
 
+    def _edited(
+        self, request: GenerateRequest, seed: int, edit: ImageEditSpec | None, controlnet: ControlNetSpec | None
+    ) -> Image.Image:
+        plan = prepare_edit(edit, request.width * request.height) if edit is not None else None
+        size = plan.sample_size if plan is not None else (request.width, request.height)
+        sampled = (
+            self.image_factory(request, seed).convert("RGB").resize(size)
+            if self.image_factory is not None
+            else Image.new("RGB", size, EDITED_COLOR)
+        )
+        if controlnet is not None:
+            control = open_image(controlnet.image).resize(size)
+            sampled = ImageChops.lighter(sampled, control)
+        return finish_edit(plan, sampled) if plan is not None else sampled
+
     def cancel(self) -> None:
         self.cancel_calls += 1
         self._cancelled.set()
 
     def unload(self) -> None:
         self.unload_calls += 1
+
+
+# What the fake generator paints inside an edit's mask (without an image factory).
+EDITED_COLOR = (30, 200, 60)
+
+
+@dataclass
+class FakeAnnotators:
+    """services/edits.py AnnotatorPort test double: answers `figures` / `faces` (in picture pixels of a reference
+    size, scaled to the picture asked about: SAMPLE_FIGURE / SAMPLE_FACE by default) and records the calls."""
+
+    figures: list[RuntimePoseFigure] | None = None
+    faces: list[FaceBox] | None = None
+    reference_size: tuple[int, int] = (512, 768)
+    pose_calls: list[tuple[tuple[int, int], Path, Path]] = field(default_factory=list)
+    face_calls: list[tuple[tuple[int, int], Path]] = field(default_factory=list)
+
+    def detect_pose(self, image: Image.Image, *, detector_path: Path, estimator_path: Path) -> list[RuntimePoseFigure]:
+        self.pose_calls.append((image.size, detector_path, estimator_path))
+        scale_x, scale_y = image.width / self.reference_size[0], image.height / self.reference_size[1]
+        figures = self.figures if self.figures is not None else [SAMPLE_FIGURE]
+        return [
+            RuntimePoseFigure(
+                keypoints=tuple(
+                    (point[0] * scale_x, point[1] * scale_y) if point is not None else None for point in figure.keypoints
+                ),
+                scores=figure.scores,
+                box=figure.box,
+            )
+            for figure in figures
+        ]
+
+    def detect_faces(self, image: Image.Image, *, model_path: Path) -> list[FaceBox]:
+        self.face_calls.append((image.size, model_path))
+        scale_x, scale_y = image.width / self.reference_size[0], image.height / self.reference_size[1]
+        faces = self.faces if self.faces is not None else [SAMPLE_FACE]
+        return [
+            FaceBox(box=(face.box[0] * scale_x, face.box[1] * scale_y, face.box[2] * scale_x, face.box[3] * scale_y), score=face.score)
+            for face in faces
+        ]
+
+
+# A standing person on a 512 x 768 picture (OpenPose order), the left ear hidden.
+SAMPLE_FIGURE = RuntimePoseFigure(
+    keypoints=(
+        (256, 150), (256, 220), (206, 222), (186, 320), (176, 410), (306, 222), (326, 320), (336, 410),
+        (226, 420), (222, 540), (218, 660), (286, 420), (290, 540), (294, 660), (244, 138), (268, 138),
+        (232, 146), None,
+    ),
+    scores=(0.9,) * 17 + (0.1,),
+    box=(150.0, 100.0, 360.0, 700.0),
+)
+SAMPLE_FACE = FaceBox(box=(206.0, 90.0, 306.0, 210.0), score=0.92)
 
 
 @dataclass
@@ -691,8 +781,8 @@ FACE_CONTENT = b"tiny face adapter " * 5
 GENERAL_CONTENT = b"tiny general adapter!" * 4
 
 
-def tiny_file(file_id: str, role: IpAdapterFileRole, content: bytes) -> IpAdapterFileSpec:
-    return IpAdapterFileSpec(
+def tiny_file(file_id: str, role: AuxFileRole, content: bytes) -> IpAdapterFileSpec:
+    return ip_adapter_file(
         id=file_id,
         role=role,
         name=f"{file_id}.safetensors",
@@ -730,6 +820,99 @@ MODEL_FAMILIES: dict[str, ModelArchitecture] = {SDXL_MODEL: "sdxl", SD15_MODEL: 
 def fake_architecture_of(model_path: str) -> ModelArchitecture | None:
     """Family detector of the tiny tests: no checkpoint file needed."""
     return MODEL_FAMILIES.get(model_path)
+
+
+# ---------------------------------------------------------------------------
+# Tiny auxiliary catalog of the edits (test_aux_models.py, test_edits.py and the e2e backend): the tiny IP-Adapters
+# above, a tiny SDXL OpenPose ControlNet (with an accepted equivalent), a two-file pose estimator and a face detector,
+# with the ids, labels and roles of the real ones (services/edit_models.py).
+# ---------------------------------------------------------------------------
+
+TINY_HUB_REPO = "tiny/edit-models"
+TINY_HUB_REVISION = "0123456789abcdef0123456789abcdef01234567"
+CONTROLNET_CONTENT = b"tiny sdxl openpose controlnet " * 3
+ACCEPTED_CONTROLNET_CONTENT = b"tiny thibaud controlnet " * 7
+DETECTOR_CONTENT = b"tiny person detector!" * 5
+ESTIMATOR_CONTENT = b"tiny pose estimator" * 9
+FACE_DETECTOR_CONTENT = b"tiny anime face detector " * 2
+
+
+def tiny_hub_file(
+    file_id: str, role: AuxFileRole, name: str, content: bytes, kind_label: str, accepted: tuple[AcceptedFile, ...] = ()
+) -> HubFileSpec:
+    return HubFileSpec(
+        id=file_id,
+        role=role,
+        name=name,
+        repo=TINY_HUB_REPO,
+        revision=TINY_HUB_REVISION,
+        repo_path=f"tiny/{name}",
+        size_bytes=len(content),
+        sha256=sha256_of(content),
+        kind_label=kind_label,
+        accepted=accepted,
+    )
+
+
+TINY_ACCEPTED_CONTROLNET = AcceptedFile(
+    id="controlnet-openpose-sdxl-thibaud",
+    name="OpenPoseXL2.safetensors",
+    size_bytes=len(ACCEPTED_CONTROLNET_CONTENT),
+    sha256=sha256_of(ACCEPTED_CONTROLNET_CONTENT),
+)
+TINY_CONTROLNET_FILE = tiny_hub_file(
+    "controlnet-openpose-sdxl-xinsir",
+    "controlnet",
+    "xinsir-controlnet-openpose-sdxl-1.0.safetensors",
+    CONTROLNET_CONTENT,
+    "ControlNet",
+    (TINY_ACCEPTED_CONTROLNET,),
+)
+TINY_DETECTOR_FILE = tiny_hub_file("dwpose-yolox-l", "annotator", "yolox_l.onnx", DETECTOR_CONTENT, "Pose estimator")
+TINY_ESTIMATOR_FILE = tiny_hub_file(
+    "dwpose-dw-ll-ucoco-384", "annotator", "dw-ll_ucoco_384.onnx", ESTIMATOR_CONTENT, "Pose estimator"
+)
+TINY_FACE_DETECTOR_FILE = tiny_hub_file(
+    "anime-face-detector-v1.4-s", "annotator", "anime_face_detect_v1.4_s.onnx", FACE_DETECTOR_CONTENT, "Face detector"
+)
+TINY_EDIT_CONTENTS = {
+    TINY_CONTROLNET_FILE.id: CONTROLNET_CONTENT,
+    TINY_DETECTOR_FILE.id: DETECTOR_CONTENT,
+    TINY_ESTIMATOR_FILE.id: ESTIMATOR_CONTENT,
+    TINY_FACE_DETECTOR_FILE.id: FACE_DETECTOR_CONTENT,
+}
+TINY_AUX_CATALOG = AuxModelCatalog(
+    models=(
+        *(variant.as_aux_model() for variant in TINY_CATALOG.variants),
+        AuxModelSpec(
+            id="controlnet-openpose-sdxl",
+            label="ControlNet OpenPose (SDXL)",
+            purpose="pose_control",
+            architecture="sdxl",
+            files=(TINY_CONTROLNET_FILE,),
+        ),
+        AuxModelSpec(
+            id="pose-estimator-dwpose",
+            label="DWPose pose estimator",
+            purpose="pose_estimator",
+            architecture=None,
+            files=(TINY_DETECTOR_FILE, TINY_ESTIMATOR_FILE),
+        ),
+        AuxModelSpec(
+            id="face-detector-anime",
+            label="Anime face detector",
+            purpose="face_detector",
+            architecture=None,
+            files=(TINY_FACE_DETECTOR_FILE,),
+        ),
+    )
+)
+
+
+def put_edit_model(paths: AppPaths, file: HubFileSpec, *, name: str | None = None, content: bytes | None = None) -> Path:
+    """A tiny edit model file in its folder (models/controlnet or models/onnx), under its catalog name or `name`."""
+    folder = paths.controlnet_dir if file.role == "controlnet" else paths.annotator_dir
+    return put_file(folder / (name or file.name), content if content is not None else TINY_EDIT_CONTENTS[file.id])
 
 
 def tiny_service(

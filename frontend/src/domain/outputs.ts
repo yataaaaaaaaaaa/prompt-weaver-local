@@ -1,6 +1,6 @@
 // Output domain: output id format, ordering/navigation over the ascending id list, the current-output
 // selection index and the details view model. Pure; state lives in src/stores/outputsStore.ts.
-import type { GenerationSelection, LoRASpec, OutputCharacter, OutputRecord, OutputStory } from '../api/types';
+import type { GenerationSelection, LoRASpec, OutputCharacter, OutputEdit, OutputRecord, OutputStory } from '../api/types';
 import { categoryKeyOf, subPromptKeyOf, type CategoryKey, type SubPromptKey } from './categories';
 import { basename } from './paths';
 import { formatWeight } from './text';
@@ -154,6 +154,8 @@ export type CurrentOutputDetails = {
 	character: OutputCharacter | null;
 	/** The story scene the output was generated for (null for other outputs). */
 	story: OutputStory | null;
+	/** The edit the output was made by (null for generations). */
+	edit: OutputEdit | null;
 };
 
 /** Details shown by the output browser; LoRA ids missing from the library are shown as is (with their weight). */
@@ -175,6 +177,7 @@ export function outputDetails(record: OutputRecord, modelName: string, loras: re
 		negativePrompt: record.negative_prompt,
 		character: record.character ?? null,
 		story: record.story ?? null,
+		edit: record.edit ?? null,
 	};
 }
 

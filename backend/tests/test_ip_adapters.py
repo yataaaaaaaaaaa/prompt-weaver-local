@@ -17,9 +17,9 @@ from typing import Any, get_args
 import pytest
 
 from app.schemas import (
-    IpAdapterFile,
+    AuxModelFile,
     IpAdapterFolders,
-    IpAdapterInstallResponse,
+    AuxModelInstallResponse,
     IpAdapterStatus,
     IpAdapterVariant,
     ModelArchitecture,
@@ -170,8 +170,8 @@ def service(app_paths: AppPaths, downloads: FakeDownloadManager, local_files: Lo
 
 def file_status(
     file: IpAdapterFileSpec, local_path: Path | None = None, task_id: str | None = None
-) -> IpAdapterFile:
-    return IpAdapterFile(
+) -> AuxModelFile:
+    return AuxModelFile(
         id=file.id,
         role=file.role,
         name=file.name,
@@ -181,7 +181,7 @@ def file_status(
     )
 
 
-def files_of(status: IpAdapterStatus, variant_id: str) -> list[IpAdapterFile]:
+def files_of(status: IpAdapterStatus, variant_id: str) -> list[AuxModelFile]:
     return next(variant.files for variant in status.variants if variant.id == variant_id)
 
 
@@ -417,14 +417,14 @@ def test_install_when_every_file_is_local(
     put_tiny(app_paths, TINY_FACE)
     put_tiny(app_paths, TINY_ENCODER)
 
-    assert service.install("sdxl-face") == IpAdapterInstallResponse(state="installed", task_ids=[])
+    assert service.install("sdxl-face") == AuxModelInstallResponse(state="installed", task_ids=[])
     assert downloads.started == []
 
 
 def test_install_downloads_each_missing_file_in_file_order(
     service: IpAdapterService, app_paths: AppPaths, downloads: FakeDownloadManager
 ) -> None:
-    assert service.install("sdxl-face") == IpAdapterInstallResponse(
+    assert service.install("sdxl-face") == AuxModelInstallResponse(
         state="downloading", task_ids=["download-1", "download-2"]
     )
     assert started_specs(downloads) == [download_spec(app_paths, TINY_FACE), download_spec(app_paths, TINY_ENCODER)]
@@ -441,7 +441,7 @@ def test_install_downloads_only_the_missing_file(
 ) -> None:
     put_tiny(app_paths, TINY_ENCODER)
 
-    assert service.install("sdxl-face") == IpAdapterInstallResponse(state="downloading", task_ids=["download-1"])
+    assert service.install("sdxl-face") == AuxModelInstallResponse(state="downloading", task_ids=["download-1"])
     assert started_specs(downloads) == [download_spec(app_paths, TINY_FACE)]
 
 
@@ -462,7 +462,7 @@ def test_concurrent_installs_download_the_shared_encoder_once(app_paths: AppPath
     downloads = FakeDownloadManager(start_delay_s=0.02)
     service = tiny_service(app_paths, downloads)
     barrier = threading.Barrier(4)
-    answers: list[IpAdapterInstallResponse] = []
+    answers: list[AuxModelInstallResponse] = []
     answers_lock = threading.Lock()
 
     def install(variant_id: str) -> None:
@@ -504,7 +504,7 @@ def test_status_shows_the_running_downloads_until_they_end(
     assert not status.variants[0].ready
 
     # A new install downloads the encoder again (the ended task is forgotten).
-    assert service.install("sdxl-face") == IpAdapterInstallResponse(state="downloading", task_ids=["download-3"])
+    assert service.install("sdxl-face") == AuxModelInstallResponse(state="downloading", task_ids=["download-3"])
     encoder = downloads.finish(2, ENCODER_CONTENT)
 
     status = service.status(SDXL_MODEL)
@@ -512,7 +512,7 @@ def test_status_shows_the_running_downloads_until_they_end(
     assert status.variants[0].ready
     assert status.support[0] == ReferenceSupport(focus="face", variant_id="sdxl-face", ready=True, reason=None)
     # on_complete recorded the verified hashes: the full check of the next install hashes nothing.
-    assert service.install("sdxl-face") == IpAdapterInstallResponse(state="installed", task_ids=[])
+    assert service.install("sdxl-face") == AuxModelInstallResponse(state="installed", task_ids=[])
     assert hash_calls == []
 
 
@@ -535,7 +535,7 @@ def test_install_finds_a_renamed_copy_by_hashing_it_once(
     encoder = put_tiny(app_paths, TINY_ENCODER)
     assert files_of(service.status(None), "sdxl-face")[0] == file_status(TINY_FACE)
 
-    assert service.install("sdxl-face") == IpAdapterInstallResponse(state="installed", task_ids=[])
+    assert service.install("sdxl-face") == AuxModelInstallResponse(state="installed", task_ids=[])
     assert downloads.started == []
     assert sorted(hash_calls) == sorted([renamed, encoder])
 

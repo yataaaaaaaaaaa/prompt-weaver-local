@@ -15,6 +15,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Annotated, Any, Literal, TypeVar, Union
 
+from diffusion_lora_runtime.openpose import BODY_COLORS, BODY_KEYPOINT_NAMES, BODY_LIMBS
 from pydantic import (
     AfterValidator,
     BaseModel,
@@ -343,6 +344,203 @@ class OutputStory(StoryLink):
     scene_title: str
 
 
+# ---------------------------------------------------------------------------
+# Edits of generated images (services/edits.py): the operations, their parameters and what an edited output records.
+# The rest of the edit API (requests, detections, requirements, history) follows the IP-Adapter section below.
+# ---------------------------------------------------------------------------
+
+EditOperation = Literal["outpaint", "inpaint", "expression", "pose", "angle", "variation", "upscale"]
+
+# The OpenPose body keypoints of a figure, in OpenPose order (diffusion_lora_runtime.openpose owns the skeleton).
+POSE_KEYPOINT_COUNT = 18
+
+
+@export_defaults
+class EditDefaults(ApiModel):
+    """The single definition of the edit defaults (strengths, scales, the mask feathering, the face margin), tuned on
+    the real GPU (README, Edit section). The parameter models below take their defaults from it; exported to the
+    frontend as EDIT_DEFAULTS."""
+
+    outpaint_strength: float = 1.0
+    inpaint_strength: float = 0.75
+    expression_strength: float = 0.5
+    pose_strength: float = 1.0
+    pose_control_scale: float = 0.9
+    angle_strength: float = 1.0
+    identity_strength: float = 0.6
+    variation_strength: float = 0.45
+    upscale_scale: float = 1.5
+    upscale_min_scale: float = 1.25
+    upscale_max_scale: float = 2.0
+    upscale_strength: float = 0.3
+    mask_feather: int = 12
+    max_mask_feather: int = 96
+    face_margin: float = 0.3
+    max_outpaint: int = 2048
+    max_strokes: int = 400
+
+
+EDIT_DEFAULTS = EditDefaults()
+
+EditStrength = Annotated[float, Field(gt=0.0, le=1.0)]
+IdentityStrength = Annotated[float, Field(ge=0.0, le=1.0)]
+MaskFeather = Annotated[int, Field(ge=0, le=EDIT_DEFAULTS.max_mask_feather)]
+OutpaintPixels = Annotated[int, Field(ge=0, le=EDIT_DEFAULTS.max_outpaint)]
+# A point in picture pixels: [x, y] (a list, not a tuple: tuples do not survive the generated client's response types).
+PicturePoint = Annotated[list[float], Field(min_length=2, max_length=2)]
+
+
+class MaskStroke(ApiModel):
+    """A brush stroke of an inpainting mask, in source picture pixels: a round brush of `radius` along `points`,
+    painting the area to repaint, or erasing it (`erase`). Strokes apply in order."""
+
+    points: list[PicturePoint] = Field(min_length=1, max_length=20_000)
+    radius: float = Field(gt=0, le=2048)
+    erase: bool = False
+
+
+class FaceRegion(ApiModel):
+    """A face box in source picture pixels (x0, y0, x1, y1), from the face detector (`score`) or placed by hand."""
+
+    x0: float
+    y0: float
+    x1: float
+    y1: float
+    score: float | None = None
+
+    @model_validator(mode="after")
+    def _ordered(self) -> "FaceRegion":
+        if self.x1 <= self.x0 or self.y1 <= self.y0:
+            raise ValueError("A face box needs x0 < x1 and y0 < y1.")
+        return self
+
+
+class PoseFigure(ApiModel):
+    """One person's OpenPose body pose: 18 keypoints in source picture pixels ([x, y], null when not visible), in the
+    order of PoseSkeletonDefaults.keypoints."""
+
+    keypoints: list[PicturePoint | None] = Field(min_length=POSE_KEYPOINT_COUNT, max_length=POSE_KEYPOINT_COUNT)
+
+
+class OutpaintParams(ApiModel):
+    """Outpaint / extend the canvas: pixels added on each side (source pixels); the new area is painted to match."""
+
+    operation: Literal["outpaint"] = "outpaint"
+    left: OutpaintPixels = 0
+    top: OutpaintPixels = 0
+    right: OutpaintPixels = 0
+    bottom: OutpaintPixels = 0
+    strength: EditStrength = EDIT_DEFAULTS.outpaint_strength
+    feather: MaskFeather = EDIT_DEFAULTS.mask_feather
+
+    @model_validator(mode="after")
+    def _extends(self) -> "OutpaintParams":
+        if not (self.left or self.top or self.right or self.bottom):
+            raise ValueError("Outpainting needs at least one side to extend.")
+        return self
+
+
+class InpaintParams(ApiModel):
+    """Repaint the area painted with the brush (fix hands, change clothes, remove an object) with the edit prompt."""
+
+    operation: Literal["inpaint"] = "inpaint"
+    strokes: list[MaskStroke] = Field(min_length=1, max_length=EDIT_DEFAULTS.max_strokes)
+    strength: EditStrength = EDIT_DEFAULTS.inpaint_strength
+    feather: MaskFeather = EDIT_DEFAULTS.mask_feather
+    focus_region: bool = Field(
+        default=True,
+        description="Sample only the box around the mask, at the full resolution (best for small areas: hands, faces).",
+    )
+
+
+class ExpressionParams(ApiModel):
+    """Change the expression: the face (`face`, grown by EditDefaults.face_margin, or the brushed `strokes`) is
+    repainted at the full resolution with the expression tags in the prompt; the source can keep the identity
+    (`identity`: the source as the IP-Adapter face reference)."""
+
+    operation: Literal["expression"] = "expression"
+    expression: str = Field(default="", max_length=200, description="The expression preset picked (for the record).")
+    face: FaceRegion | None = None
+    strokes: list[MaskStroke] = Field(default_factory=list, max_length=EDIT_DEFAULTS.max_strokes)
+    strength: EditStrength = EDIT_DEFAULTS.expression_strength
+    feather: MaskFeather = EDIT_DEFAULTS.mask_feather
+    identity: bool = True
+    identity_strength: IdentityStrength = EDIT_DEFAULTS.identity_strength
+
+    @model_validator(mode="after")
+    def _has_area(self) -> "ExpressionParams":
+        if self.face is None and not self.strokes:
+            raise ValueError("Changing the expression needs the face: a face box or brushed strokes.")
+        return self
+
+
+class PoseParams(ApiModel):
+    """Move limbs / change the pose: regenerated with ControlNet OpenPose guided by the edited skeletons, the same
+    prompt and seed, and the source as the IP-Adapter reference (`identity`). A strength below 1 starts from the
+    source picture."""
+
+    operation: Literal["pose"] = "pose"
+    figures: list[PoseFigure] = Field(min_length=1, max_length=8)
+    control_scale: float = Field(default=EDIT_DEFAULTS.pose_control_scale, ge=0.0, le=2.0)
+    strength: EditStrength = EDIT_DEFAULTS.pose_strength
+    identity: bool = True
+    identity_strength: IdentityStrength = EDIT_DEFAULTS.identity_strength
+
+
+class AngleParams(ApiModel):
+    """Change the camera angle / view: regenerated with the view tags in the prompt and the source as the IP-Adapter
+    reference (`identity`). A strength below 1 starts from the source picture."""
+
+    operation: Literal["angle"] = "angle"
+    view: str = Field(default="", max_length=200, description="The view preset picked (for the record).")
+    strength: EditStrength = EDIT_DEFAULTS.angle_strength
+    identity: bool = True
+    identity_strength: IdentityStrength = EDIT_DEFAULTS.identity_strength
+
+
+class VariationParams(ApiModel):
+    """A variation of the whole picture (img2img with a new seed)."""
+
+    operation: Literal["variation"] = "variation"
+    strength: EditStrength = EDIT_DEFAULTS.variation_strength
+
+
+class UpscaleParams(ApiModel):
+    """Upscale: the picture enlarged by `scale`, then a light img2img pass (hires fix) adds the details."""
+
+    operation: Literal["upscale"] = "upscale"
+    scale: float = Field(
+        default=EDIT_DEFAULTS.upscale_scale, ge=EDIT_DEFAULTS.upscale_min_scale, le=EDIT_DEFAULTS.upscale_max_scale
+    )
+    strength: EditStrength = EDIT_DEFAULTS.upscale_strength
+
+
+EditParams = Annotated[
+    Union[OutpaintParams, InpaintParams, ExpressionParams, PoseParams, AngleParams, VariationParams, UpscaleParams],
+    Field(discriminator="operation"),
+]
+
+
+class OutputEdit(ApiModel):
+    """How an output was made by editing another one (OutputRecord.edit)."""
+
+    source_output_id: str = Field(description="The output that was edited.")
+    root_output_id: str = Field(description="The first output of the edit chain (not an edit itself).")
+    operation: EditOperation
+    params: EditParams
+    prompt: str = Field(
+        default="",
+        description="The prompt the edit was requested with (inline <lora:...> tags kept; OutputRecord.prompt is the "
+        "prompt the runtime resolved): what an edit of this output starts from.",
+    )
+    identity: OutputReference | None = Field(
+        default=None,
+        description="The source as the IP-Adapter identity reference (pose, angle, expression): applied, or why not; "
+        "null when the operation uses none.",
+    )
+    control_model: str | None = Field(default=None, description="File name of the ControlNet used (pose); null when none.")
+
+
 class OutputRecord(ApiModel):
     """Metadata of one generated image (the adjacent <output_id>.json file).
 
@@ -378,6 +576,11 @@ class OutputRecord(ApiModel):
         default=None,
         description="The story scene this output illustrates (GenerateRequest.story); null for other generations and "
         "in files written before stories existed (no `story` key).",
+    )
+    edit: OutputEdit | None = Field(
+        default=None,
+        description="The edit this output was made by (POST /api/edits): its source, the chain's root, the operation "
+        "and its parameters; null for generations and in files written before edits existed (no `edit` key).",
     )
 
     @model_validator(mode="before")
@@ -942,19 +1145,27 @@ class CharacterCollection(ApiModel):
     active_id: str | None = Field(description="The character active for generation; null when none is.")
 
 
-IpAdapterFileRole = Literal["adapter", "image_encoder"]
+# The role of an auxiliary file gives its folder (services/aux_models.py ROLE_FOLDERS: models/ipadapter,
+# models/clip_vision, models/controlnet, models/onnx).
+AuxFileRole = Literal["adapter", "image_encoder", "controlnet", "annotator"]
+# What an auxiliary model is for: IP-Adapter reference images, OpenPose ControlNet, pose estimation, face detection.
+AuxModelPurpose = Literal["reference", "pose_control", "pose_estimator", "face_detector"]
 
 
-class IpAdapterFile(ApiModel):
-    """One file an IP-Adapter variant needs (services/ip_adapters.py IP_ADAPTER_CATALOG owns the catalog)."""
+class AuxModelFile(ApiModel):
+    """One file an auxiliary model (an IP-Adapter variant, a ControlNet, an annotator) needs (services/aux_models.py
+    owns the files, services/ip_adapters.py and services/edit_models.py the catalogs)."""
 
     id: str
-    role: IpAdapterFileRole
-    name: str = Field(description="Local file name (ComfyUI conventions: models/ipadapter, models/clip_vision).")
+    role: AuxFileRole
+    name: str = Field(
+        description="Local file name (ComfyUI conventions: models/ipadapter, models/clip_vision, models/controlnet, "
+        "models/onnx)."
+    )
     size_bytes: int
     local_path: str | None = Field(
-        description="Local copy (same name and size, or a cached hash match in its folder); null when it must be "
-        "downloaded."
+        description="Local copy (same name and size, or a cached hash match in its folder, or an accepted equivalent "
+        "file); null when it must be downloaded."
     )
     task_id: str | None = Field(description="Running download of this file (DownloadTaskEvent on /ws/tasks).")
 
@@ -966,7 +1177,7 @@ class IpAdapterVariant(ApiModel):
     label: str
     architecture: ModelArchitecture
     focus: ReferenceFocus
-    files: list[IpAdapterFile]
+    files: list[AuxModelFile]
     ready: bool = Field(description="Every file is on disk.")
 
 
@@ -999,14 +1210,128 @@ class IpAdapterStatus(ApiModel):
     support: list[ReferenceSupport] = Field(description="One entry per ReferenceFocus for model_path; empty without it.")
 
 
-class IpAdapterInstallResponse(ApiModel):
-    """POST /api/ip-adapters/{variant_id}/install."""
+class AuxModelInstallResponse(ApiModel):
+    """POST /api/ip-adapters/{variant_id}/install and POST /api/aux-models/{model_id}/install."""
 
     state: InstallState
     task_ids: list[str] = Field(
         description="Downloads of the missing files (state 'downloading'; a running download is joined); follow "
-        "them on /ws/tasks, then ask GET /api/ip-adapters again."
+        "them on /ws/tasks, then ask for the status again."
     )
+
+
+class AuxModel(ApiModel):
+    """An auxiliary model of the catalog (GET /api/aux-models): its files and whether all are on disk."""
+
+    id: str
+    label: str
+    purpose: AuxModelPurpose
+    architecture: ModelArchitecture | None = Field(description="The model family it works with; null: any.")
+    focus: ReferenceFocus | None = Field(description="The reference focus of an IP-Adapter; null for the others.")
+    files: list[AuxModelFile]
+    ready: bool = Field(description="Every file is on disk.")
+
+
+class AuxModelStatus(ApiModel):
+    """GET /api/aux-models: every auxiliary model with its files, and the folder of each file role."""
+
+    models: list[AuxModel]
+    folders: dict[AuxFileRole, str]
+
+
+# ---------------------------------------------------------------------------
+# Edit API (services/edits.py; the operations and their parameters are defined with the outputs above).
+# ---------------------------------------------------------------------------
+
+
+@export_defaults
+class PoseSkeletonDefaults(ApiModel):
+    """The OpenPose body skeleton, from its one definition (diffusion_lora_runtime.openpose): the keypoint names in
+    order, the limbs (pairs of keypoint indexes) and the color of each keypoint and limb (RGB). Exported to the
+    frontend as POSE_SKELETON_DEFAULTS (the skeleton editor draws the same skeleton the ControlNet sees)."""
+
+    keypoints: list[str] = list(BODY_KEYPOINT_NAMES)
+    limbs: list[list[int]] = [list(limb) for limb in BODY_LIMBS]
+    colors: list[list[int]] = [list(color) for color in BODY_COLORS]
+
+
+class EditRequest(ApiModel):
+    """POST /api/edits: edit an output. The model, LoRAs (with their weights), prompt, negative prompt, steps, CFG and
+    seed are those to use (the frontend prefills them from the source output); the result is saved as a new output
+    whose `edit` links back to the source."""
+
+    source_output_id: str = Field(pattern=OUTPUT_ID_PATTERN)
+    params: EditParams
+    model: ModelSpec
+    loras: list[GenerationLoRA] = Field(default_factory=list)
+    prompt: str = ""
+    negative_prompt: str = GENERATION_DEFAULTS.negative_prompt
+    steps: int = Field(default=GENERATION_DEFAULTS.steps, ge=1, le=200)
+    guidance_scale: float = Field(default=GENERATION_DEFAULTS.guidance_scale, ge=0.0, le=50.0)
+    seed: int | None = Field(default=None, ge=0, description="null: a new random seed.")
+
+
+class EditDetectionRequest(ApiModel):
+    """POST /api/edits/detect-pose and /api/edits/detect-faces: the output to look at."""
+
+    output_id: str = Field(pattern=OUTPUT_ID_PATTERN)
+
+
+class PoseDetection(ApiModel):
+    """The poses of an output's picture (DWPose): one figure per person, largest first."""
+
+    width: int
+    height: int
+    figures: list[PoseFigure]
+
+
+class FaceDetection(ApiModel):
+    """The faces of an output's picture (the anime face detector), best first."""
+
+    width: int
+    height: int
+    faces: list[FaceRegion]
+
+
+class EditNeed(ApiModel):
+    """An auxiliary model an operation uses with the model asked for (the rule of services/edits.py, the same the
+    edit applies)."""
+
+    aux_model_id: str | None = Field(description="The auxiliary model (GET /api/aux-models); null when none fits.")
+    label: str
+    purpose: AuxModelPurpose
+    required: bool = Field(description="The operation cannot run without it (else it only improves the result).")
+    ready: bool
+    downloading: bool
+    download_bytes: int = Field(description="Bytes still to download (0 when ready).")
+    reason: str | None = Field(description="Why it cannot be used now; null when ready.")
+
+
+class EditOperationSupport(ApiModel):
+    operation: EditOperation
+    ready: bool = Field(description="Every required need is ready.")
+    needs: list[EditNeed]
+
+
+class EditRequirements(ApiModel):
+    """GET /api/edits/requirements: what each operation needs with a model, and whether it is on disk."""
+
+    architecture: ModelArchitecture | None
+    operations: list[EditOperationSupport]
+
+
+class EditVersion(ApiModel):
+    output_id: str
+    source_output_id: str | None = Field(description="The output it was edited from; null for the chain's root.")
+    operation: EditOperation | None = Field(description="null for the chain's root.")
+
+
+class EditHistory(ApiModel):
+    """GET /api/edits/history/{output_id}: the edit chain the output belongs to: its root, then every edit made from
+    it or from its edits (the outputs that exist), in creation order."""
+
+    root_output_id: str
+    versions: list[EditVersion]
 
 
 # ---------------------------------------------------------------------------

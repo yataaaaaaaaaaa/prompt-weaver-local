@@ -9,10 +9,12 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from . import (
+    aux_models,
     bootstrap,
     characters,
     codex,
     downloads,
+    edits,
     generation,
     health,
     images,
@@ -38,6 +40,8 @@ ROUTERS: tuple[APIRouter, ...] = (
     images.router,
     characters.router,
     ip_adapters.router,
+    aux_models.router,
+    edits.router,
     stories.router,
     codex.router,
 )

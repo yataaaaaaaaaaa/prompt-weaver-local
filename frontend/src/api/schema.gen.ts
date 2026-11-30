@@ -4,6 +4,47 @@
  */
 
 export interface paths {
+    "/api/aux-models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Aux Model Status
+         * @description Every auxiliary model with its files (on disk, downloading) and the folder of each file role.
+         */
+        get: operations["aux_model_status_api_aux_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/aux-models/{model_id}/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Install Aux Model
+         * @description Downloads the files of the model that are not on disk yet (found first by name and size or by hash, also an
+         *     accepted equivalent file; a running download is joined).
+         */
+        post: operations["install_aux_model_api_aux_models__model_id__install_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bootstrap": {
         parameters: {
             query?: never;
@@ -326,6 +367,107 @@ export interface paths {
          * @description Cancels a queued or running download (its task then ends with stage 'cancelled').
          */
         post: operations["cancel_download_api_downloads__task_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/edits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Edit
+         * @description Edit an output and save the result as a new output (its `edit` links to the source). Blocks until done; the
+         *     progress streams as the generation task on /ws/tasks.
+         */
+        post: operations["create_edit_api_edits_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/edits/detect-faces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Detect Faces
+         * @description The faces of the output's picture (the anime face detector, on the CPU), best first.
+         */
+        post: operations["detect_faces_api_edits_detect_faces_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/edits/detect-pose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Detect Pose
+         * @description The OpenPose body pose of every person of the output's picture (DWPose, on the CPU).
+         */
+        post: operations["detect_pose_api_edits_detect_pose_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/edits/history/{output_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Edit History
+         * @description The edit chain of an output: its root and every edit made from it, in creation order.
+         */
+        get: operations["edit_history_api_edits_history__output_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/edits/requirements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Edit Requirements
+         * @description What every operation uses with this model (ControlNet, IP-Adapter, annotators) and whether it is on disk.
+         */
+        get: operations["edit_requirements_api_edits_requirements_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1033,6 +1175,72 @@ export interface components {
              */
             id: string | null;
         };
+        /**
+         * AngleParams
+         * @description Change the camera angle / view: regenerated with the view tags in the prompt and the source as the IP-Adapter
+         *     reference (`identity`). A strength below 1 starts from the source picture.
+         */
+        "AngleParams-Input": {
+            /**
+             * Identity
+             * @default true
+             */
+            identity: boolean;
+            /**
+             * Identity Strength
+             * @default 0.6
+             */
+            identity_strength: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "angle";
+            /**
+             * Strength
+             * @default 1
+             */
+            strength: number;
+            /**
+             * View
+             * @description The view preset picked (for the record).
+             * @default
+             */
+            view: string;
+        };
+        /**
+         * AngleParams
+         * @description Change the camera angle / view: regenerated with the view tags in the prompt and the source as the IP-Adapter
+         *     reference (`identity`). A strength below 1 starts from the source picture.
+         */
+        "AngleParams-Output": {
+            /**
+             * Identity
+             * @default true
+             */
+            identity: boolean;
+            /**
+             * Identity Strength
+             * @default 0.6
+             */
+            identity_strength: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "angle";
+            /**
+             * Strength
+             * @default 1
+             */
+            strength: number;
+            /**
+             * View
+             * @description The view preset picked (for the record).
+             * @default
+             */
+            view: string;
+        };
         /** AppState */
         AppState: {
             /** Categories */
@@ -1104,6 +1312,97 @@ export interface components {
              */
             width: number;
             workspace: components["schemas"]["WorkspaceLayout"];
+        };
+        /**
+         * AuxModel
+         * @description An auxiliary model of the catalog (GET /api/aux-models): its files and whether all are on disk.
+         */
+        AuxModel: {
+            /**
+             * Architecture
+             * @description The model family it works with; null: any.
+             */
+            architecture: ("sd15" | "sdxl") | null;
+            /** Files */
+            files: components["schemas"]["AuxModelFile"][];
+            /**
+             * Focus
+             * @description The reference focus of an IP-Adapter; null for the others.
+             */
+            focus: ("face" | "general") | null;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Purpose
+             * @enum {string}
+             */
+            purpose: "reference" | "pose_control" | "pose_estimator" | "face_detector";
+            /**
+             * Ready
+             * @description Every file is on disk.
+             */
+            ready: boolean;
+        };
+        /**
+         * AuxModelFile
+         * @description One file an auxiliary model (an IP-Adapter variant, a ControlNet, an annotator) needs (services/aux_models.py
+         *     owns the files, services/ip_adapters.py and services/edit_models.py the catalogs).
+         */
+        AuxModelFile: {
+            /** Id */
+            id: string;
+            /**
+             * Local Path
+             * @description Local copy (same name and size, or a cached hash match in its folder, or an accepted equivalent file); null when it must be downloaded.
+             */
+            local_path: string | null;
+            /**
+             * Name
+             * @description Local file name (ComfyUI conventions: models/ipadapter, models/clip_vision, models/controlnet, models/onnx).
+             */
+            name: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "adapter" | "image_encoder" | "controlnet" | "annotator";
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Task Id
+             * @description Running download of this file (DownloadTaskEvent on /ws/tasks).
+             */
+            task_id: string | null;
+        };
+        /**
+         * AuxModelInstallResponse
+         * @description POST /api/ip-adapters/{variant_id}/install and POST /api/aux-models/{model_id}/install.
+         */
+        AuxModelInstallResponse: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "installed" | "downloading";
+            /**
+             * Task Ids
+             * @description Downloads of the missing files (state 'downloading'; a running download is joined); follow them on /ws/tasks, then ask for the status again.
+             */
+            task_ids: string[];
+        };
+        /**
+         * AuxModelStatus
+         * @description GET /api/aux-models: every auxiliary model with its files, and the folder of each file role.
+         */
+        AuxModelStatus: {
+            /** Folders */
+            folders: {
+                [key: string]: string;
+            };
+            /** Models */
+            models: components["schemas"]["AuxModel"][];
         };
         /**
          * BaseModelOption
@@ -2840,6 +3139,236 @@ export interface components {
              */
             type: "download";
         };
+        /**
+         * EditDefaults
+         * @description The single definition of the edit defaults (strengths, scales, the mask feathering, the face margin), tuned on
+         *     the real GPU (README, Edit section). The parameter models below take their defaults from it; exported to the
+         *     frontend as EDIT_DEFAULTS.
+         */
+        EditDefaults: {
+            /**
+             * Angle Strength
+             * @default 1
+             */
+            angle_strength: number;
+            /**
+             * Expression Strength
+             * @default 0.5
+             */
+            expression_strength: number;
+            /**
+             * Face Margin
+             * @default 0.3
+             */
+            face_margin: number;
+            /**
+             * Identity Strength
+             * @default 0.6
+             */
+            identity_strength: number;
+            /**
+             * Inpaint Strength
+             * @default 0.75
+             */
+            inpaint_strength: number;
+            /**
+             * Mask Feather
+             * @default 12
+             */
+            mask_feather: number;
+            /**
+             * Max Mask Feather
+             * @default 96
+             */
+            max_mask_feather: number;
+            /**
+             * Max Outpaint
+             * @default 2048
+             */
+            max_outpaint: number;
+            /**
+             * Max Strokes
+             * @default 400
+             */
+            max_strokes: number;
+            /**
+             * Outpaint Strength
+             * @default 1
+             */
+            outpaint_strength: number;
+            /**
+             * Pose Control Scale
+             * @default 0.9
+             */
+            pose_control_scale: number;
+            /**
+             * Pose Strength
+             * @default 1
+             */
+            pose_strength: number;
+            /**
+             * Upscale Max Scale
+             * @default 2
+             */
+            upscale_max_scale: number;
+            /**
+             * Upscale Min Scale
+             * @default 1.25
+             */
+            upscale_min_scale: number;
+            /**
+             * Upscale Scale
+             * @default 1.5
+             */
+            upscale_scale: number;
+            /**
+             * Upscale Strength
+             * @default 0.3
+             */
+            upscale_strength: number;
+            /**
+             * Variation Strength
+             * @default 0.45
+             */
+            variation_strength: number;
+        };
+        /**
+         * EditDetectionRequest
+         * @description POST /api/edits/detect-pose and /api/edits/detect-faces: the output to look at.
+         */
+        EditDetectionRequest: {
+            /** Output Id */
+            output_id: string;
+        };
+        /**
+         * EditHistory
+         * @description GET /api/edits/history/{output_id}: the edit chain the output belongs to: its root, then every edit made from
+         *     it or from its edits (the outputs that exist), in creation order.
+         */
+        EditHistory: {
+            /** Root Output Id */
+            root_output_id: string;
+            /** Versions */
+            versions: components["schemas"]["EditVersion"][];
+        };
+        /**
+         * EditNeed
+         * @description An auxiliary model an operation uses with the model asked for (the rule of services/edits.py, the same the
+         *     edit applies).
+         */
+        EditNeed: {
+            /**
+             * Aux Model Id
+             * @description The auxiliary model (GET /api/aux-models); null when none fits.
+             */
+            aux_model_id: string | null;
+            /**
+             * Download Bytes
+             * @description Bytes still to download (0 when ready).
+             */
+            download_bytes: number;
+            /** Downloading */
+            downloading: boolean;
+            /** Label */
+            label: string;
+            /**
+             * Purpose
+             * @enum {string}
+             */
+            purpose: "reference" | "pose_control" | "pose_estimator" | "face_detector";
+            /** Ready */
+            ready: boolean;
+            /**
+             * Reason
+             * @description Why it cannot be used now; null when ready.
+             */
+            reason: string | null;
+            /**
+             * Required
+             * @description The operation cannot run without it (else it only improves the result).
+             */
+            required: boolean;
+        };
+        /** EditOperationSupport */
+        EditOperationSupport: {
+            /** Needs */
+            needs: components["schemas"]["EditNeed"][];
+            /**
+             * Operation
+             * @enum {string}
+             */
+            operation: "outpaint" | "inpaint" | "expression" | "pose" | "angle" | "variation" | "upscale";
+            /**
+             * Ready
+             * @description Every required need is ready.
+             */
+            ready: boolean;
+        };
+        /**
+         * EditRequest
+         * @description POST /api/edits: edit an output. The model, LoRAs (with their weights), prompt, negative prompt, steps, CFG and
+         *     seed are those to use (the frontend prefills them from the source output); the result is saved as a new output
+         *     whose `edit` links back to the source.
+         */
+        EditRequest: {
+            /**
+             * Guidance Scale
+             * @default 7
+             */
+            guidance_scale: number;
+            /** Loras */
+            loras?: components["schemas"]["GenerationLoRA"][];
+            model: components["schemas"]["ModelSpec-Input"];
+            /**
+             * Negative Prompt
+             * @default
+             */
+            negative_prompt: string;
+            /** Params */
+            params: components["schemas"]["OutpaintParams-Input"] | components["schemas"]["InpaintParams-Input"] | components["schemas"]["ExpressionParams-Input"] | components["schemas"]["PoseParams-Input"] | components["schemas"]["AngleParams-Input"] | components["schemas"]["VariationParams-Input"] | components["schemas"]["UpscaleParams-Input"];
+            /**
+             * Prompt
+             * @default
+             */
+            prompt: string;
+            /**
+             * Seed
+             * @description null: a new random seed.
+             */
+            seed?: number | null;
+            /** Source Output Id */
+            source_output_id: string;
+            /**
+             * Steps
+             * @default 30
+             */
+            steps: number;
+        };
+        /**
+         * EditRequirements
+         * @description GET /api/edits/requirements: what each operation needs with a model, and whether it is on disk.
+         */
+        EditRequirements: {
+            /** Architecture */
+            architecture: ("sd15" | "sdxl") | null;
+            /** Operations */
+            operations: components["schemas"]["EditOperationSupport"][];
+        };
+        /** EditVersion */
+        EditVersion: {
+            /**
+             * Operation
+             * @description null for the chain's root.
+             */
+            operation: ("outpaint" | "inpaint" | "expression" | "pose" | "angle" | "variation" | "upscale") | null;
+            /** Output Id */
+            output_id: string;
+            /**
+             * Source Output Id
+             * @description The output it was edited from; null for the chain's root.
+             */
+            source_output_id: string | null;
+        };
         /** EditorState */
         EditorState: {
             editing_target: components["schemas"]["EditorTarget"];
@@ -2871,6 +3400,134 @@ export interface components {
             kind: "none" | "category-name" | "category-condition" | "category-priority" | "sub-prompt" | "category-bulk-prompts";
             /** Prompt Id */
             prompt_id: string | null;
+        };
+        /**
+         * ExpressionParams
+         * @description Change the expression: the face (`face`, grown by EditDefaults.face_margin, or the brushed `strokes`) is
+         *     repainted at the full resolution with the expression tags in the prompt; the source can keep the identity
+         *     (`identity`: the source as the IP-Adapter face reference).
+         */
+        "ExpressionParams-Input": {
+            /**
+             * Expression
+             * @description The expression preset picked (for the record).
+             * @default
+             */
+            expression: string;
+            face?: components["schemas"]["FaceRegion-Input"] | null;
+            /**
+             * Feather
+             * @default 12
+             */
+            feather: number;
+            /**
+             * Identity
+             * @default true
+             */
+            identity: boolean;
+            /**
+             * Identity Strength
+             * @default 0.6
+             */
+            identity_strength: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "expression";
+            /**
+             * Strength
+             * @default 0.5
+             */
+            strength: number;
+            /** Strokes */
+            strokes?: components["schemas"]["MaskStroke-Input"][];
+        };
+        /**
+         * ExpressionParams
+         * @description Change the expression: the face (`face`, grown by EditDefaults.face_margin, or the brushed `strokes`) is
+         *     repainted at the full resolution with the expression tags in the prompt; the source can keep the identity
+         *     (`identity`: the source as the IP-Adapter face reference).
+         */
+        "ExpressionParams-Output": {
+            /**
+             * Expression
+             * @description The expression preset picked (for the record).
+             * @default
+             */
+            expression: string;
+            face: components["schemas"]["FaceRegion-Output"] | null;
+            /**
+             * Feather
+             * @default 12
+             */
+            feather: number;
+            /**
+             * Identity
+             * @default true
+             */
+            identity: boolean;
+            /**
+             * Identity Strength
+             * @default 0.6
+             */
+            identity_strength: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "expression";
+            /**
+             * Strength
+             * @default 0.5
+             */
+            strength: number;
+            /** Strokes */
+            strokes: components["schemas"]["MaskStroke-Output"][];
+        };
+        /**
+         * FaceDetection
+         * @description The faces of an output's picture (the anime face detector), best first.
+         */
+        FaceDetection: {
+            /** Faces */
+            faces: components["schemas"]["FaceRegion-Output"][];
+            /** Height */
+            height: number;
+            /** Width */
+            width: number;
+        };
+        /**
+         * FaceRegion
+         * @description A face box in source picture pixels (x0, y0, x1, y1), from the face detector (`score`) or placed by hand.
+         */
+        "FaceRegion-Input": {
+            /** Score */
+            score?: number | null;
+            /** X0 */
+            x0: number;
+            /** X1 */
+            x1: number;
+            /** Y0 */
+            y0: number;
+            /** Y1 */
+            y1: number;
+        };
+        /**
+         * FaceRegion
+         * @description A face box in source picture pixels (x0, y0, x1, y1), from the face detector (`score`) or placed by hand.
+         */
+        "FaceRegion-Output": {
+            /** Score */
+            score: number | null;
+            /** X0 */
+            x0: number;
+            /** X1 */
+            x1: number;
+            /** Y0 */
+            y0: number;
+            /** Y1 */
+            y1: number;
         };
         /**
          * FavoriteImage
@@ -3258,6 +3915,64 @@ export interface components {
             usable_only: boolean;
         };
         /**
+         * InpaintParams
+         * @description Repaint the area painted with the brush (fix hands, change clothes, remove an object) with the edit prompt.
+         */
+        "InpaintParams-Input": {
+            /**
+             * Feather
+             * @default 12
+             */
+            feather: number;
+            /**
+             * Focus Region
+             * @description Sample only the box around the mask, at the full resolution (best for small areas: hands, faces).
+             * @default true
+             */
+            focus_region: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "inpaint";
+            /**
+             * Strength
+             * @default 0.75
+             */
+            strength: number;
+            /** Strokes */
+            strokes: components["schemas"]["MaskStroke-Input"][];
+        };
+        /**
+         * InpaintParams
+         * @description Repaint the area painted with the brush (fix hands, change clothes, remove an object) with the edit prompt.
+         */
+        "InpaintParams-Output": {
+            /**
+             * Feather
+             * @default 12
+             */
+            feather: number;
+            /**
+             * Focus Region
+             * @description Sample only the box around the mask, at the full resolution (best for small areas: hands, faces).
+             * @default true
+             */
+            focus_region: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "inpaint";
+            /**
+             * Strength
+             * @default 0.75
+             */
+            strength: number;
+            /** Strokes */
+            strokes: components["schemas"]["MaskStroke-Output"][];
+        };
+        /**
          * InstallJob
          * @description An install whose download is still running (lets the frontend resume tracking after a reload).
          */
@@ -3333,36 +4048,6 @@ export interface components {
             source: components["schemas"]["ModelSource"];
         };
         /**
-         * IpAdapterFile
-         * @description One file an IP-Adapter variant needs (services/ip_adapters.py IP_ADAPTER_CATALOG owns the catalog).
-         */
-        IpAdapterFile: {
-            /** Id */
-            id: string;
-            /**
-             * Local Path
-             * @description Local copy (same name and size, or a cached hash match in its folder); null when it must be downloaded.
-             */
-            local_path: string | null;
-            /**
-             * Name
-             * @description Local file name (ComfyUI conventions: models/ipadapter, models/clip_vision).
-             */
-            name: string;
-            /**
-             * Role
-             * @enum {string}
-             */
-            role: "adapter" | "image_encoder";
-            /** Size Bytes */
-            size_bytes: number;
-            /**
-             * Task Id
-             * @description Running download of this file (DownloadTaskEvent on /ws/tasks).
-             */
-            task_id: string | null;
-        };
-        /**
          * IpAdapterFolders
          * @description Where IP-Adapter files live and are downloaded to (settings.py AppPaths).
          */
@@ -3371,22 +4056,6 @@ export interface components {
             adapter: string;
             /** Image Encoder */
             image_encoder: string;
-        };
-        /**
-         * IpAdapterInstallResponse
-         * @description POST /api/ip-adapters/{variant_id}/install.
-         */
-        IpAdapterInstallResponse: {
-            /**
-             * State
-             * @enum {string}
-             */
-            state: "installed" | "downloading";
-            /**
-             * Task Ids
-             * @description Downloads of the missing files (state 'downloading'; a running download is joined); follow them on /ws/tasks, then ask GET /api/ip-adapters again.
-             */
-            task_ids: string[];
         };
         /**
          * IpAdapterStatus
@@ -3418,7 +4087,7 @@ export interface components {
              */
             architecture: "sd15" | "sdxl";
             /** Files */
-            files: components["schemas"]["IpAdapterFile"][];
+            files: components["schemas"]["AuxModelFile"][];
             /**
              * Focus
              * @enum {string}
@@ -3522,6 +4191,38 @@ export interface components {
              * @default 1
              */
             weight: number;
+        };
+        /**
+         * MaskStroke
+         * @description A brush stroke of an inpainting mask, in source picture pixels: a round brush of `radius` along `points`,
+         *     painting the area to repaint, or erasing it (`erase`). Strokes apply in order.
+         */
+        "MaskStroke-Input": {
+            /**
+             * Erase
+             * @default false
+             */
+            erase: boolean;
+            /** Points */
+            points: number[][];
+            /** Radius */
+            radius: number;
+        };
+        /**
+         * MaskStroke
+         * @description A brush stroke of an inpainting mask, in source picture pixels: a round brush of `radius` along `points`,
+         *     painting the area to repaint, or erasing it (`erase`). Strokes apply in order.
+         */
+        "MaskStroke-Output": {
+            /**
+             * Erase
+             * @default false
+             */
+            erase: boolean;
+            /** Points */
+            points: number[][];
+            /** Radius */
+            radius: number;
         };
         /**
          * ModelDirs
@@ -3711,6 +4412,88 @@ export interface components {
             ok: boolean;
         };
         /**
+         * OutpaintParams
+         * @description Outpaint / extend the canvas: pixels added on each side (source pixels); the new area is painted to match.
+         */
+        "OutpaintParams-Input": {
+            /**
+             * Bottom
+             * @default 0
+             */
+            bottom: number;
+            /**
+             * Feather
+             * @default 12
+             */
+            feather: number;
+            /**
+             * Left
+             * @default 0
+             */
+            left: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "outpaint";
+            /**
+             * Right
+             * @default 0
+             */
+            right: number;
+            /**
+             * Strength
+             * @default 1
+             */
+            strength: number;
+            /**
+             * Top
+             * @default 0
+             */
+            top: number;
+        };
+        /**
+         * OutpaintParams
+         * @description Outpaint / extend the canvas: pixels added on each side (source pixels); the new area is painted to match.
+         */
+        "OutpaintParams-Output": {
+            /**
+             * Bottom
+             * @default 0
+             */
+            bottom: number;
+            /**
+             * Feather
+             * @default 12
+             */
+            feather: number;
+            /**
+             * Left
+             * @default 0
+             */
+            left: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "outpaint";
+            /**
+             * Right
+             * @default 0
+             */
+            right: number;
+            /**
+             * Strength
+             * @default 1
+             */
+            strength: number;
+            /**
+             * Top
+             * @default 0
+             */
+            top: number;
+        };
+        /**
          * OutputCharacter
          * @description The character active for a generation (snapshot of its id and name when the output was made).
          */
@@ -3720,6 +4503,42 @@ export interface components {
             /** Name */
             name: string;
             reference: components["schemas"]["OutputReference"];
+        };
+        /**
+         * OutputEdit
+         * @description How an output was made by editing another one (OutputRecord.edit).
+         */
+        OutputEdit: {
+            /**
+             * Control Model
+             * @description File name of the ControlNet used (pose); null when none.
+             */
+            control_model: string | null;
+            /** @description The source as the IP-Adapter identity reference (pose, angle, expression): applied, or why not; null when the operation uses none. */
+            identity: components["schemas"]["OutputReference"] | null;
+            /**
+             * Operation
+             * @enum {string}
+             */
+            operation: "outpaint" | "inpaint" | "expression" | "pose" | "angle" | "variation" | "upscale";
+            /** Params */
+            params: components["schemas"]["OutpaintParams-Output"] | components["schemas"]["InpaintParams-Output"] | components["schemas"]["ExpressionParams-Output"] | components["schemas"]["PoseParams-Output"] | components["schemas"]["AngleParams-Output"] | components["schemas"]["VariationParams-Output"] | components["schemas"]["UpscaleParams-Output"];
+            /**
+             * Prompt
+             * @description The prompt the edit was requested with (inline <lora:...> tags kept; OutputRecord.prompt is the prompt the runtime resolved): what an edit of this output starts from.
+             * @default
+             */
+            prompt: string;
+            /**
+             * Root Output Id
+             * @description The first output of the edit chain (not an edit itself).
+             */
+            root_output_id: string;
+            /**
+             * Source Output Id
+             * @description The output that was edited.
+             */
+            source_output_id: string;
         };
         /**
          * OutputImageSource
@@ -3756,6 +4575,8 @@ export interface components {
             active_loras: components["schemas"]["LoraWeight-Output"][];
             /** @description The character active for this generation (GenerateRequest.character_id) and how its reference images were used; null without a character and in files written before characters existed. */
             character: components["schemas"]["OutputCharacter"] | null;
+            /** @description The edit this output was made by (POST /api/edits): its source, the chain's root, the operation and its parameters; null for generations and in files written before edits existed (no `edit` key). */
+            edit: components["schemas"]["OutputEdit"] | null;
             /**
              * Generated At
              * Format: date-time
@@ -3892,6 +4713,299 @@ export interface components {
             envelope: components["schemas"]["PersistedStoreEnvelope-Output"] | null;
             /** Name */
             name: string;
+        };
+        /**
+         * PoseDetection
+         * @description The poses of an output's picture (DWPose): one figure per person, largest first.
+         */
+        PoseDetection: {
+            /** Figures */
+            figures: components["schemas"]["PoseFigure"][];
+            /** Height */
+            height: number;
+            /** Width */
+            width: number;
+        };
+        /**
+         * PoseFigure
+         * @description One person's OpenPose body pose: 18 keypoints in source picture pixels ([x, y], null when not visible), in the
+         *     order of PoseSkeletonDefaults.keypoints.
+         */
+        PoseFigure: {
+            /** Keypoints */
+            keypoints: (number[] | null)[];
+        };
+        /**
+         * PoseParams
+         * @description Move limbs / change the pose: regenerated with ControlNet OpenPose guided by the edited skeletons, the same
+         *     prompt and seed, and the source as the IP-Adapter reference (`identity`). A strength below 1 starts from the
+         *     source picture.
+         */
+        "PoseParams-Input": {
+            /**
+             * Control Scale
+             * @default 0.9
+             */
+            control_scale: number;
+            /** Figures */
+            figures: components["schemas"]["PoseFigure"][];
+            /**
+             * Identity
+             * @default true
+             */
+            identity: boolean;
+            /**
+             * Identity Strength
+             * @default 0.6
+             */
+            identity_strength: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "pose";
+            /**
+             * Strength
+             * @default 1
+             */
+            strength: number;
+        };
+        /**
+         * PoseParams
+         * @description Move limbs / change the pose: regenerated with ControlNet OpenPose guided by the edited skeletons, the same
+         *     prompt and seed, and the source as the IP-Adapter reference (`identity`). A strength below 1 starts from the
+         *     source picture.
+         */
+        "PoseParams-Output": {
+            /**
+             * Control Scale
+             * @default 0.9
+             */
+            control_scale: number;
+            /** Figures */
+            figures: components["schemas"]["PoseFigure"][];
+            /**
+             * Identity
+             * @default true
+             */
+            identity: boolean;
+            /**
+             * Identity Strength
+             * @default 0.6
+             */
+            identity_strength: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "pose";
+            /**
+             * Strength
+             * @default 1
+             */
+            strength: number;
+        };
+        /**
+         * PoseSkeletonDefaults
+         * @description The OpenPose body skeleton, from its one definition (diffusion_lora_runtime.openpose): the keypoint names in
+         *     order, the limbs (pairs of keypoint indexes) and the color of each keypoint and limb (RGB). Exported to the
+         *     frontend as POSE_SKELETON_DEFAULTS (the skeleton editor draws the same skeleton the ControlNet sees).
+         */
+        PoseSkeletonDefaults: {
+            /**
+             * Colors
+             * @default [
+             *       [
+             *         255,
+             *         0,
+             *         0
+             *       ],
+             *       [
+             *         255,
+             *         85,
+             *         0
+             *       ],
+             *       [
+             *         255,
+             *         170,
+             *         0
+             *       ],
+             *       [
+             *         255,
+             *         255,
+             *         0
+             *       ],
+             *       [
+             *         170,
+             *         255,
+             *         0
+             *       ],
+             *       [
+             *         85,
+             *         255,
+             *         0
+             *       ],
+             *       [
+             *         0,
+             *         255,
+             *         0
+             *       ],
+             *       [
+             *         0,
+             *         255,
+             *         85
+             *       ],
+             *       [
+             *         0,
+             *         255,
+             *         170
+             *       ],
+             *       [
+             *         0,
+             *         255,
+             *         255
+             *       ],
+             *       [
+             *         0,
+             *         170,
+             *         255
+             *       ],
+             *       [
+             *         0,
+             *         85,
+             *         255
+             *       ],
+             *       [
+             *         0,
+             *         0,
+             *         255
+             *       ],
+             *       [
+             *         85,
+             *         0,
+             *         255
+             *       ],
+             *       [
+             *         170,
+             *         0,
+             *         255
+             *       ],
+             *       [
+             *         255,
+             *         0,
+             *         255
+             *       ],
+             *       [
+             *         255,
+             *         0,
+             *         170
+             *       ],
+             *       [
+             *         255,
+             *         0,
+             *         85
+             *       ]
+             *     ]
+             */
+            colors: number[][];
+            /**
+             * Keypoints
+             * @default [
+             *       "nose",
+             *       "neck",
+             *       "right_shoulder",
+             *       "right_elbow",
+             *       "right_wrist",
+             *       "left_shoulder",
+             *       "left_elbow",
+             *       "left_wrist",
+             *       "right_hip",
+             *       "right_knee",
+             *       "right_ankle",
+             *       "left_hip",
+             *       "left_knee",
+             *       "left_ankle",
+             *       "right_eye",
+             *       "left_eye",
+             *       "right_ear",
+             *       "left_ear"
+             *     ]
+             */
+            keypoints: string[];
+            /**
+             * Limbs
+             * @default [
+             *       [
+             *         1,
+             *         2
+             *       ],
+             *       [
+             *         1,
+             *         5
+             *       ],
+             *       [
+             *         2,
+             *         3
+             *       ],
+             *       [
+             *         3,
+             *         4
+             *       ],
+             *       [
+             *         5,
+             *         6
+             *       ],
+             *       [
+             *         6,
+             *         7
+             *       ],
+             *       [
+             *         1,
+             *         8
+             *       ],
+             *       [
+             *         8,
+             *         9
+             *       ],
+             *       [
+             *         9,
+             *         10
+             *       ],
+             *       [
+             *         1,
+             *         11
+             *       ],
+             *       [
+             *         11,
+             *         12
+             *       ],
+             *       [
+             *         12,
+             *         13
+             *       ],
+             *       [
+             *         1,
+             *         0
+             *       ],
+             *       [
+             *         0,
+             *         14
+             *       ],
+             *       [
+             *         14,
+             *         16
+             *       ],
+             *       [
+             *         0,
+             *         15
+             *       ],
+             *       [
+             *         15,
+             *         17
+             *       ]
+             *     ]
+             */
+            limbs: number[][];
         };
         /** PreviewImage */
         PreviewImage: {
@@ -4550,6 +5664,48 @@ export interface components {
             events: (components["schemas"]["GenerationTaskEvent"] | components["schemas"]["DownloadTaskEvent"])[];
         };
         /**
+         * UpscaleParams
+         * @description Upscale: the picture enlarged by `scale`, then a light img2img pass (hires fix) adds the details.
+         */
+        "UpscaleParams-Input": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "upscale";
+            /**
+             * Scale
+             * @default 1.5
+             */
+            scale: number;
+            /**
+             * Strength
+             * @default 0.3
+             */
+            strength: number;
+        };
+        /**
+         * UpscaleParams
+         * @description Upscale: the picture enlarged by `scale`, then a light img2img pass (hires fix) adds the details.
+         */
+        "UpscaleParams-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "upscale";
+            /**
+             * Scale
+             * @default 1.5
+             */
+            scale: number;
+            /**
+             * Strength
+             * @default 0.3
+             */
+            strength: number;
+        };
+        /**
          * UrlImageSource
          * @description An online image (e.g. RemoteImage.url of the image library), downloaded by the backend.
          */
@@ -4575,6 +5731,38 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /**
+         * VariationParams
+         * @description A variation of the whole picture (img2img with a new seed).
+         */
+        "VariationParams-Input": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "variation";
+            /**
+             * Strength
+             * @default 0.45
+             */
+            strength: number;
+        };
+        /**
+         * VariationParams
+         * @description A variation of the whole picture (img2img with a new seed).
+         */
+        "VariationParams-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operation: "variation";
+            /**
+             * Strength
+             * @default 0.45
+             */
+            strength: number;
+        };
         /** WorkspaceLayout */
         WorkspaceLayout: {
             controls: components["schemas"]["PaneLayout"] | null;
@@ -4591,6 +5779,64 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    aux_model_status_api_aux_models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuxModelStatus"];
+                };
+            };
+        };
+    };
+    install_aux_model_api_aux_models__model_id__install_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuxModelInstallResponse"];
+                };
+            };
+            /** @description Unknown auxiliary model */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     bootstrap_api_bootstrap_get: {
         parameters: {
             query?: never;
@@ -5404,6 +6650,217 @@ export interface operations {
             };
         };
     };
+    create_edit_api_edits_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutputRecord"];
+                };
+            };
+            /** @description Unknown output */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A model it needs is missing; the edit failed or was cancelled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detect_faces_api_edits_detect_faces_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditDetectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaceDetection"];
+                };
+            };
+            /** @description Unknown output */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A model it needs is not on disk, or the picture cannot be read */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detect_pose_api_edits_detect_pose_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditDetectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoseDetection"];
+                };
+            };
+            /** @description Unknown output */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A model it needs is not on disk, or the picture cannot be read */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_history_api_edits_history__output_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                output_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditHistory"];
+                };
+            };
+            /** @description Unknown output */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_requirements_api_edits_requirements_get: {
+        parameters: {
+            query: {
+                /** @description Model (ModelSpec.path) the edits would run with. */
+                model_path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditRequirements"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     generate_api_generate_post: {
         parameters: {
             query?: never;
@@ -5725,7 +7182,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IpAdapterInstallResponse"];
+                    "application/json": components["schemas"]["AuxModelInstallResponse"];
                 };
             };
             /** @description Unknown variant */

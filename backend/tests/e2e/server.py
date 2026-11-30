@@ -5,7 +5,9 @@
 Never imported by production code. Every reset (POST /__e2e__/reset, body options.E2EResetRequest) replaces the
 running app with a new one on a fresh data dir and model folders under the session root (a temp dir, deleted at
 exit): seeded from the committed synthetic fixtures (seed.py), a paced fake generator (support.FakeGenerator: a
-deterministic picture, one progress event per step, cancellable), a synthetic Civitai / Hugging Face on
+deterministic picture, one progress event per step, cancellable; edits through the runtime's canvas math), fake picture
+annotators (support.FakeAnnotators: one standing figure, one face), the auxiliary catalog with synthetic edit models
+(e2e_aux_catalog: small files whose installs complete), a synthetic Civitai / Hugging Face on
 support.FakeHttp (fake_civitai.py) and, as the user's Codex, the fake app-server of tests/fake_codex.py (options.codex;
 POST /__e2e__/codex changes its scenario during a test). The previous app is shut down like at exit (its WebSockets
 close, its Codex process stops). Every other request goes to the current app. GET /__e2e__/state reports the dirs and
@@ -20,12 +22,13 @@ import argparse
 import asyncio
 import contextlib
 import logging
+import hashlib
 import shutil
 import sys
 import tempfile
 from collections.abc import Sequence
 from contextlib import AsyncExitStack
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -43,15 +46,17 @@ from pydantic import ValidationError  # noqa: E402
 from starlette.types import Receive, Scope, Send  # noqa: E402
 
 from app.factory import create_app  # noqa: E402
+from app.services.aux_models import AuxModelCatalog, AuxModelSpec  # noqa: E402
+from app.services.edit_models import EDIT_AUX_MODELS  # noqa: E402
 from app.services.generation import GenerationFailed  # noqa: E402
 from app.services.ip_adapters import IP_ADAPTER_CATALOG  # noqa: E402
 from app.settings import AppPaths  # noqa: E402
-from e2e.fake_civitai import SyntheticCivitai, load_catalog  # noqa: E402
+from e2e.fake_civitai import CHUNK_SIZE, SyntheticCivitai, file_content, load_catalog  # noqa: E402
 from e2e.images import picture  # noqa: E402
 from codex_support import FAKE_CODEX_SCRIPT, FakeCodex  # noqa: E402
 from e2e.options import CodexOptions, E2EResetRequest, E2EState  # noqa: E402
 from e2e.seed import seed  # noqa: E402
-from support import CountingFactory, FakeGenerator, FakeHttp  # noqa: E402
+from support import CountingFactory, FakeAnnotators, FakeGenerator, FakeHttp  # noqa: E402
 
 logger = logging.getLogger("prompt_weaver_e2e")
 
@@ -61,6 +66,31 @@ CONTROL_PREFIX = "/__e2e__"
 def generated_picture(request: Any, seed_value: int) -> Any:
     """What the fake generator 'paints': deterministic for (seed, prompt)."""
     return picture(f"generated:{seed_value}:{request.prompt}", request.width, request.height, label=f"seed {seed_value}")
+
+
+# Size of every synthetic edit model file (two chunks: the download shows its progress).
+EDIT_MODEL_SIZE = 2 * CHUNK_SIZE
+
+
+def _synthetic_edit_model(model: AuxModelSpec, contents: dict[str, bytes]) -> AuxModelSpec:
+    files = []
+    for file in model.files:
+        content = file_content(f"edit-model:{file.id}", EDIT_MODEL_SIZE)
+        contents[file.url] = content
+        files.append(
+            replace(file, size_bytes=len(content), sha256=hashlib.sha256(content).hexdigest(), accepted=())
+        )
+    return replace(model, files=tuple(files))
+
+
+def e2e_aux_catalog() -> tuple[AuxModelCatalog, dict[str, bytes]]:
+    """The app's auxiliary catalog with synthetic edit models: the real ids, labels, names and URLs, small files the
+    synthetic Hugging Face serves (url -> content), so their installs complete. The IP-Adapters stay the real ones
+    (their downloads fail, see fake_civitai.install_hugging_face)."""
+    contents: dict[str, bytes] = {}
+    edit_models = tuple(_synthetic_edit_model(model, contents) for model in EDIT_AUX_MODELS)
+    catalog = AuxModelCatalog(models=(*(variant.as_aux_model() for variant in IP_ADAPTER_CATALOG.variants), *edit_models))
+    return catalog, contents
 
 
 @dataclass
@@ -86,12 +116,16 @@ def build_app(paths: AppPaths, request: E2EResetRequest, codex_home: Path) -> _R
     civitai = SyntheticCivitai(load_catalog(), request.network)
     civitai.install(http)
     civitai.install_hugging_face(http, [file.url for variant in IP_ADAPTER_CATALOG.variants for file in variant.files])
+    aux_catalog, edit_model_files = e2e_aux_catalog()
+    civitai.install_hugging_face_files(http, edit_model_files)
     codex = FakeCodex(codex_home, request.codex.scenario(), installed=request.codex.installed)
     app = create_app(
         paths=paths,
         generator_factory=CountingFactory(generator),
         http_client_factory=http.client_factory,
         codex_runtime=codex.runtime(),
+        annotator_factory=FakeAnnotators,
+        aux_catalog=aux_catalog,
         install_signal_handlers=False,
     )
     downloads = app.state.services.downloads

@@ -9,6 +9,9 @@ Single owner of:
   (same name and size, or a cached hash match; never re-implemented here);
 - installs: missing files are downloaded through services/downloads.py DownloadManager (expected size and SHA-256,
   on_complete records the hash in the file hash cache), a running download of the same file is joined;
+  the file machinery (descriptions, folders, on-disk state, installs) is the generic auxiliary one of
+  services/aux_models.py (AuxModelFiles, HubFileSpec): the IP-Adapter variants are auxiliary models of purpose
+  "reference" (IpAdapterVariantSpec.as_aux_model, listed by GET /api/aux-models too);
 - the rule "which variant applies to a model + focus" (resolve), used by GET /api/ip-adapters (ReferenceSupport)
   and by generation (services/generation.py), so the UI explains exactly what generation will do. The model's
   family comes from diffusion_lora_runtime.checkpoint_inspection.pipeline_architecture (torch-free).
@@ -36,8 +39,7 @@ Hugging Face is public: downloads send no header nor token.
 
 from __future__ import annotations
 
-import threading
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import get_args
@@ -45,10 +47,9 @@ from typing import get_args
 from diffusion_lora_runtime.checkpoint_inspection import pipeline_architecture
 
 from ..schemas import (
-    IpAdapterFile,
-    IpAdapterFileRole,
+    AuxFileRole,
+    AuxModelInstallResponse,
     IpAdapterFolders,
-    IpAdapterInstallResponse,
     IpAdapterStatus,
     IpAdapterVariant,
     ModelArchitecture,
@@ -56,7 +57,8 @@ from ..schemas import (
     ReferenceSupport,
 )
 from ..settings import AppPaths
-from .downloads import DownloadManager, DownloadSpec
+from .aux_models import AuxModelFiles, AuxModelSpec, FileState, HubFileSpec, file_status
+from .downloads import DownloadManager
 from .local_models import LocalModelFiles
 
 HF_REPO = "h94/IP-Adapter"
@@ -64,21 +66,25 @@ HF_REPO = "h94/IP-Adapter"
 HF_REVISION = "018e402774aeeddd60609b4ecdb7e298259dc729"
 
 
-@dataclass(frozen=True)
-class IpAdapterFileSpec:
-    """One downloadable IP-Adapter file (also usable where services/local_models.py expects a file description:
-    id, name, size_bytes, sha256)."""
+# One downloadable IP-Adapter file: an auxiliary file of HF_REPO at HF_REVISION (ip_adapter_file).
+IpAdapterFileSpec = HubFileSpec
 
-    id: str
-    role: IpAdapterFileRole
-    name: str
-    repo_path: str
-    size_bytes: int
-    sha256: str
 
-    @property
-    def url(self) -> str:
-        return f"https://huggingface.co/{HF_REPO}/resolve/{HF_REVISION}/{self.repo_path}"
+def ip_adapter_file(
+    *, id: str, role: AuxFileRole, name: str, repo_path: str, size_bytes: int, sha256: str
+) -> HubFileSpec:
+    """A file of h94/IP-Adapter at the pinned revision."""
+    return HubFileSpec(
+        id=id,
+        role=role,
+        name=name,
+        repo=HF_REPO,
+        revision=HF_REVISION,
+        repo_path=repo_path,
+        size_bytes=size_bytes,
+        sha256=sha256,
+        kind_label="IP-Adapter",
+    )
 
 
 @dataclass(frozen=True)
@@ -93,6 +99,17 @@ class IpAdapterVariantSpec:
     @property
     def files(self) -> tuple[IpAdapterFileSpec, IpAdapterFileSpec]:
         return (self.adapter, self.image_encoder)
+
+    def as_aux_model(self) -> AuxModelSpec:
+        """The variant in the auxiliary catalog (purpose "reference")."""
+        return AuxModelSpec(
+            id=self.id,
+            label=f"IP-Adapter {self.label}",
+            purpose="reference",
+            architecture=self.architecture,
+            files=self.files,
+            focus=self.focus,
+        )
 
 
 @dataclass(frozen=True)
@@ -110,7 +127,7 @@ class IpAdapterCatalog:
 
 
 # ComfyUI's name of h94/IP-Adapter models/image_encoder/model.safetensors (transformers key layout).
-IMAGE_ENCODER_VIT_H = IpAdapterFileSpec(
+IMAGE_ENCODER_VIT_H = ip_adapter_file(
     id="image-encoder-vit-h",
     role="image_encoder",
     name="CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors",
@@ -126,7 +143,7 @@ IP_ADAPTER_CATALOG = IpAdapterCatalog(
             label="SD 1.5 face (IP-Adapter Plus Face)",
             architecture="sd15",
             focus="face",
-            adapter=IpAdapterFileSpec(
+            adapter=ip_adapter_file(
                 id="ip-adapter-plus-face-sd15",
                 role="adapter",
                 name="ip-adapter-plus-face_sd15.safetensors",
@@ -141,7 +158,7 @@ IP_ADAPTER_CATALOG = IpAdapterCatalog(
             label="SD 1.5 general (IP-Adapter Plus)",
             architecture="sd15",
             focus="general",
-            adapter=IpAdapterFileSpec(
+            adapter=ip_adapter_file(
                 id="ip-adapter-plus-sd15",
                 role="adapter",
                 name="ip-adapter-plus_sd15.safetensors",
@@ -156,7 +173,7 @@ IP_ADAPTER_CATALOG = IpAdapterCatalog(
             label="SDXL face (IP-Adapter Plus Face ViT-H)",
             architecture="sdxl",
             focus="face",
-            adapter=IpAdapterFileSpec(
+            adapter=ip_adapter_file(
                 id="ip-adapter-plus-face-sdxl-vit-h",
                 role="adapter",
                 name="ip-adapter-plus-face_sdxl_vit-h.safetensors",
@@ -171,7 +188,7 @@ IP_ADAPTER_CATALOG = IpAdapterCatalog(
             label="SDXL general (IP-Adapter Plus ViT-H)",
             architecture="sdxl",
             focus="general",
-            adapter=IpAdapterFileSpec(
+            adapter=ip_adapter_file(
                 id="ip-adapter-plus-sdxl-vit-h",
                 role="adapter",
                 name="ip-adapter-plus_sdxl_vit-h.safetensors",
@@ -211,18 +228,6 @@ DOWNLOAD_VERSION_ID = HF_REVISION[:12]
 UNSUPPORTED_MODEL_REASON = "This model cannot use reference images: IP-Adapters need an SD 1.5 or SDXL model."
 
 
-@dataclass(frozen=True)
-class _RunningDownload:
-    task_id: str
-    dest: Path
-
-
-@dataclass(frozen=True)
-class _FileState:
-    local_path: Path | None  # cheap on-disk check (LocalModelFiles.known_path_in)
-    task_id: str | None  # running download
-
-
 class IpAdapterService:
     def __init__(
         self,
@@ -232,23 +237,23 @@ class IpAdapterService:
         downloads: DownloadManager,
         catalog: IpAdapterCatalog = IP_ADAPTER_CATALOG,
         architecture_of: ArchitectureDetector = pipeline_architecture,
+        files: AuxModelFiles | None = None,
     ) -> None:
         """Performs no IO. `catalog` and `architecture_of` are injectable for tests (a catalog of tiny files, a
-        detector that needs no checkpoint file)."""
+        detector that needs no checkpoint file). `files`: the app's auxiliary file machinery (services/container.py
+        shares one with AuxModelService, so their downloads are joined); a new one by default."""
         self._paths = paths
-        self._local_files = local_files
-        self._downloads = downloads
         self._catalog = catalog
         self._architecture_of = architecture_of
-        self._lock = threading.Lock()
-        # Downloads started by install(), by IpAdapterFileSpec.id; ended ones are dropped by _prune_locked().
-        self._running: dict[str, _RunningDownload] = {}
+        self._files = (
+            files if files is not None else AuxModelFiles(paths=paths, local_files=local_files, downloads=downloads)
+        )
 
     def status(self, model_path: str | None) -> IpAdapterStatus:
         """Every variant with its files (local_path from the cheap on-disk check, task_id of a running download),
         the folders, and for a non-empty `model_path`: its family and one ReferenceSupport per focus in
         REFERENCE_FOCUSES order (resolve().support). Never hashes."""
-        states = self._file_states(file for variant in self._catalog.variants for file in variant.files)
+        states = self._files.states(file for variant in self._catalog.variants for file in variant.files)
         architecture: ModelArchitecture | None = None
         support: list[ReferenceSupport] = []
         if model_path:
@@ -269,36 +274,22 @@ class IpAdapterService:
         variant for it, or when a file is missing (or still downloading). Never hashes (cheap check)."""
         return self._resolve(self._architecture_of(model_path), focus)
 
-    def install(self, variant_id: str) -> IpAdapterInstallResponse:
-        """Downloads the variant's missing files (full on-disk check first, hashing same-size candidates; a running
-        download of the same file is joined): 'installed' with no task when every file is local, else
-        'downloading' with the task ids. Raises UnknownIpAdapterVariant."""
+    def install(self, variant_id: str) -> AuxModelInstallResponse:
+        """Downloads the variant's missing files (AuxModelFiles.install: full on-disk check first, hashing same-size
+        candidates; a running download of the same file is joined): 'installed' with no task when every file is
+        local, else 'downloading' with the task ids. Raises UnknownIpAdapterVariant."""
         variant = self._catalog.variant(variant_id)
         if variant is None:
             raise UnknownIpAdapterVariant(f"Unknown IP-Adapter variant '{variant_id}'.")
-        # Slow (may hash multi-GB same-size candidates, cached by the file hash cache): outside the lock.
-        missing = [
-            file
-            for file in variant.files
-            if self._local_files.locate_in(self._folder(file.role), file, version_id=DOWNLOAD_VERSION_ID) is None
-        ]
-        if not missing:
-            return IpAdapterInstallResponse(state="installed", task_ids=[])
-        with self._lock:
-            running = self._prune_locked()
-            task_ids = [self._start_locked(file, running) for file in missing]
-        return IpAdapterInstallResponse(state="downloading", task_ids=task_ids)
+        return self._files.install(variant.files)
 
     # -- internals --------------------------------------------------------------------------------------
-
-    def _folder(self, role: IpAdapterFileRole) -> Path:
-        return self._paths.ip_adapter_dir if role == "adapter" else self._paths.image_encoder_dir
 
     def _resolve(
         self,
         architecture: ModelArchitecture | None,
         focus: ReferenceFocus,
-        states: dict[str, _FileState] | None = None,
+        states: dict[str, FileState] | None = None,
     ) -> IpAdapterResolution:
         """The support rule (module docstring). `states` (by file id) is computed for the variant's files when
         not given."""
@@ -308,7 +299,7 @@ class IpAdapterService:
         if variant is None:
             return _unavailable(focus, architecture, None, f"No IP-Adapter for this model with the {focus} focus.")
         if states is None:
-            states = self._file_states(variant.files)
+            states = self._files.states(variant.files)
         missing = [states[file.id] for file in variant.files if states[file.id].local_path is None]
         if missing:
             reason = (
@@ -324,60 +315,9 @@ class IpAdapterService:
             image_encoder_path=states[variant.image_encoder.id].local_path,
         )
 
-    def _file_states(self, files: Iterable[IpAdapterFileSpec]) -> dict[str, _FileState]:
-        """On-disk path (cheap check, never hashes) and running download of every file, by file id."""
-        with self._lock:
-            task_ids = {file_id: running.task_id for file_id, running in self._prune_locked().items()}
-        states: dict[str, _FileState] = {}
-        for file in files:
-            if file.id not in states:
-                local_path = self._local_files.known_path_in(self._folder(file.role), file)
-                states[file.id] = _FileState(local_path=local_path, task_id=task_ids.get(file.id))
-        return states
 
-    def _start_locked(self, file: IpAdapterFileSpec, running: dict[str, _RunningDownload]) -> str:
-        """Task id of the download of `file`: the running one, else a new one. Call with the lock held."""
-        download = running.get(file.id)
-        if download is None:
-            # Another running download keeps its destination name: this one takes the next free name.
-            dest = self._local_files.target_path_in(
-                self._folder(file.role),
-                file,
-                version_id=DOWNLOAD_VERSION_ID,
-                reserved=[other.dest for other in running.values()],
-            )
-            spec = DownloadSpec(
-                url=file.url,
-                dest=dest,
-                title=f"IP-Adapter {file.name}",
-                expected_sha256=file.sha256,
-                expected_size=file.size_bytes,
-            )
-            task_id = self._downloads.start(spec, on_complete=self._local_files.remember)
-            download = running[file.id] = _RunningDownload(task_id=task_id, dest=dest)
-        return download.task_id
-
-    def _prune_locked(self) -> dict[str, _RunningDownload]:
-        """The running downloads, after dropping those that ended. Call with the lock held."""
-        for file_id, running in list(self._running.items()):
-            if not self._downloads.is_active(running.task_id):
-                del self._running[file_id]
-        return self._running
-
-
-def _file_status(file: IpAdapterFileSpec, state: _FileState) -> IpAdapterFile:
-    return IpAdapterFile(
-        id=file.id,
-        role=file.role,
-        name=file.name,
-        size_bytes=file.size_bytes,
-        local_path=str(state.local_path) if state.local_path is not None else None,
-        task_id=state.task_id,
-    )
-
-
-def _variant_status(variant: IpAdapterVariantSpec, states: dict[str, _FileState]) -> IpAdapterVariant:
-    files = [_file_status(file, states[file.id]) for file in variant.files]
+def _variant_status(variant: IpAdapterVariantSpec, states: dict[str, FileState]) -> IpAdapterVariant:
+    files = [file_status(file, states[file.id]) for file in variant.files]
     return IpAdapterVariant(
         id=variant.id,
         label=variant.label,

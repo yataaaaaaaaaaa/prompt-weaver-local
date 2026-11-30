@@ -190,3 +190,42 @@ def test_codex_options_not_installed_and_signed_out(backend: TestClient) -> None
     backend.post("/__e2e__/codex", json={"account": "chatgpt"})
     assert backend.get("/api/codex/status?refresh=true").json()["state"] == "ready"
     assert backend.post("/__e2e__/codex", json={"typo": 1}).status_code == 422
+
+
+def test_edit_models_install_and_edits_run_on_the_synthetic_data(backend: TestClient) -> None:
+    reset(backend, network={"chunk_delay_ms": 0})
+    model_path = generate_request(backend)["model"]["path"]
+    requirements = backend.get("/api/edits/requirements", params={"model_path": model_path}).json()
+    pose = next(item for item in requirements["operations"] if item["operation"] == "pose")
+    assert requirements["architecture"] == "sdxl" and pose["ready"] is False
+
+    installed = ("controlnet-openpose-sdxl", "pose-estimator-dwpose", "face-detector-anime")
+    for model_id in installed:
+        answer = backend.post(f"/api/aux-models/{model_id}/install").json()
+        assert answer["state"] == "downloading"
+    wait_until(
+        lambda: all(
+            model["ready"] for model in backend.get("/api/aux-models").json()["models"] if model["id"] in installed
+        ),
+        timeout=20,
+    )
+
+    faces = backend.post("/api/edits/detect-faces", json={"output_id": "0000000004"}).json()
+    poses = backend.post("/api/edits/detect-pose", json={"output_id": "0000000004"}).json()
+    assert len(faces["faces"]) == 1 and len(poses["figures"]) == 1
+
+    request = generate_request(backend)
+    body = {
+        "source_output_id": "0000000004",
+        "params": {"operation": "pose", "figures": poses["figures"]},
+        "model": request["model"],
+        "prompt": "1girl, dancing",
+        "steps": 3,
+        "seed": 5,
+    }
+    response = backend.post("/api/edits", json=body)
+    assert response.status_code == 200, response.text
+    record = response.json()
+    assert record["edit"]["control_model"] == "xinsir-controlnet-openpose-sdxl-1.0.safetensors"
+    assert record["edit"]["identity"]["applied"] is False  # the real IP-Adapters are never on disk in e2e
+    assert backend.get("/__e2e__/state").json()["unexpected_requests"] == []

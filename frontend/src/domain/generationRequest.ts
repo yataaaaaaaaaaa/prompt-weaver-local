@@ -99,6 +99,15 @@ function isCycle(settings: Pick<GenerationSettings, 'promptSeedBehavior'>): bool
  *  are selected first, its LoRAs come first, its negative tags are appended and its locked seed replaces the image
  *  seed. With `scene`, the scene's cast replaces the active character and its overrides take part as documented in
  *  src/domain/stories.ts (pinned locks and tags, negative tags, its seed rules, GenerateRequest.story). */
+/** THE prompt of a generation: the sub-prompts selected, in generation order, joined with ', ' (inline <lora:...> tags
+ *  and embeddings kept: the runtime resolves them). An output's selections give back the prompt it was requested with. */
+export function promptOfSelections(selections: readonly Pick<GenerationSelection, 'prompt_text'>[]): string {
+	return selections
+		.map((item) => item.prompt_text)
+		.filter(Boolean)
+		.join(', ');
+}
+
 export function buildGenerationRequest({ categories, rules, settings, library, character = null, scene = null }: GenerationInputs): BuiltGenerationRequest {
 	if (!library.selectedModelId) {
 		throw new Error('Select a model before generating.');
@@ -145,10 +154,7 @@ export function buildGenerationRequest({ categories, rules, settings, library, c
 		// Character LoRAs with their weight, then the scene's LoRAs (their weight wins), then selected LoRAs with their
 		// selected weight, then prompt-linked ones at the default weight.
 		loras: loraResolution.activeLoras,
-		prompt: requestSelections
-			.map((item) => item.prompt_text)
-			.filter(Boolean)
-			.join(', '),
+		prompt: promptOfSelections(requestSelections),
 		selections: requestSelections,
 		width: settings.width,
 		height: settings.height,

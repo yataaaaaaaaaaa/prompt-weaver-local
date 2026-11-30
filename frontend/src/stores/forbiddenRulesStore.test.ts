@@ -54,6 +54,7 @@ function record(selections: GenerationSelection[]): OutputRecord {
 		active_loras: [],
 		character: null,
 		story: null,
+		edit: null,
 		prompt: selections.map((item) => item.prompt_text).join(', '),
 		negative_prompt: '',
 		width: 1024,

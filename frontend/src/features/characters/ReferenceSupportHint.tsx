@@ -19,7 +19,7 @@ import {
 	tokens,
 } from '@fluentui/react-components';
 import { ArrowClockwiseRegular, ArrowDownloadRegular, DismissRegular } from '@fluentui/react-icons';
-import type { IpAdapterFile, IpAdapterVariant, ReferenceFocus, ReferenceSupport } from '../../api/types';
+import type { AuxModelFile, IpAdapterVariant, ReferenceFocus, ReferenceSupport } from '../../api/types';
 import {
 	selectIpAdapterVariant,
 	selectIsVariantInstalling,
@@ -62,7 +62,7 @@ const useStyles = makeStyles({
 	},
 });
 
-function FileDownloadProgress({ file }: { file: IpAdapterFile }): JSX.Element {
+function FileDownloadProgress({ file }: { file: AuxModelFile }): JSX.Element {
 	const styles = useStyles();
 	const progress = useDownloadProgress(file.task_id);
 	return (
