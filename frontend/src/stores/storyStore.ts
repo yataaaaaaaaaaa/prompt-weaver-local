@@ -61,6 +61,7 @@ import {
 	withoutSceneLock,
 	type SceneStatus,
 	type StoryGenerationProgress,
+	storyHasVariant,
 } from '../domain/stories';
 import { persistedStoreOptions } from '../persistence/persist';
 import { STORE_NAMES } from '../persistence/storeNames';
@@ -253,13 +254,25 @@ export const useStoryStore = create<StoryStore>()(
 			};
 
 			/** A story answered by the backend, with the scene changes still waiting for their answer shown on top. */
+			/** THE output -> scene link (backend StoryStore.linked_record) follows the variants: when a change adds or
+			 *  removes the output shown in Create as a variant, its record (the Details tab's Story row) is read again. */
+			const followOutputLink = (before: Story | null | undefined, after: Story | null | undefined) => {
+				const { currentId, refreshRecord } = useOutputsStore.getState();
+				if (currentId !== null && storyHasVariant(before, currentId) !== storyHasVariant(after, currentId)) {
+					void refreshRecord();
+				}
+			};
+
 			const applyServerStory = (story: Story): Story => {
+				const before = findStory(story.id);
 				const shown = (pendingChanges.get(story.id) ?? []).reduce((current, change) => change.apply(current), story);
 				set((state) => ({ stories: withStory(state.stories, shown) }));
+				followOutputLink(before, shown);
 				return shown;
 			};
 
-			const removeStoryLocally = (storyId: string) =>
+			const removeStoryLocally = (storyId: string) => {
+				followOutputLink(findStory(storyId), undefined);
 				set((state) => {
 					const stories = state.stories.filter((story) => story.id !== storyId);
 					if (state.selectedStoryId !== storyId) {
@@ -269,6 +282,7 @@ export const useStoryStore = create<StoryStore>()(
 					const next = stories[Math.min(index, stories.length - 1)] ?? null;
 					return { stories, selectedStoryId: next?.id ?? null, selectedSceneId: null, reader: null };
 				});
+			};
 
 			/** Reads the story again (after a failed change, after a generation). A story the backend no longer knows leaves
 			 *  the list. Failures are reported. */

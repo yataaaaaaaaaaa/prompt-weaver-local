@@ -57,6 +57,9 @@ export type OutputsActions = {
 	/** The metadata of any output (the current one's record when it is shown, else api.getOutput), without showing it;
 	 *  null when it cannot be read (no notification: the caller says why). */
 	readRecord: (outputId: string) => Promise<OutputRecord | null>;
+	/** Reads the shown output's record again (its story link changed: backend StoryStore.linked_record); a failure
+	 *  keeps the record shown. */
+	refreshRecord: () => Promise<void>;
 	/** A finished generation: appends its id, makes it current with the returned record (no refetch). */
 	showGenerated: (record: OutputRecord) => void;
 	/** A finished generation shown elsewhere (a story scene's illustration): lists its id (filmstrip, Last) without
@@ -184,6 +187,20 @@ export const useOutputsStore = create<OutputsStore>()(
 						return await api.getOutput(outputId);
 					} catch {
 						return null;
+					}
+				},
+				refreshRecord: async () => {
+					const { currentId } = get();
+					if (currentId === null) {
+						return;
+					}
+					try {
+						const record = await api.getOutput(currentId);
+						if (get().currentId === currentId) {
+							set({ record });
+						}
+					} catch {
+						// The record shown stays (the next navigation reads it again).
 					}
 				},
 				ids: [],

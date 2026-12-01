@@ -16,7 +16,14 @@ Illustrations (THE variant rules, used by the API and by generation):
   already a variant only chooses it;
 - choosing takes one of the variants; removing one keeps the output on disk, and when it was the chosen one the latest
   remaining variant becomes the chosen one (none without variants);
-- deleting a scene or a story keeps its outputs (they stay normal outputs, with their OutputRecord.story link).
+- deleting a scene or a story keeps its outputs (they stay normal outputs).
+
+THE output -> scene link (OutputRecord.story, linked_record): an output belongs to the scene it was generated for (the
+`story` key its metadata got from the generation, with the titles of that time), else to the first scene (stories in
+creation order, scenes in reading order) that lists it as a variant: an output added by Add to story, "Use the current
+output", the co-writer's edit_variants or "Use as scene picture" is linked like a generated one. The second part is
+derived whenever a record is read, never written, so outputs added before this rule are linked too (no migration), and
+removing such a variant (or its scene) removes the link.
 
 Scenes: a new scene gets the title 'Scene <n>' (n = the scene count after adding) unless the request names one; a
 duplicate is inserted right after its original with every field, its variants and its chosen illustration, titled
@@ -38,6 +45,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from ..schemas import (
+    OutputRecord,
     OutputStory,
     Scene,
     SceneCreateRequest,
@@ -286,6 +294,28 @@ class StoryStore:
             story = self._loaded().find(story_id)
             scene = story.scenes[_scene_index(story, scene_id)]
         return OutputStory(story_id=story.id, scene_id=scene.id, story_title=story.title, scene_title=scene.title)
+
+    def output_link(self, output_id: str) -> OutputStory | None:
+        """The first scene listing the output as a variant (module docstring), with the current titles; None when no
+        scene does or the stories cannot be read."""
+        try:
+            with self._lock:
+                stories = self._loaded().items
+        except StoriesFileError:
+            return None
+        for story in stories:
+            for scene in story.scenes:
+                if any(variant.output_id == output_id for variant in scene.variants):
+                    return OutputStory(story_id=story.id, scene_id=scene.id, story_title=story.title, scene_title=scene.title)
+        return None
+
+    def linked_record(self, record: OutputRecord, output_id: str) -> OutputRecord:
+        """`record` with THE output -> scene link (module docstring): its own `story` when it was generated for a scene,
+        else the scene that lists it as a variant."""
+        if record.story is not None:
+            return record
+        link = self.output_link(output_id)
+        return record if link is None else record.model_copy(update={"story": link})
 
     def export_html(self, story_id: str) -> str:
         """The story as one self-contained HTML document (services/story_export.py): every chosen illustration

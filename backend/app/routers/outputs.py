@@ -25,8 +25,10 @@ def list_outputs(services: ServicesDep) -> OutputIndex:
 
 @router.get("/outputs/{output_id}", response_model=OutputRecord, responses={404: {"description": "Unknown output"}})
 def get_output(output_id: OutputId, services: ServicesDep) -> OutputRecord:
+    """The output's metadata, with its story scene (StoryStore.linked_record: generated for it, or one of its
+    variants)."""
     try:
-        return services.outputs.load(output_id)
+        return services.stories.linked_record(services.outputs.load(output_id), output_id)
     except OutputNotFound as exc:
         raise _unknown_output(output_id) from exc
 

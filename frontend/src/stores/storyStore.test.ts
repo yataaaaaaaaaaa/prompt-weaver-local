@@ -341,6 +341,32 @@ describe('illustrations', () => {
 	});
 });
 
+describe('the story link of the output shown in Create', () => {
+	it('reads the shown output again when it becomes or stops being a variant (its Details Story row)', async () => {
+		seeded();
+		const shown = sceneOutput('0000000007', { story: null });
+		useOutputsStore.setState({ ids: ['0000000007'], currentId: '0000000007', record: shown });
+		const linked = { ...shown, story: { story_id: STORY_ID, scene_id: SCENE_IDS[2], story_title: 'The lighthouse', scene_title: 'Calm' } };
+		const getOutput = vi.spyOn(api, 'getOutput').mockResolvedValue(linked);
+		const withVariant = story();
+		withVariant.scenes[2] = illustratedScene(['0000000007'], { id: SCENE_IDS[2], title: 'Calm' });
+		vi.spyOn(api, 'addSceneVariant').mockResolvedValue(withVariant);
+		vi.spyOn(api, 'chooseSceneVariant').mockResolvedValue(withVariant);
+
+		await stories().addVariant(STORY_ID, SCENE_IDS[2], '0000000007');
+		await vi.waitFor(() => expect(useOutputsStore.getState().record?.story?.scene_id).toBe(SCENE_IDS[2]));
+		expect(getOutput).toHaveBeenCalledTimes(1);
+
+		await stories().chooseVariant(STORY_ID, SCENE_IDS[2], '0000000007'); // still a variant: nothing to read
+		expect(getOutput).toHaveBeenCalledTimes(1);
+
+		getOutput.mockResolvedValue(shown);
+		vi.spyOn(api, 'removeSceneVariant').mockResolvedValue(story());
+		await stories().removeVariant(STORY_ID, SCENE_IDS[2], '0000000007');
+		await vi.waitFor(() => expect(useOutputsStore.getState().record?.story).toBeNull());
+	});
+});
+
 describe('addSceneFromOutput (Create)', () => {
 	const RECORD = sceneOutput('0000000007', {
 		story: null,

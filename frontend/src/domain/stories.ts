@@ -223,6 +223,12 @@ export function storyProgressText({ scenes, illustrated }: { scenes: number; ill
 }
 
 /** The variants of a scene whose output still exists, oldest first. */
+/** Whether a scene of the story lists the output as a variant (the backend links such an output to its scene:
+ *  StoryStore.linked_record). False without a story. */
+export function storyHasVariant(story: Pick<Story, 'scenes'> | null | undefined, outputId: string): boolean {
+	return story?.scenes.some((scene) => scene.variants.some((variant) => variant.output_id === outputId)) ?? false;
+}
+
 export function availableVariantIds(scene: Pick<Scene, 'variants'>, outputIds: ReadonlySet<string>): string[] {
 	return scene.variants.map((variant) => variant.output_id).filter((outputId) => outputIds.has(outputId));
 }

@@ -193,6 +193,42 @@ def test_generating_for_a_scene_records_the_link_and_chooses_the_new_variant(
     assert client.get(f"/api/outputs/{second.json()['output_id']}").json()["story"] == expected
 
 
+def test_an_output_added_to_a_scene_is_linked_like_a_generated_one_without_rewriting_it(
+    client: TestClient, app_paths: AppPaths, make_output: OutputFactory
+) -> None:
+    # Add to story / Use the current output / edit_variants add / Use as scene picture: THE link rule
+    # (StoryStore.linked_record) derives the link from the variants; the output's file is never rewritten.
+    output_id = "0000000007"
+    make_output(output_id)
+    before = metadata_on_disk(app_paths, output_id)
+    assert client.get(f"/api/outputs/{output_id}").json()["story"] is None
+
+    story = create_story(client, title="The lighthouse")
+    scene = add_scene(client, story["id"], title="Storm", output_id=output_id)["scenes"][0]
+
+    link = {"story_id": story["id"], "scene_id": scene["id"], "story_title": "The lighthouse", "scene_title": "Storm"}
+    assert client.get(f"/api/outputs/{output_id}").json()["story"] == link
+    assert metadata_on_disk(app_paths, output_id) == before  # migration-free: derived, never written
+    # The current titles; another variant of another scene does not move it (the first scene wins).
+    client.patch(f"/api/stories/{story['id']}/scenes/{scene['id']}", json={"title": "The storm"})
+    other = add_scene(client, story["id"], title="Calm")["scenes"][1]
+    client.post(f"/api/stories/{story['id']}/scenes/{other['id']}/variants", json={"output_id": output_id})
+    assert client.get(f"/api/outputs/{output_id}").json()["story"]["scene_title"] == "The storm"
+    # Removed from both scenes: no link any more.
+    for scene_id in (scene["id"], other["id"]):
+        client.delete(f"/api/stories/{story['id']}/scenes/{scene_id}/variants/{output_id}")
+    assert client.get(f"/api/outputs/{output_id}").json()["story"] is None
+
+
+def test_a_generated_output_keeps_the_scene_it_was_made_for(client: TestClient, fake_generator: FakeGenerator) -> None:
+    story = create_story(client, title="The lighthouse")
+    first, second = (add_scene(client, story["id"], title=title)["scenes"][-1] for title in ("Storm", "Calm"))
+    made = client.post("/api/generate", json={**GENERATE_REQUEST, "story": {"story_id": story["id"], "scene_id": second["id"]}}).json()
+    # Also a variant of the first scene now: still the scene it was made for.
+    client.post(f"/api/stories/{story['id']}/scenes/{first['id']}/variants", json={"output_id": made["output_id"]})
+    assert client.get(f"/api/outputs/{made['output_id']}").json()["story"]["scene_id"] == second["id"]
+
+
 def test_generating_for_an_unknown_scene_fails_before_generating(client: TestClient, fake_generator: FakeGenerator) -> None:
     story = create_story(client)
 
