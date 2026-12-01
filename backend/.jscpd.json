@@ -1,0 +1,7 @@
+{
+	"minTokens": 50,
+	"minLines": 5,
+	"format": ["python"],
+	"reporters": ["console"],
+	"gitignore": true
+}

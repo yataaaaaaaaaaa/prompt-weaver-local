@@ -17,7 +17,7 @@ import { SECTION_VIEWS } from './sectionViews';
 import { CommandPalette } from './CommandPalette';
 
 /** Marks each section's <main> with its id (the shell finds a section's element by it). */
-export const SECTION_ATTRIBUTE = 'data-section';
+const SECTION_ATTRIBUTE = 'data-section';
 
 const useStyles = makeStyles({
 	root: {

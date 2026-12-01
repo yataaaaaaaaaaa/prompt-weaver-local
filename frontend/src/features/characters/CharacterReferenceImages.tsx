@@ -13,7 +13,6 @@ import {
 	Caption1,
 	Image,
 	makeStyles,
-	mergeClasses,
 	tokens,
 	Tooltip,
 	useId,

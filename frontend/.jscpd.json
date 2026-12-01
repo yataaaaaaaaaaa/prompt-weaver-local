@@ -1,0 +1,19 @@
+{
+	"minTokens": 50,
+	"minLines": 5,
+	"format": [
+		"typescript",
+		"tsx"
+	],
+	"ignore": [
+		"**/*.gen.ts",
+		"**/*.test.ts",
+		"**/*.test.tsx",
+		"**/test/**"
+	],
+	"reporters": [
+		"console"
+	],
+	"absolute": false,
+	"gitignore": true
+}

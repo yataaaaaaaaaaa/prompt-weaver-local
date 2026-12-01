@@ -16,7 +16,6 @@ import {
 	AUTHOR,
 	closeButton,
 	detailSection,
-	imageDetail,
 	loraRow,
 	openImage,
 	openImages,

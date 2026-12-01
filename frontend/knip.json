@@ -1,0 +1,7 @@
+{
+	"$schema": "https://unpkg.com/knip@5/schema.json",
+	"entry": ["src/main.tsx", "electron/*.cjs", "scripts/*.mjs", "e2e/**/*.spec.ts", "e2e/support/*.ts", "playwright*.config.ts", "vite.config.ts"],
+	"project": ["src/**/*.{ts,tsx}", "electron/**/*.cjs", "e2e/**/*.ts", "scripts/**/*.mjs"],
+	"ignore": ["src/api/schema.gen.ts"],
+	"ignoreDependencies": ["@types/pngjs"]
+}

@@ -178,3 +178,25 @@ export const regionFocusRing: GriffelStyle = {
 export function itemFocusRing(options?: Parameters<typeof createFocusOutlineStyle>[0]): GriffelStyle {
 	return { position: 'relative', ...createFocusOutlineStyle(options) };
 }
+
+/** A collapsed pane as a narrow strip (Create's regions, the section dock): its column of commands and its vertical
+ *  name. */
+export const collapsedStrip = {
+	strip: {
+		display: 'flex',
+		flexDirection: 'column',
+		alignItems: 'center',
+		gap: tokens.spacingVerticalS,
+		flex: 1,
+		minHeight: 0,
+		paddingTop: tokens.spacingVerticalS,
+		paddingBottom: tokens.spacingVerticalS,
+		overflow: 'hidden',
+	},
+	label: {
+		writingMode: 'vertical-rl',
+		whiteSpace: 'nowrap',
+		color: tokens.colorNeutralForeground3,
+		...typographyStyles.caption1Strong,
+	},
+} as const satisfies Record<string, GriffelStyle>;

@@ -47,7 +47,7 @@ const useStyles = makeStyles({
 });
 
 /** 'Face detector (optional)': what a need is, and whether the edit runs without it. */
-export function needTitle(need: Pick<EditNeed, 'label' | 'required'>): string {
+function needTitle(need: Pick<EditNeed, 'label' | 'required'>): string {
 	return need.required ? need.label : `${need.label} (optional)`;
 }
 

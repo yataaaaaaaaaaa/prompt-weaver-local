@@ -11,7 +11,6 @@ import {
 	imageResource,
 	KIM_LORA,
 	KIM_RESOURCE,
-	NAME_ONLY_RESOURCE,
 	remoteImage,
 	resolvedResource,
 } from '../test/imageLibraryData';

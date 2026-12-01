@@ -7,7 +7,9 @@ An edit's progress is the generation task's (GenerationTaskEvent on /ws/tasks); 
 
 from __future__ import annotations
 
-from typing import Annotated
+from collections.abc import Callable
+
+from typing import Annotated, TypeVar
 
 from fastapi import APIRouter, HTTPException, Path, Query
 
@@ -59,19 +61,22 @@ def edit_requirements(
 @router.post("/detect-pose", response_model=PoseDetection, responses={**_UNKNOWN, **_NOT_READY})
 def detect_pose(request: EditDetectionRequest, services: ServicesDep) -> PoseDetection:
     """The OpenPose body pose of every person of the output's picture (DWPose, on the CPU)."""
-    try:
-        return services.edits.detect_pose(request.output_id)
-    except UnknownEditSource as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except (EditNotReady, EditFailed) as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return _detection(lambda: services.edits.detect_pose(request.output_id))
 
 
 @router.post("/detect-faces", response_model=FaceDetection, responses={**_UNKNOWN, **_NOT_READY})
 def detect_faces(request: EditDetectionRequest, services: ServicesDep) -> FaceDetection:
     """The faces of the output's picture (the anime face detector, on the CPU), best first."""
+    return _detection(lambda: services.edits.detect_faces(request.output_id))
+
+
+_Detection = TypeVar("_Detection")
+
+
+def _detection(detect: Callable[[], _Detection]) -> _Detection:
+    """A detection's errors as HTTP: 404 for an unknown output, 409 when the annotator is missing or failed."""
     try:
-        return services.edits.detect_faces(request.output_id)
+        return detect()
     except UnknownEditSource as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except (EditNotReady, EditFailed) as exc:

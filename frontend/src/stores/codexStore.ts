@@ -73,6 +73,22 @@ const abandonedCalls = new Set<string>();
 export const useCodexStore = create<CodexStore>()((set, get) => {
 	let statusToken = 0;
 
+	/** Reads the status with `request` (the answer of an older read is ignored); failures: statusLoad 'failed'. */
+	const readStatus = async (request: () => Promise<CodexStatus>): Promise<void> => {
+		const token = ++statusToken;
+		set({ statusLoad: 'loading', statusError: null });
+		try {
+			const status = await request();
+			if (token === statusToken) {
+				set({ status, statusLoad: 'ready' });
+			}
+		} catch (error) {
+			if (token === statusToken) {
+				set({ statusLoad: 'failed', statusError: describeError(error) });
+			}
+		}
+	};
+
 	const applyConversation = (conversation: CodexConversation) =>
 		set((state) => withConversation({ conversations: state.conversations, byStory: state.byStory }, conversation));
 
@@ -100,34 +116,10 @@ export const useCodexStore = create<CodexStore>()((set, get) => {
 			if (!refresh && (get().statusLoad === 'loading' || get().statusLoad === 'ready')) {
 				return;
 			}
-			const token = ++statusToken;
-			set({ statusLoad: 'loading', statusError: null });
-			try {
-				const status = await api.codexStatus(refresh);
-				if (token === statusToken) {
-					set({ status, statusLoad: 'ready' });
-				}
-			} catch (error) {
-				if (token === statusToken) {
-					set({ statusLoad: 'failed', statusError: describeError(error) });
-				}
-			}
+			await readStatus(() => api.codexStatus(refresh));
 		},
 
-		setCodexPath: async (path) => {
-			const token = ++statusToken;
-			set({ statusLoad: 'loading', statusError: null });
-			try {
-				const status = await api.updateCodexSettings({ path: path?.trim() || null });
-				if (token === statusToken) {
-					set({ status, statusLoad: 'ready' });
-				}
-			} catch (error) {
-				if (token === statusToken) {
-					set({ statusLoad: 'failed', statusError: describeError(error) });
-				}
-			}
-		},
+		setCodexPath: (path) => readStatus(() => api.updateCodexSettings({ path: path?.trim() || null })),
 
 		setModel: async (model) => {
 			try {

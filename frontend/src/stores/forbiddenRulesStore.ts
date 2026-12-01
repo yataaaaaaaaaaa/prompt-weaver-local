@@ -303,7 +303,7 @@ let highlightsMemo: {
 
 /** Highlights of every sub-prompt against the association source, computed once per (categories, rules, source,
  *  active character): a source from the character's pinned categories (Used sub-prompts list) is locked. */
-export function selectForbiddenHighlights(
+function selectForbiddenHighlights(
 	categories: readonly Category[],
 	rules: readonly ForbiddenRule[],
 	source: AssociationEndpoint | null,

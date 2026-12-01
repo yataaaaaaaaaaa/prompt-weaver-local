@@ -11,11 +11,11 @@ import type { CategoryKey } from '../../domain/categories';
 import { BOARD_CARD_ATTRIBUTE } from './boardInteraction';
 
 /** Pointer travel before a press on the handle becomes a drag (a plain click never moves anything). */
-export const DRAG_THRESHOLD_PX = 4;
+const DRAG_THRESHOLD_PX = 4;
 /** Height of the zones at the top / bottom of the board where a drag scrolls the grid. */
-export const AUTO_SCROLL_EDGE_PX = 56;
+const AUTO_SCROLL_EDGE_PX = 56;
 /** Fastest auto-scroll step, per animation frame (at the very edge). */
-export const AUTO_SCROLL_MAX_STEP_PX = 20;
+const AUTO_SCROLL_MAX_STEP_PX = 20;
 
 /** What the board draws while a card is dragged. */
 export type BoardDragView = {

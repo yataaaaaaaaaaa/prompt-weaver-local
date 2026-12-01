@@ -14,33 +14,33 @@
 // The dock can be collapsed (`dockCollapsed`, its owner's state): it becomes a narrow strip with an 'Expand <dock>'
 // button and its vertical name, and the detail panel takes the room back; the panel stays mounted (hidden), so it keeps
 // its state. Collapsing moves the focus from the panel to the Expand button, expanding moves it to the dock.
-import { Button, makeStyles, mergeClasses, Tooltip, tokens, typographyStyles } from '@fluentui/react-components';
+import { Button, makeStyles, mergeClasses, Tooltip, tokens } from '@fluentui/react-components';
 import { PanelRightExpandRegular } from '@fluentui/react-icons';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { F6_REGION_ATTRIBUTE } from '../app/sections';
-import { radius, regionFocusRing, space, surfaces } from './design';
+import { radius, regionFocusRing, space, surfaces, collapsedStrip } from './design';
 import { EXPAND_DOCK_ATTRIBUTE, expandDockLabel } from './dockLabels';
 import { useTextStyles } from './Surface';
 
 /** Width of the detail panel: about a third of the section, at least 360 px and at most 560 px. */
-export const DETAIL_PANEL_WIDTH = 'clamp(360px, 34%, 560px)';
+const DETAIL_PANEL_WIDTH = 'clamp(360px, 34%, 560px)';
 /** At least the width of the detail panel, as a length of the window (its share of the whole window, a little more
  *  than of the section beside the rail): what keeps something at the window's end edge clear of the panel (toasts). */
 export const DETAIL_PANEL_WINDOW_INSET = 'clamp(360px, 34vw, 560px)';
 /** Width of the detail panel next to a dock (both share the room the results leave). */
-export const DOCKED_DETAIL_PANEL_WIDTH = 'clamp(320px, 28%, 480px)';
+const DOCKED_DETAIL_PANEL_WIDTH = 'clamp(320px, 28%, 480px)';
 /** Width of the navigation pane before the results. */
-export const NAVIGATION_PANE_WIDTH = 'clamp(200px, 18%, 280px)';
+const NAVIGATION_PANE_WIDTH = 'clamp(200px, 18%, 280px)';
 const DOCK_MIN_WIDTH = '300px';
 const DOCK_SHARE_PERCENT = 26;
 const DOCK_MAX_WIDTH = '420px';
 /** Width of the dock after the detail panel. */
-export const DOCK_PANEL_WIDTH = `clamp(${DOCK_MIN_WIDTH}, ${DOCK_SHARE_PERCENT}%, ${DOCK_MAX_WIDTH})`;
+const DOCK_PANEL_WIDTH = `clamp(${DOCK_MIN_WIDTH}, ${DOCK_SHARE_PERCENT}%, ${DOCK_MAX_WIDTH})`;
 /** At least the width of an expanded dock, as a length of the window (its share of the whole window, a little more
  *  than of the section beside the rail): what keeps something at the window's end edge clear of the dock (toasts). */
 export const DOCK_WINDOW_INSET = `clamp(${DOCK_MIN_WIDTH}, ${DOCK_SHARE_PERCENT}vw, ${DOCK_MAX_WIDTH})`;
 /** Width of a collapsed dock (its strip). */
-export const COLLAPSED_DOCK_WIDTH = '48px';
+const COLLAPSED_DOCK_WIDTH = '48px';
 
 type DockState = 'none' | 'expanded' | 'collapsed';
 
@@ -119,23 +119,8 @@ const useStyles = makeStyles({
 	hidden: {
 		display: 'none',
 	},
-	strip: {
-		display: 'flex',
-		flexDirection: 'column',
-		alignItems: 'center',
-		gap: tokens.spacingVerticalS,
-		flex: 1,
-		minHeight: 0,
-		paddingTop: tokens.spacingVerticalS,
-		paddingBottom: tokens.spacingVerticalS,
-		overflow: 'hidden',
-	},
-	stripLabel: {
-		writingMode: 'vertical-rl',
-		whiteSpace: 'nowrap',
-		color: tokens.colorNeutralForeground3,
-		...typographyStyles.caption1Strong,
-	},
+	strip: collapsedStrip.strip,
+	stripLabel: collapsedStrip.label,
 	results: {
 		// Positioned: what the results scroll inside it (src/features/categories/scrollWithin.ts) is measured from it.
 		position: 'relative',

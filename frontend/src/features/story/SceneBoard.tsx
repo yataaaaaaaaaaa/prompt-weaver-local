@@ -23,9 +23,9 @@ import { STORY_LABELS } from './storyLabels';
 import { radius, surfaces } from '../../ui/design';
 
 /** Marks the grid item of a scene card (value: the scene id): the drag controller finds the card under the pointer. */
-export const SCENE_CARD_ATTRIBUTE = 'data-scene-card';
+const SCENE_CARD_ATTRIBUTE = 'data-scene-card';
 /** The narrowest a scene card gets. */
-export const SCENE_CARD_MIN_WIDTH = '220px';
+const SCENE_CARD_MIN_WIDTH = '220px';
 
 const useStyles = makeStyles({
 	root: {

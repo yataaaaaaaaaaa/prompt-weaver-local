@@ -9,10 +9,10 @@ import { useSessionStore } from '../stores/sessionStore';
 import { useRailStyles } from './railStyles';
 
 /** Accessible name of the button (the e2e suite finds it by this name). */
-export const ABOUT_LABEL = 'About';
+const ABOUT_LABEL = 'About';
 /** The popover lines start with these (the visual baselines mask them: they differ between runs). */
-export const DATA_DIRECTORY_PREFIX = 'Data directory: ';
-export const BACKEND_PREFIX = 'Backend: ';
+const DATA_DIRECTORY_PREFIX = 'Data directory: ';
+const BACKEND_PREFIX = 'Backend: ';
 
 const useStyles = makeStyles({
 	surface: {
@@ -35,7 +35,7 @@ const useStyles = makeStyles({
 });
 
 /** The 'About' popover lines: the data directory (an em dash before the session is ready) and the backend. */
-export function aboutLines(dataDir: string): { dataDirectory: string; backend: string } {
+function aboutLines(dataDir: string): { dataDirectory: string; backend: string } {
 	return { dataDirectory: `${DATA_DIRECTORY_PREFIX}${dataDir || '—'}`, backend: `${BACKEND_PREFIX}${BACKEND_URL}` };
 }
 

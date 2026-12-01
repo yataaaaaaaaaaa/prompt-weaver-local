@@ -31,7 +31,7 @@ import { radius, surfaces, itemFocusRing } from '../../ui/design';
 import { imageLabel } from './imageLabels';
 
 /** Narrowest thumbnail column of the grids (more columns as the section grows). */
-export const THUMBNAIL_MIN_WIDTH = '200px';
+const THUMBNAIL_MIN_WIDTH = '200px';
 
 const useStyles = makeStyles({
 	root: {

@@ -8,7 +8,7 @@
 //   detailOpenerProps(key); an item no longer listed sends the focus to the results region instead.
 // While nothing is selected a detail panel shows an EmptyState (src/ui/EmptyState.tsx): what to pick and what the
 // panel will show then.
-import { Button, makeStyles, tokens, Tooltip, typographyStyles } from '@fluentui/react-components';
+import { Button, makeStyles, tokens, Tooltip, typographyStyles, type GriffelStyle } from '@fluentui/react-components';
 import { DismissRegular } from '@fluentui/react-icons';
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { F6_REGION_ATTRIBUTE } from '../app/sections';
@@ -108,3 +108,21 @@ export function DetailPanel({ itemKey, title, onClose, children }: DetailPanelPr
 		</div>
 	);
 }
+
+/** The overview of an item in a detail panel (a model, an image): its facts in a column and its badges in a row (the
+ *  quiet badges' own padding hangs into the start margin). */
+export const detailOverview = {
+	facts: {
+		display: 'flex',
+		flexDirection: 'column',
+		gap: tokens.spacingVerticalS,
+		minWidth: 0,
+	},
+	badges: {
+		display: 'flex',
+		flexWrap: 'wrap',
+		columnGap: tokens.spacingHorizontalS,
+		rowGap: tokens.spacingVerticalXXS,
+		marginLeft: `calc(-1 * ${tokens.spacingHorizontalXS})`,
+	},
+} as const satisfies Record<string, GriffelStyle>;

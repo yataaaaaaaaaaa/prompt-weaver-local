@@ -16,7 +16,7 @@ import { useMemo } from 'react';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { api } from '../api/client';
-import type { FavoriteImage, ImagePeriod, ImageSort, LoraWeight, RemoteImage } from '../api/types';
+import type { FavoriteImage, ImagePeriod, ImageSort, RemoteImage } from '../api/types';
 import { subPromptKeyOf, type CategoryKey } from '../domain/categories';
 import {
 	appliedLoraWeight,

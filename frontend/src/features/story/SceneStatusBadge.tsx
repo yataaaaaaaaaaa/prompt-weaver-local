@@ -6,7 +6,7 @@ import { ArrowSyncCircleRegular, CheckmarkCircleRegular, ClockRegular, ImageOffR
 import type { ReactElement } from 'react';
 import type { SceneStatus } from '../../domain/stories';
 
-export const SCENE_STATUS_LABELS: Readonly<Record<SceneStatus, string>> = {
+const SCENE_STATUS_LABELS: Readonly<Record<SceneStatus, string>> = {
 	generating: 'Generating',
 	queued: 'Queued',
 	illustrated: 'Illustrated',

@@ -20,7 +20,7 @@ const useStyles = makeStyles({
 	},
 });
 
-export const REORDER_HINT = 'Drag to move, or use the arrow keys, Home and End';
+const REORDER_HINT = 'Drag to move, or use the arrow keys, Home and End';
 
 export type ReorderHandleProps = {
 	/** The card's key (its grid item's attribute value). */

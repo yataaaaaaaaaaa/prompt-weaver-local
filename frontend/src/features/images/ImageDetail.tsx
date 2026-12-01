@@ -24,7 +24,7 @@ import { selectImage, selectIsFavorite, useImageLibraryStore } from '../../store
 import { PictureActionsMenu } from '../pictures/PictureActionsMenu';
 import { radius, surfaces } from '../../ui/design';
 import { PaneGrid, PaneSection } from '../../ui/PaneLayout';
-import { DetailPanel } from '../../ui/DetailPanel';
+import { DetailPanel, detailOverview } from '../../ui/DetailPanel';
 import { BaseModelBadge, NotSupportedLocallyBadge, NsfwBadge } from '../models/ModelBadges';
 import { imageLabel, siteName } from './imageLabels';
 import { ImageCheckpointSection, ImageLorasSection } from './ImageResources';
@@ -69,19 +69,8 @@ const useStyles = makeStyles({
 		height: 'auto',
 		maxHeight: 'min(480px, 42vh)',
 	},
-	facts: {
-		display: 'flex',
-		flexDirection: 'column',
-		gap: tokens.spacingVerticalS,
-		minWidth: 0,
-	},
-	badges: {
-		display: 'flex',
-		flexWrap: 'wrap',
-		columnGap: tokens.spacingHorizontalS,
-		rowGap: tokens.spacingVerticalXXS,
-		marginLeft: `calc(-1 * ${tokens.spacingHorizontalXS})`,
-	},
+	facts: detailOverview.facts,
+	badges: detailOverview.badges,
 	actions: {
 		display: 'flex',
 		alignItems: 'center',

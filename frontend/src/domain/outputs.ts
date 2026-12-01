@@ -6,7 +6,7 @@ import { basename } from './paths';
 import { formatWeight } from './text';
 
 /** Output files are named <10-digit id>.png / .json. */
-export const OUTPUT_ID_DIGITS = 10;
+const OUTPUT_ID_DIGITS = 10;
 
 const OUTPUT_ID_PATTERN = /^\d+$/;
 

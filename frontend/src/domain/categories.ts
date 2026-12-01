@@ -62,7 +62,7 @@ export function isActivationTriggered(activationText: string, selectedPromptText
 	return terms.length === 0 || terms.some((term) => selectedPromptTexts.some((text) => textContains(text, term)));
 }
 
-export const NEW_CATEGORY_NAME = 'new category';
+const NEW_CATEGORY_NAME = 'new category';
 
 export function makeSubPrompt(text = ''): SubPrompt {
 	return { text, state: 'normal', extraLoraIds: [] };
@@ -94,7 +94,7 @@ export function sortCategories(categories: readonly Category[]): Category[] {
 // Bulk editor text: sub-prompt texts separated by a line containing only '|'
 // ---------------------------------------------------------------------------
 
-export const BULK_SEPARATOR = '\n|\n';
+const BULK_SEPARATOR = '\n|\n';
 
 export function joinBulkText(subPrompts: readonly Pick<SubPrompt, 'text'>[]): string {
 	return subPrompts.map((subPrompt) => subPrompt.text).join(BULK_SEPARATOR);
@@ -110,7 +110,7 @@ export function splitBulkText(text: string): string[] {
 // ---------------------------------------------------------------------------
 
 /** Priority of a new category and of stored/imported data without a usable priority. */
-export const DEFAULT_PRIORITY = 1;
+const DEFAULT_PRIORITY = 1;
 
 /** Priority given as a number or as text (typed in the priority field, legacy app_state.json strings);
  *  null when it is not a finite number (decimals allowed: '2.5'). */

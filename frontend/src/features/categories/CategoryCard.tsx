@@ -25,7 +25,7 @@ import { boardScrollerOf, scrollIntoContainer } from './scrollWithin';
 import { SubPromptList } from './SubPromptList';
 
 /** The tallest a card gets: longer sub-prompt lists scroll inside it. */
-export const CARD_MAX_HEIGHT = '400px';
+const CARD_MAX_HEIGHT = '400px';
 
 const useStyles = makeStyles({
 	card: {

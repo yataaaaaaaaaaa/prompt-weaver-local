@@ -53,7 +53,7 @@ const useStyles = makeStyles({
 });
 
 /** 'Scene 2 of 5 · The storm' (the scene of the run being generated). */
-export function storyGenerationText(generation: StoryGeneration, sceneTitle: string | null): string {
+function storyGenerationText(generation: StoryGeneration, sceneTitle: string | null): string {
 	const position = Math.min(generation.completed + 1, generation.total);
 	return `Scene ${position} of ${generation.total}${sceneTitle ? ` · ${sceneTitle}` : ''}`;
 }

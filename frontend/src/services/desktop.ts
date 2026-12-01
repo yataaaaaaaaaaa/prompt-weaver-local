@@ -25,7 +25,7 @@ export type WindowChrome = {
 };
 
 /** The browser (no desktop app): no backdrop material, the browser's own frame. */
-export const BROWSER_WINDOW_CHROME: WindowChrome = { material: 'none', titleBar: 'native' };
+const BROWSER_WINDOW_CHROME: WindowChrome = { material: 'none', titleBar: 'native' };
 
 export type DesktopBridge = {
 	platform: string;

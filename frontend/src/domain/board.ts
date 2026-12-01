@@ -254,7 +254,7 @@ export function filterRevealing(filter: BoardFilter, facts: CategoryFilterFacts 
 
 /** Windows whose tops are at most this far apart belong to the same row of the legacy layout (users lined their
  *  windows up by hand: tops a few pixels apart; a window placed a third of a window lower started a new row). */
-export const LEGACY_ROW_TOLERANCE_PX = 64;
+const LEGACY_ROW_TOLERANCE_PX = 64;
 
 type PlacedWindow = { key: CategoryKey; layout: LegacyWindowLayout };
 

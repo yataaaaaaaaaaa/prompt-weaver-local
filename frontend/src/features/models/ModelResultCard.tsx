@@ -47,7 +47,7 @@ const useStyles = makeStyles({
 
 /** The meta line of a tile: 'by <creator>' and the download count, compact ('120.4K'; read in full by assistive
  *  technology and in the tooltip). */
-export function ModelTileMeta({ model }: { model: RemoteModel }): JSX.Element {
+function ModelTileMeta({ model }: { model: RemoteModel }): JSX.Element {
 	const styles = useStyles();
 	const visuallyHidden = useVisuallyHiddenClass();
 	const full = formatDownloads(model.download_count);
@@ -71,7 +71,7 @@ export function modelDescriptionText(model: RemoteModel): string {
 
 /** The shared VersionStatusBadge, except: no badge for 'remote' (the card offers 'Download and use'), and 'Selected'
  *  for a library entry selected for generation. Shared by the result cards and the detail panel. */
-export function ResultStatusBadge({ model, status, reasonInTooltip = false }: { model: RemoteModel; status: VersionStatus; reasonInTooltip?: boolean }): JSX.Element | null {
+function ResultStatusBadge({ model, status, reasonInTooltip = false }: { model: RemoteModel; status: VersionStatus; reasonInTooltip?: boolean }): JSX.Element | null {
 	const styles = useStyles();
 	const selected = useLibraryStore(selectIsEntrySelected(model.kind, status.libraryEntryId));
 	if (status.kind === 'remote') {

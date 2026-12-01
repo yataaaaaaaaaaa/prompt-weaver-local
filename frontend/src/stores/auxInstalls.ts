@@ -12,7 +12,7 @@ import { downloadTitleOf, TERMINAL_TASK_STAGES, useTasksStore } from './tasksSto
 export type InstallFailures = Readonly<Record<string, Readonly<Record<string, string>>>>;
 
 /** Why a download failed (its error event's message; DOWNLOAD_FAILED without one). */
-export function downloadProblem(event: TaskEvent): string {
+function downloadProblem(event: TaskEvent): string {
 	return event.message || DOWNLOAD_FAILED;
 }
 

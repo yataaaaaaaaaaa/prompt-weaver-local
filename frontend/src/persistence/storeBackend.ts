@@ -14,7 +14,7 @@ export interface StoreBackend {
 	remove(name: string): Promise<void>;
 }
 
-export const httpStoreBackend: StoreBackend = {
+const httpStoreBackend: StoreBackend = {
 	read: (name) => api.readStore(name),
 	write: (name, envelope) => api.writeStore(name, envelope),
 	remove: (name) => api.deleteStore(name),

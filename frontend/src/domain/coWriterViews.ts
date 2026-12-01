@@ -60,7 +60,7 @@ function loraEntry(library: readonly LoRASpec[], loraId: string): LoRASpec | nul
 }
 
 /** LoRAs with their names: [{lora_id, name, weight}] ('(not in the library)' for a missing one). */
-export function namedLoras(items: readonly LoraWeight[], library: readonly LoRASpec[]) {
+function namedLoras(items: readonly LoraWeight[], library: readonly LoRASpec[]) {
 	return items.map((item) => ({ lora_id: item.id, name: loraEntry(library, item.id)?.name ?? '(not in the library)', weight: item.weight }));
 }
 
@@ -320,7 +320,7 @@ const EDIT_PRESETS_FOR_CODEX = {
 const SOURCE_TEXT: Readonly<Record<LoraSource, string>> = { character: 'character', scene: 'scene', selection: 'selected in Create', prompt: 'sub-prompt (default weight)' };
 
 /** The LoRAs of a built request with their weights and where each comes from. */
-export function requestLoras(built: BuiltGenerationRequest) {
+function requestLoras(built: BuiltGenerationRequest) {
 	return (built.request.loras ?? []).map((lora) => ({ name: lora.name, weight: lora.weight, from: SOURCE_TEXT[loraSourceOf(built.loras, lora.id)] }));
 }
 

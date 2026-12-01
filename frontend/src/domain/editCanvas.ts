@@ -22,7 +22,7 @@ export function clampBrushRadius(radius: number): number {
 	return Math.min(BRUSH_RADIUS.max, Math.max(BRUSH_RADIUS.min, Math.round(radius)));
 }
 
-export function clampToPicture(point: Point, size: ImageSize): Point {
+function clampToPicture(point: Point, size: ImageSize): Point {
 	return { x: Math.min(size.width, Math.max(0, point.x)), y: Math.min(size.height, Math.max(0, point.y)) };
 }
 
@@ -216,7 +216,7 @@ export type CanvasView = { scale: number; x: number; y: number };
 
 export const ZOOM = { min: 0.05, max: 8, step: 1.25 } as const;
 
-export function clampScale(scale: number): number {
+function clampScale(scale: number): number {
 	return Math.min(ZOOM.max, Math.max(ZOOM.min, scale));
 }
 

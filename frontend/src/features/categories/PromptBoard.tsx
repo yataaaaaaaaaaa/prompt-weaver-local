@@ -27,7 +27,7 @@ import { useBoardDrag } from './useBoardDrag';
 import { useVisuallyHiddenClass } from '../../ui/visuallyHidden';
 
 /** The narrowest a grid column gets (a narrower board shows one column as wide as the board). */
-export const BOARD_CARD_MIN_WIDTH = '280px';
+const BOARD_CARD_MIN_WIDTH = '280px';
 
 const useStyles = makeStyles({
 	root: {

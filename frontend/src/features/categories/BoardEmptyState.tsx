@@ -10,7 +10,7 @@ import { useNavigationStore } from '../../stores/navigationStore';
 import { EmptyState } from '../../ui/EmptyState';
 
 /** No category at all (first run). */
-export function NoCategoriesState(): JSX.Element {
+function NoCategoriesState(): JSX.Element {
 	const addCategory = useCategoriesStore((state) => state.addCategory);
 	const showSection = useNavigationStore((state) => state.showSection);
 	return (
@@ -39,7 +39,7 @@ export function NoCategoriesState(): JSX.Element {
 }
 
 /** Categories exist but the search / state filter hides them all. */
-export function NoMatchState(): JSX.Element {
+function NoMatchState(): JSX.Element {
 	const query = useBoardStore((state) => state.filter.query.trim());
 	const stateFilter = useBoardStore((state) => state.filter.state);
 	const clearFilter = useBoardStore((state) => state.clearFilter);

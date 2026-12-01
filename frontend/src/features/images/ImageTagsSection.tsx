@@ -37,7 +37,7 @@ const useStyles = makeStyles({
 });
 
 /** What picking tags does (the tooltip of Add to category). */
-export const TAGS_HINT = 'Select tags to add only those; with none selected, every tag is added.';
+const TAGS_HINT = 'Select tags to add only those; with none selected, every tag is added.';
 
 /** One menu item per category (subscribes to the categories only while the menu is open). */
 function CategoryMenuItems({ onPick }: { onPick: (key: CategoryKey) => void }): JSX.Element {

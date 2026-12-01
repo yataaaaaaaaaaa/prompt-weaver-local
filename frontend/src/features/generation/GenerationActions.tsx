@@ -35,7 +35,7 @@ const useStyles = makeStyles({
 });
 
 /** The Generate button's label: its accessible name too. */
-export function generateLabel(generating: boolean): string {
+function generateLabel(generating: boolean): string {
 	return generating ? GENERATION_ACTION_NAMES.generating : GENERATION_ACTION_NAMES.generate;
 }
 

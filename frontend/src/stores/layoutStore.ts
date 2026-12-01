@@ -96,9 +96,5 @@ export const useLayoutStore = create<LayoutStore>()(
 // Selectors / hooks
 // ---------------------------------------------------------------------------
 
-export function useIsRegionCollapsed(region: CreateRegionId): boolean {
-	return useLayoutStore((state) => state.collapsed[region]);
-}
-
 /** The end inset that keeps something clear of the generation panel (domain/layout.ts generationPanelInset). */
 export const selectGenerationPanelInset = (state: LayoutState): number => generationPanelInset(state);

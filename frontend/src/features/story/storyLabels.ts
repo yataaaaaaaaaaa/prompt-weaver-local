@@ -68,11 +68,6 @@ export function sceneCardName(position: number, title: string): string {
 	return `Scene ${position}: ${title}`;
 }
 
-/** The accessible name of a scene card's reorder handle. */
-export function reorderSceneName(title: string): string {
-	return `Reorder ${title}`;
-}
-
 /** The name of a scene's illustration (alt text; the HTML export uses the same words). */
 export function sceneIllustrationName(title: string): string {
 	return `Illustration of ${title}`;

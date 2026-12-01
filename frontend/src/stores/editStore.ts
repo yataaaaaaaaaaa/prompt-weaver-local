@@ -191,7 +191,7 @@ export type EditActions = {
 
 export type EditStore = EditState & EditActions;
 
-export const EDIT_FAILED_TITLE = 'Edit failed';
+const EDIT_FAILED_TITLE = 'Edit failed';
 
 /** The model path the source's edits run with (its own model, else the selected one), or null. */
 function sourceModelPath(record: OutputRecord | null): string | null {
@@ -606,7 +606,7 @@ export const selectOperationSupport =
 export const selectFace = (state: Pick<EditState, 'faces' | 'faceIndex'>): FaceRegion | null =>
 	state.faceIndex === null ? null : (state.faces.items[state.faceIndex] ?? null);
 
-export function selectCanvasInputs(state: EditState): EditCanvasInputs {
+function selectCanvasInputs(state: EditState): EditCanvasInputs {
 	return {
 		size: state.session?.size ?? { width: 1, height: 1 },
 		strokes: state.mask.done,

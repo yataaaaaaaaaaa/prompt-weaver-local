@@ -22,7 +22,7 @@ import { tokens } from '@fluentui/react-theme';
 import { surfaces } from './calmTokens';
 
 export { VISUAL_STATES, strongestVisualState, type VisualState } from '../domain/visualStates';
-import { VISUAL_STATES, type VisualState } from '../domain/visualStates';
+import type { VisualState } from '../domain/visualStates';
 
 export type StateColors = {
 	/** The accent bar on the start edge of a row or a card (the ring of a chip). */

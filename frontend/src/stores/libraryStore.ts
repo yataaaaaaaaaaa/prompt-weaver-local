@@ -4,7 +4,6 @@
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { useShallow } from 'zustand/react/shallow';
 import type { InstalledModel, LoraWeight, LoRASpec, ModelSpec } from '../api/types';
 import { isRecord } from '../domain/guards';
 import {

@@ -77,7 +77,7 @@ export const ADD_DETAIL_RESOURCE = imageResource({ name: 'add_detail', weight: 1
 /** 'kim_v_1' at weight 0.6 (AutoV3 hash): resolves to KIM_LORA, not in any library. */
 export const KIM_RESOURCE = imageResource({ name: 'kim_v_1', weight: 0.6, hash: '1921d0925550' });
 /** A LoRA published by name only (inline tag, no hash, no weight): cannot be resolved remotely. */
-export const NAME_ONLY_RESOURCE = imageResource({ name: 'realistic filter [IL]', weight: null, hash: null });
+const NAME_ONLY_RESOURCE = imageResource({ name: 'realistic filter [IL]', weight: null, hash: null });
 /** The checkpoint (AutoV2 hash of 'Model hash'). */
 export const CHILLOUT_RESOURCE = imageResource({ kind: 'checkpoint', name: 'chilloutmix_NiPrunedFp32Fix', weight: null, hash: 'fc2511737a' });
 

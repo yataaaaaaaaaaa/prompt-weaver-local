@@ -24,7 +24,7 @@ const useStyles = makeStyles({
 	},
 });
 
-export const COPY_TRIGGER_WORDS_LABEL = 'Copy trigger words';
+const COPY_TRIGGER_WORDS_LABEL = 'Copy trigger words';
 
 export function TriggerWords({ words }: { words: readonly string[] }): JSX.Element | null {
 	const styles = useStyles();

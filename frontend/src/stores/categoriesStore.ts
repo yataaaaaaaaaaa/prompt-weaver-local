@@ -21,15 +21,13 @@ import {
 	type Category,
 	type CategoryKey,
 	type CategoryState,
-	type CategoryUiState,
 	type SubPrompt,
 	type SubPromptKey,
 	type SubPromptState,
-	type SubPromptUiState,
 } from '../domain/categories';
 import { characterCategories, type CharacterGenerationInput } from '../domain/characters';
 import type { ForbiddenRule } from '../domain/forbiddenRules';
-import { buildReachabilitySnapshot, categoryUiStateOf, subPromptUiStateOf, type ReachabilitySnapshot } from '../domain/reachability';
+import { buildReachabilitySnapshot, type ReachabilitySnapshot } from '../domain/reachability';
 import { uniqueStrings } from '../domain/text';
 import { persistedStoreOptions } from '../persistence/persist';
 import { STORE_NAMES } from '../persistence/storeNames';
@@ -313,10 +311,6 @@ export const selectCategoryKeys = (state: CategoriesState): CategoryKey[] => sta
 
 export function useCategoryKeys(): CategoryKey[] {
 	return useCategoriesStore(useShallow(selectCategoryKeys));
-}
-
-export function useCategory(key: CategoryKey): Category | undefined {
-	return useCategoriesStore((state) => findCategory(state.categories, key));
 }
 
 export function useSubPromptKeys(key: CategoryKey): SubPromptKey[] {

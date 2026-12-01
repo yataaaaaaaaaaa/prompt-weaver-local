@@ -15,7 +15,7 @@ function scope(container?: HTMLElement) {
 }
 
 /** The info button of an InfoTip about `topic` ('About <topic>'). */
-export function infoTipButton(topic: string, container?: HTMLElement): HTMLElement {
+function infoTipButton(topic: string, container?: HTMLElement): HTMLElement {
 	return scope(container).getByRole('button', { name: infoTipLabel(topic) });
 }
 

@@ -22,7 +22,7 @@ import { useModelCatalogStore, usePickedVersion, useVersionStatus } from '../../
 import { radius, surfaces } from '../../ui/design';
 import { PaneSection } from '../../ui/PaneLayout';
 import { siteName } from '../images/imageLabels';
-import { DetailPanel } from '../../ui/DetailPanel';
+import { DetailPanel, detailOverview } from '../../ui/DetailPanel';
 import { formatBytes } from './format';
 import { InstallAction } from './InstallAction';
 import { useQuietBadgeStyles } from './ModelBadges';
@@ -44,19 +44,8 @@ const useStyles = makeStyles({
 		height: 'auto',
 		maxHeight: 'min(360px, 40vh)',
 	},
-	facts: {
-		display: 'flex',
-		flexDirection: 'column',
-		gap: tokens.spacingVerticalS,
-		minWidth: 0,
-	},
-	badges: {
-		display: 'flex',
-		flexWrap: 'wrap',
-		columnGap: tokens.spacingHorizontalS,
-		rowGap: tokens.spacingVerticalXXS,
-		marginLeft: `calc(-1 * ${tokens.spacingHorizontalXS})`,
-	},
+	facts: detailOverview.facts,
+	badges: detailOverview.badges,
 	muted: {
 		color: tokens.colorNeutralForeground3,
 	},

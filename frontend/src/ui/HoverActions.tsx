@@ -32,7 +32,7 @@ export const REVEAL_SCOPES: readonly RevealScope[] = ['card', 'row'];
 /** On a host: its scope. */
 export const REVEAL_HOST_ATTRIBUTE = 'data-reveal-host';
 /** On a host: its actions stay shown. */
-export const REVEAL_ALWAYS_ATTRIBUTE = 'data-reveal-always';
+const REVEAL_ALWAYS_ATTRIBUTE = 'data-reveal-always';
 /** On the actions container: its scope. */
 export const REVEAL_ATTRIBUTE = 'data-reveal';
 /** On a child of HoverActions: shown at rest too (a state the user must see). */

@@ -15,7 +15,6 @@ import { joinPromptTags, splitPromptTags, uniqueDisplayName } from './text';
 import type {
 	Character,
 	CharacterDraft,
-	CharacterImageSource,
 	GenerationSelection,
 	LoraWeight,
 	OutputRecord,

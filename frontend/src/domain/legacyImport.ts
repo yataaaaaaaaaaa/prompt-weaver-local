@@ -60,7 +60,7 @@ export function legacyGenerationSettings(state: AppState): GenerationSettings {
 }
 
 /** Legacy app_state workspace entry -> pane id of the floating workspace (src/domain/legacyLayout.ts). */
-export const LEGACY_WORKSPACE_PANES = { image: 'image', controls: 'controls', used: 'used' } as const;
+const LEGACY_WORKSPACE_PANES = { image: 'image', controls: 'controls', used: 'used' } as const;
 
 type LegacyWorkspace = Partial<Record<keyof typeof LEGACY_WORKSPACE_PANES, LegacyPaneLayout | null>>;
 

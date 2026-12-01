@@ -79,7 +79,7 @@ export type NavigationStore = NavigationState & NavigationActions;
 const nextSerial = (request: FocusRequest<unknown> | null): number => (request?.serial ?? 0) + 1;
 
 /** The Create region holding the section's search box (the prompt board's search and filter). */
-export const CREATE_SEARCH_REGION: CreateRegionId = 'board';
+const CREATE_SEARCH_REGION: CreateRegionId = 'board';
 
 export const useNavigationStore = create<NavigationStore>()((set, get) => ({
 	section: DEFAULT_SECTION,
@@ -128,8 +128,6 @@ export const useNavigationStore = create<NavigationStore>()((set, get) => ({
 // ---------------------------------------------------------------------------
 // Selectors / hooks / helpers
 // ---------------------------------------------------------------------------
-
-export const selectSection = (state: NavigationState): SectionId => state.section;
 
 /** Where Back goes (null without history). */
 export const selectBackTarget = (state: NavigationState): SectionLocation | null => state.history[state.history.length - 1] ?? null;

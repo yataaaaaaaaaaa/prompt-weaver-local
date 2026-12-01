@@ -56,7 +56,7 @@ export type SessionActions = {
 
 export type SessionStore = SessionState & SessionActions;
 
-export const BOOTSTRAP_RETRY_DELAY_MS = 250;
+const BOOTSTRAP_RETRY_DELAY_MS = 250;
 export const BOOTSTRAP_TIMEOUT_MS = 15_000;
 
 /** The backend may still be starting: retry every 250 ms, give up after 15 s with the last error. */

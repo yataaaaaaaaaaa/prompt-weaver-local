@@ -39,7 +39,7 @@ export type LegacyWorkspaceState = {
 export type LegacyEnvelope = { state: Record<string, unknown>; version?: number } | null | undefined;
 
 /** The pane ids of the floating workspace (window key 'pane:<id>'). 'details' only exists in very old layouts. */
-export const LEGACY_PANE_IDS = ['image', 'browser', 'controls', 'used', 'models', 'images', 'characters', 'details'] as const;
+const LEGACY_PANE_IDS = ['image', 'browser', 'controls', 'used', 'models', 'images', 'characters', 'details'] as const;
 export type LegacyPaneId = (typeof LEGACY_PANE_IDS)[number];
 
 export function legacyPaneWindowKey(paneId: string): LegacyWindowKey {
@@ -81,7 +81,7 @@ export function sanitizeLegacyWindow(rect: LegacyRect & { z?: unknown }): Legacy
 }
 
 /** Keeps the entries whose key is a window key and whose rect is complete, sanitized; drops the others. */
-export function sanitizeLegacyWindows(value: unknown): LegacyWindowLayouts {
+function sanitizeLegacyWindows(value: unknown): LegacyWindowLayouts {
 	const result: LegacyWindowLayouts = {};
 	for (const [key, layout] of Object.entries(recordOr(value))) {
 		if ((key.startsWith('pane:') || key.startsWith(CATEGORY_PREFIX)) && isCompleteRect(layout)) {

@@ -29,7 +29,7 @@ function prefersDark(): boolean {
 }
 
 /** True while the OS asks for a dark color scheme (updates live). */
-export function usePrefersDarkColorScheme(): boolean {
+function usePrefersDarkColorScheme(): boolean {
 	return useSyncExternalStore(subscribe, prefersDark, () => false);
 }
 
@@ -53,7 +53,7 @@ export function themeFor(dark: boolean, material: WindowMaterial = 'none'): AppT
 export type ColorScheme = 'light' | 'dark';
 
 /** The window material the desktop app draws behind the page ('none' in the browser). */
-export function windowMaterial(): WindowMaterial {
+function windowMaterial(): WindowMaterial {
 	return desktop.windowChrome().material;
 }
 

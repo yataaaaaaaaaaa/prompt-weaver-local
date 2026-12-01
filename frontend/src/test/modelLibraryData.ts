@@ -217,7 +217,7 @@ export const DETAIL_TWEAKER = remoteModel({
 export const DETAIL_TWEAKER_SOURCE = installedModel(DETAIL_TWEAKER, DETAIL_TWEAKER_VERSION, 'add_detail.safetensors').source;
 
 /** 'JANKU ... Illustrious XL' v7.77 (search_checkpoints.json): an SDXL checkpoint. */
-export const JANKU_FILE = remoteFile({
+const JANKU_FILE = remoteFile({
 	id: '2672243',
 	name: 'JANKU v7.777.safetensors',
 	size_bytes: 6_938_040_674,
@@ -244,7 +244,7 @@ export const JANKU = remoteModel({
 });
 
 /** 'EasyNegative' (search_embeddings.json): an SD 1.5 embedding. */
-export const EASYNEGATIVE_FILE = remoteFile({
+const EASYNEGATIVE_FILE = remoteFile({
 	...DETAIL_TWEAKER_FILE,
 	id: '8955',
 	name: 'easynegative.safetensors',

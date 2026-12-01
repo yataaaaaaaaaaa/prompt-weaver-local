@@ -36,7 +36,7 @@ import { clamp } from './guards';
 import { joinPromptTags, uniqueDisplayName, uniqueKey } from './text';
 
 /** Name of the pinned category holding a scene's extra tags (made unique against the other categories). */
-export const SCENE_CATEGORY_NAME = 'Scene';
+const SCENE_CATEGORY_NAME = 'Scene';
 
 /** What a scene generation adds to the regular generation inputs (buildGenerationRequest `scene`). */
 export type SceneGenerationInput = {
@@ -54,7 +54,7 @@ export type SceneGenerationInput = {
 };
 
 /** The flow notes of a new scene (empty) and the text: what a SceneCreateRequest needs besides its overrides. */
-export const EMPTY_SCENE_NOTES = { text: '', beat: '', shot: '', setting: '', mood: '' } as const;
+const EMPTY_SCENE_NOTES = { text: '', beat: '', shot: '', setting: '', mood: '' } as const;
 
 /** A scene to add: `fields` over empty notes and text. */
 export function newSceneRequest(fields: Partial<SceneCreateRequest> = {}): SceneCreateRequest {
@@ -62,7 +62,7 @@ export function newSceneRequest(fields: Partial<SceneCreateRequest> = {}): Scene
 }
 
 /** The flow of a new story (empty). */
-export const EMPTY_STORY_FLOW = { logline: '', synopsis: '', style_notes: '' } as const;
+const EMPTY_STORY_FLOW = { logline: '', synopsis: '', style_notes: '' } as const;
 
 /** A story to create: `fields` over an empty flow and no characters. */
 export function newStoryRequest(fields: Partial<StoryCreateRequest> & Pick<StoryCreateRequest, 'title'>): StoryCreateRequest {
@@ -395,7 +395,7 @@ export function sceneOrderAfterDrop(sceneIds: readonly string[], sceneId: string
 // ---------------------------------------------------------------------------
 
 /** Default title of a new story. */
-export const NEW_STORY_TITLE = 'New story';
+const NEW_STORY_TITLE = 'New story';
 
 /** Title of a new story: 'New story', else 'New story 2', 3, ... (uniqueDisplayName). */
 export function newStoryTitle(stories: readonly Pick<Story, 'title'>[]): string {

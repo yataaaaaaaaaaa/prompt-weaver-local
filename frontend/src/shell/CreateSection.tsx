@@ -24,7 +24,6 @@ import {
 	ToolbarToggleButton,
 	Tooltip,
 	tokens,
-	typographyStyles,
 	useId,
 } from '@fluentui/react-components';
 import type { FluentIcon } from '@fluentui/react-icons';
@@ -47,20 +46,20 @@ import { GenerationActionsCompact, GenerationPanel } from '../features/generatio
 import { OutputViewer } from '../features/outputs/OutputViewer';
 import { useLayoutStore } from '../stores/layoutStore';
 import { ariaKeyShortcuts, commandLabel, withShortcut } from '../ui/keyboard';
-import { radius, regionFocusRing, space, surfaces } from '../ui/design';
+import { radius, regionFocusRing, space, surfaces, collapsedStrip } from '../ui/design';
 import { Splitter } from '../ui/Splitter';
 import { useElementWidth } from './useElementWidth';
 
 /** Accessible name of the toolbar of region toggles. */
 export const LAYOUT_TOOLBAR_LABEL = 'Layout';
 /** Marks the Expand button of a collapsed region's strip (value: the region id). */
-export const EXPAND_REGION_ATTRIBUTE = 'data-expand-region';
+const EXPAND_REGION_ATTRIBUTE = 'data-expand-region';
 
-export function expandRegionLabel(region: CreateRegionId): string {
+function expandRegionLabel(region: CreateRegionId): string {
 	return `Expand ${CREATE_REGION_LABELS[region]}`;
 }
 
-export function resizeRegionLabel(region: CreateRegionId): string {
+function resizeRegionLabel(region: CreateRegionId): string {
 	return `Resize ${CREATE_REGION_LABELS[region]}`;
 }
 
@@ -172,23 +171,8 @@ const useStyles = makeStyles({
 	contentHidden: {
 		display: 'none',
 	},
-	strip: {
-		display: 'flex',
-		flexDirection: 'column',
-		alignItems: 'center',
-		gap: tokens.spacingVerticalS,
-		flex: 1,
-		minHeight: 0,
-		paddingTop: tokens.spacingVerticalS,
-		paddingBottom: tokens.spacingVerticalS,
-		overflow: 'hidden',
-	},
-	stripLabel: {
-		writingMode: 'vertical-rl',
-		whiteSpace: 'nowrap',
-		color: tokens.colorNeutralForeground3,
-		...typographyStyles.caption1Strong,
-	},
+	strip: collapsedStrip.strip,
+	stripLabel: collapsedStrip.label,
 });
 
 type Draft = { region: ResizableRegionId; width: number };

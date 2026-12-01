@@ -27,7 +27,7 @@ import { persistedStoreOptions } from '../persistence/persist';
 import { STORE_NAMES } from '../persistence/storeNames';
 import { selectModelName, useLibraryStore } from './libraryStore';
 import { copyTextWithFeedback } from './clipboardActions';
-import { reportError, useNotificationsStore } from './notificationsStore';
+import { reportError } from './notificationsStore';
 import { registerUndoReverter, useUndoStore } from './undoStore';
 import { useGenerationSettingsStore } from './generationSettingsStore';
 import { registerSectionLocation } from './navigationStore';

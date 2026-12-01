@@ -90,7 +90,3 @@ def app_context(story: Story | None, scene_id: str | None, story_count: int) -> 
 def strip_app_context(text: str) -> str:
     """A user message without its <app-context> block."""
     return _APP_CONTEXT.sub("", text).strip()
-
-
-def is_app_context(text: str) -> bool:
-    return text.lstrip().startswith(APP_CONTEXT_OPEN)

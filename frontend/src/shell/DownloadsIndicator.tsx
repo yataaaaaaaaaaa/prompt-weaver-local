@@ -27,7 +27,7 @@ import { downloadProgressOf, selectActiveDownloadRatio, selectActiveDownloads, u
 import { useRailStyles } from './railStyles';
 
 /** Accessible name of the indicator button (the e2e suite and the rail tests find it by this name). */
-export const DOWNLOADS_LABEL = 'Downloads';
+const DOWNLOADS_LABEL = 'Downloads';
 
 const useStyles = makeStyles({
 	surface: {

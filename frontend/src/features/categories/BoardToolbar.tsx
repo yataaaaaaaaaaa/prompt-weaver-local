@@ -90,7 +90,7 @@ const useStyles = makeStyles({
 });
 
 /** 'N categories', or 'M of N categories' while a filter hides some. */
-export function categoryCountText(shown: number, total: number, filtered: boolean): string {
+function categoryCountText(shown: number, total: number, filtered: boolean): string {
 	const noun = total === 1 ? 'category' : 'categories';
 	return filtered ? `${shown} of ${total} ${noun}` : `${total} ${noun}`;
 }

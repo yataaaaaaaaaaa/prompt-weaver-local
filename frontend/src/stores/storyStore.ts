@@ -761,14 +761,14 @@ function isNotFound(error: unknown): boolean {
 // Selectors / hooks (views read through these; nothing derived is stored)
 // ---------------------------------------------------------------------------
 
-export const selectStory =
+const selectStory =
 	(storyId: string | null) =>
 	(state: StoryState): Story | null =>
 		storyId === null ? null : (state.stories.find((story) => story.id === storyId) ?? null);
 
 export const selectSelectedStory = (state: StoryState): Story | null => selectStory(state.selectedStoryId)(state);
 
-export const selectScene =
+const selectScene =
 	(storyId: string | null, sceneId: string | null) =>
 	(state: StoryState): Scene | null =>
 		sceneId === null ? null : (selectStory(storyId)(state)?.scenes.find((scene) => scene.id === sceneId) ?? null);
@@ -777,7 +777,7 @@ export const selectScene =
 export const selectSelectedScene = (state: StoryState): Scene | null => selectScene(state.selectedStoryId, state.selectedSceneId)(state);
 
 /** The running generation run when it is one of `storyId`'s (null otherwise). */
-export const selectStoryGeneration =
+const selectStoryGeneration =
 	(storyId: string | null) =>
 	(state: StoryState): StoryGeneration | null =>
 		state.generation !== null && state.generation.storyId === storyId ? state.generation : null;

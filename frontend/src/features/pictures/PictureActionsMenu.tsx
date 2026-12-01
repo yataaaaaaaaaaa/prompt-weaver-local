@@ -15,7 +15,7 @@ import { STORY_LABELS } from '../story/storyLabels';
 import { PICTURE_ACTION_ICONS } from './pictureActionIcons';
 
 /** The accessible name of a picture's menu: 'Actions for #0000000004', 'Actions for this image'. */
-export function pictureMenuLabel(picture: PictureRef): string {
+function pictureMenuLabel(picture: PictureRef): string {
 	switch (picture.kind) {
 		case 'output':
 			return `Actions for #${picture.outputId}`;
@@ -27,7 +27,7 @@ export function pictureMenuLabel(picture: PictureRef): string {
 }
 
 /** The menu items of `picture` (THE order), its submenus filled from the stories and the characters. */
-export function usePictureActionItems(picture: PictureRef | null, except: readonly PictureActionId[] = []): OverflowAction[] {
+function usePictureActionItems(picture: PictureRef | null, except: readonly PictureActionId[] = []): OverflowAction[] {
 	const stories = useStoryStore((state) => state.stories);
 	const characters = useCharactersStore((state) => state.characters);
 	return useMemo(() => {

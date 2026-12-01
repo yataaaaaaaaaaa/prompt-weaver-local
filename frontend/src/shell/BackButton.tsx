@@ -9,7 +9,7 @@ import { ariaKeyShortcuts, withShortcut } from '../ui/keyboard';
 import { useRailStyles } from './railStyles';
 
 /** Accessible name of the button. */
-export const BACK_LABEL = 'Back';
+const BACK_LABEL = 'Back';
 
 export function BackButton(): JSX.Element | null {
 	const rail = useRailStyles();

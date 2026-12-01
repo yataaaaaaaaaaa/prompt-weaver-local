@@ -156,7 +156,7 @@ export function ruleEquals(left: ForbiddenRule, right: ForbiddenRule): boolean {
 	);
 }
 
-export function hasRule(rules: readonly ForbiddenRule[], rule: ForbiddenRule): boolean {
+function hasRule(rules: readonly ForbiddenRule[], rule: ForbiddenRule): boolean {
 	return rules.some((item) => ruleEquals(item, rule));
 }
 
