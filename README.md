@@ -22,8 +22,9 @@ A local, Windows-first desktop tool for prompt-combinator diffusion generation.
 - Has story mode, an illustrated storyboard: a story is an ordered list of scenes, each with a title, its text and a picture generated through the same prompt engine and generation path (the prompt board, the story's characters, the LoRAs with their weights, the current model and settings) plus per-scene overrides (extra tags, locked sub-prompts, its own characters, a fixed seed, negative tags). Keep every variant of a scene and pick its picture, generate every missing scene in one click, read the story as a picture book and export it as one HTML file.
 - Has a co-writer in story mode: the user's own installed OpenAI Codex (their Codex app and its login, no API key) docked in the Story section as a chat panel. It can do everything story mode needs, from character consistency (create and edit characters, their LoRAs, seeds and reference images, check the scenes against them) to the story's flow (a logline, synopsis, style notes and the whole outline in one call; scenes added, reordered, rewritten) to per-frame tags (tags, negative tags, locked sub-prompts, LoRAs with weights, seeds and casts for many scenes at once), previews of the exact prompts, pictures, a look at the pictures and a consistency report: it acts on the app through the app's own tools, and the storyboard shows every change as it happens.
 - Has an Edit section for easy edits of a generated picture: extend the canvas (outpaint), repaint a brushed area (inpaint), change the expression (the face is found and repainted), move limbs (an editable OpenPose skeleton, regenerated with ControlNet OpenPose), change the camera angle, make a variation or upscale it. Edits run on the loaded model (no second copy in memory) with the same LoRAs and weights, keep the character's look through an IP-Adapter, and are saved as normal outputs linked to their source, with a before / after comparison and the versions of the edit chain.
+- Has a command-line tool, `pwl`, for other programs (a game making its portraits just in time): it runs the backend headless (no window), lists the model files, keeps characters by the caller's own key and generates a picture into a file, through the same generation path and rules as Create, with JSON answers (see Command-line tool).
 - Saves every generation as an image plus an adjacent JSON metadata file in `<data dir>/output`.
-- Keeps everything else in the data directory too: frontend state (`<data dir>/stores`), the app-managed trash (`<data dir>/trash`), backend settings such as the optional Civitai API token (`<data dir>/backend_settings.json`), the file hash cache (`<data dir>/cache/file_hashes.json`), the favorite online images (`<data dir>/image_favorites.json`), the characters and their images (`<data dir>/characters`), the stories (`<data dir>/stories`), the co-writer's conversations index and its empty working directory (`<data dir>/codex`) and the legacy `app_state.json` / `library.json`.
+- Keeps everything else in the data directory too: frontend state (`<data dir>/stores`), the app-managed trash (`<data dir>/trash`), backend settings such as the optional Civitai API token (`<data dir>/backend_settings.json`), the file hash cache (`<data dir>/cache/file_hashes.json`), the favorite online images (`<data dir>/image_favorites.json`), the characters and their images (`<data dir>/characters`), the stories (`<data dir>/stories`), the co-writer's conversations index and its empty working directory (`<data dir>/codex`), the state and log of the headless server `pwl` started (`<data dir>/server`) and the legacy `app_state.json` / `library.json`.
 
 The data directory is `D:\Anything\storage\prompt-weaver-local-storage` on Windows, or `<repo>/.prompt_weaver_local_data` on other systems. Set the `PROMPT_WEAVER_DATA_DIR` environment variable to use a different one. The backend owns this layout in `backend/app/settings.py`.
 
@@ -207,7 +208,7 @@ IP-Adapters:
 - Files already in ComfyUI's `models/ipadapter` and `models/clip_vision` folders are reused, found by name and size, or by SHA-256 when renamed (the first install hashes them once). Missing files are downloaded on request (Download), through the same download manager as the model library: verified by size and SHA-256, with progress and Cancel; no token is sent.
 - The runtime loads, swaps and unloads IP-Adapters and changes their scale without reloading the model. The image encoder is read once and reused while its file stays the same. A missing or unreadable reference image fails the generation with a clear message before anything is loaded. Attention slicing is off while an IP-Adapter is loaded (`diffusion-lora-runtime` 0.5.0: before, loading one failed on every model the runtime loads, "SlicedAttnProcessor ... missing slice_size"; found by the Edit section's GPU smoke).
 
-Storage: `<data dir>/characters/characters.json` (`{"version": 1, "active_id", "items"}`) and one PNG per image in `<data dir>/characters/images` (reference images at most 1024 px on the long side, thumbnails at most 384 px, EXIF orientation applied). Invalid entries are skipped. A characters file that cannot be read, or has another version, is reported as an error (HTTP 503) and never overwritten.
+Storage: `<data dir>/characters/characters.json` (`{"version": 1, "active_id", "items"}`) and one PNG per image in `<data dir>/characters/images` (reference images at most 1024 px on the long side, thumbnails at most 384 px, EXIF orientation applied). Invalid entries are skipped. A characters file that cannot be read, or has another version, is reported as an error (HTTP 503) and never overwritten. A character created by a tool has a **key** (`Character.key`, e.g. `il:look:pri-rosa` from `pwl characters upsert`), unique, set on creation and never edited (the editor and PUT keep it); characters made in the app have none, and files without it load unchanged.
 
 ### Story
 
@@ -533,6 +534,7 @@ The words the app uses, one meaning each (the UI, the README and the code use th
 - **Edit**: an operation of the Edit section on a picture (outpaint, inpaint, expression, pose, angle, variation, upscale); its result is a **version** of the edit chain.
 - **Auxiliary model**: a file an edit or a character needs besides the checkpoint (IP-Adapter, ControlNet, annotator); **Install** downloads it; a file **on disk** may need **verifying** once.
 - **Co-writer**: the user's Codex, docked in Story, acting through the app's **tools**.
+- **pwl**: the command-line tool (`cli/`); the **headless server** is the backend it starts alone, without a window, for a data dir; a character's **key** is the name a tool gave it (`il:look:pri-rosa`).
 
 ## Architecture
 
@@ -562,6 +564,7 @@ flowchart LR
   Sections --> actions --> Stores
   Stores --> Domain
   Stores -- "api/ (openapi-fetch, /ws/tasks)" --> routers
+  Pwl["pwl (cli/): another program's tool"] -- "HTTP (the shared schemas)" --> routers
   adapter --> Runtime
 ```
 
@@ -569,7 +572,8 @@ The boundaries are checked with the tests:
 
 - **Frontend** (`frontend/.dependency-cruiser.cjs`, run by `src/architecture.test.ts` in `npm test`, and `npm run check:arch`): `domain/` is pure (no React, zustand or Fluent, no store, view, service or API client; the API's generated types and defaults and `app/sections.ts` only); stores use `domain/`, `api/`, `persistence/`, `services/` and the app's pure names, never a view (`features/`, `ui/`, `shell/`); `ui/` (the design system and shared views) never imports a feature, a store or the shell; features never import the shell; no dependency cycle anywhere. Stores that follow another store register with it instead of being imported by it: the board and the forbidden rules follow the categories (`onCategoryChange`), the outputs store reverts undo steps (`registerUndoReverter`), each section store tells Back its selected item (`registerSectionLocation`), the image library gives "Create character" its images (`registerImageCharacterSource`); flows across several stores are action modules above them (`pictureActions.ts`, `loraLinks.ts`, `app/commandPalette.ts`).
 - **Backend** (`backend/tests/test_architecture.py`, in `uv run pytest`): routers -> services -> schemas, never the reverse (`schemas.py` and `settings.py` import no service or router, services no router or entry point); `services/runtime_adapter.py` is the only importer of `diffusion_lora_runtime`; no import cycle between the app's modules (imports for type checking and inside functions excluded).
-- **Duplication and dead code**: `npm run check:dup` (jscpd on `src`, tests and generated files excluded; the backend: `npx --prefix ../frontend jscpd app --config .jscpd.json` from `backend/`), `npm run check:dead` (knip), `uvx vulture app tests --min-confidence 80` from `backend/`; TypeScript runs with `noUnusedLocals`.
+- **Command-line tool** (`cli/tests/test_boundaries.py`, in `uv run pytest` from `cli/`): `shared.py` is the only module of `pwl` importing the backend, and only `app.schemas` and `app.settings`; running `pwl` loads no service, FastAPI or torch (it talks to the backend over HTTP).
+- **Duplication and dead code**: `npm run check:dup` (jscpd on `src`, tests and generated files excluded; the backend: `npx --prefix ../frontend jscpd app --config .jscpd.json` from `backend/`, the command-line tool: `npx --prefix ../frontend jscpd src tests --config .jscpd.json` from `cli/`), `npm run check:dead` (knip), `uvx vulture app tests --min-confidence 80` from `backend/` (`uvx vulture src tests --min-confidence 80` from `cli/`); TypeScript runs with `noUnusedLocals`.
 
 ### Project layout
 
@@ -712,6 +716,17 @@ prompt-weaver-local/
     __mocks__/zustand.ts   resets every store between tests
   launcher/
     src/prompt_weaver_launcher/cli.py
+  cli/                     pwl, the command-line tool (its own uv project; see Command-line tool)
+    src/prompt_weaver_cli/
+      main.py              arguments, the command dispatch, the JSON answer and the exit codes
+      shared.py            THE bridge to the backend's app.schemas and app.settings (its only importer)
+      client.py            the backend's HTTP API (requests and answers as the shared schema models)
+      server.py            the headless server: start (detached), status, stop, its state file and log
+      generation.py        THE request of `pwl generate` (the app's text, id and character rules), models by name
+      commands.py          models list, characters list / upsert, generate
+      errors.py, files.py  the failures and their exit codes; atomic writes
+    tests/                 pytest: arguments, the request rules, every command on a fake backend (fake_backend.py,
+                           requests validated with the shared schemas), the boundaries, the real headless server
 ```
 
 ### Single sources of truth
@@ -731,7 +746,8 @@ prompt-weaver-local/
 - **Auxiliary models.** Every downloadable auxiliary file (Hugging Face repo, pinned revision, file name, size, SHA-256, its folder role, the local files accepted in its place), its on-disk state and its install belong to `services/aux_models.py` (`AuxModelFiles`, one instance shared by the IP-Adapters and the whole catalog, so downloads are joined); the edit entries to `services/edit_models.py`; the UI reads them through `auxModelsStore` and `ipAdapterStore`, which share the install follow-up of `src/stores/auxInstalls.ts`; file role labels are `features/auxModels/auxModelLabels.ts`.
 - **Edits.** The shapes (operations and their parameters, `OutputEdit`, requests, detections, requirements, history) and the defaults (`EditDefaults`, exported as `EDIT_DEFAULTS`) are `schemas.py`; the OpenPose skeleton is the runtime's (`diffusion_lora_runtime.openpose`), exported as `POSE_SKELETON_DEFAULTS` for the skeleton editor; how an operation runs and what it needs belong to `services/edits.py`; the canvas math (padding, masks, the detailer crop, the blend back) to the runtime's `canvas.py`; the edit runs through `GenerationService.generate_edit`, the generation path. In the frontend, `editStore` holds the session; the operations, tag presets (Danbooru tags), outpaint geometry and request building are `src/domain/edits.ts`, the mask, skeleton and view math `src/domain/editCanvas.ts`; the request goes through `generationStore.runEdit`.
 - **IP-Adapters.** The catalog (Hugging Face repo, pinned revision, file names, sizes, SHA-256, variants per family and focus) and the rule "can reference images apply with this model and focus, and why not" belong to `services/ip_adapters.py`; both the UI (`GET /api/ip-adapters`) and generation use that one rule, and `ipAdapterStore` never computes support itself. Which pipeline family the runtime loads a model as belongs to `diffusion_lora_runtime.pipeline_architecture` (torch-free; the runtime's own loader uses it too). The runtime request is `IPAdapterSpec`, built only in `services/runtime_adapter.py`.
-- **Host and ports.** `config/defaults.json` is read by the launcher, `backend/run_backend.py` and `config/appConfig.cjs` (Vite and Electron). The frontend builds every backend URL in `src/api/config.ts`.
+- **Command-line tool.** `pwl` sends and reads the shared schemas themselves (`cli/src/prompt_weaver_cli/shared.py` imports `app.schemas` and `app.settings`: the data dir, the model folders, the host and port), generates through `POST /api/generate` and the outputs API only, and builds its request in one place, `generation.py`, with the app's rules for one prompt and one character (the library ids of `src/domain/library.ts`, the tag rules of `src/domain/text.ts`, the character's precedence of `src/domain/characters.ts`), pinned by its tests.
+- **Host and ports.** `config/defaults.json` is read by the launcher, `backend/run_backend.py`, `pwl` and `config/appConfig.cjs` (Vite and Electron). The frontend builds every backend URL in `src/api/config.ts`.
 - **Frontend state.** Each domain has exactly one zustand store that owns its state and actions (see below).
 - **Accessible names shared with tests.** Labels that views render and tests look up live in small pure modules next to their views: `src/features/outputs/viewerLabels.ts`, `src/features/generation/generationLabels.ts`, `src/features/images/imageLabels.ts` (and `src/app/sections.ts` for the shell).
 - **Calm design.** `src/ui/design.ts` owns the visual language (surfaces, spacing, radii, elevation, type roles, motion, the calm token values per theme and window material); `src/ui/calmTokens.ts` its CSS variable references; `src/ui/windowCanvas.json` the canvas token shared with the Electron window; `src/ui/calmControls.ts` the calm look of Fluent's controls; `electron/windowChrome.cjs` the window's backdrop and title bar. Secondary actions are revealed only through `src/ui/HoverActions.tsx`, secondary commands collected only in `src/ui/OverflowMenu.tsx`, explanations shown only through `src/ui/InfoTip.tsx`.
@@ -803,6 +819,7 @@ Persisted stores are declared with `persistedStoreOptions` (`src/persistence/per
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /api/models/info` | providers (types, base models with their local architecture or null, sorts, `token_set`) and the model folders |
+| `GET /api/models/local?kind=` | the model files on disk (every kind, or `kind`: `.safetensors` / `.ckpt` checkpoints, `.safetensors` / `.bin` / `.pt` LoRAs and embeddings, sub-folders included), by kind then name: `kind`, `name` (its path in the folder, `/`-separated), `path`, `architecture` (a checkpoint's pipeline family, read from its header; null otherwise) |
 | `GET /api/models/search` | one result page (`provider`, `query`, `kinds`, `base_models`, `sort`, `nsfw`, `limit` 1-100, `cursor`); files carry `local_path` when a local copy is known |
 | `GET /api/models/providers/{provider}/versions/{version_id}` | one model version |
 | `GET /api/models/providers/{provider}/by-hash/{sha256}` | the version whose file has this SHA-256 (any case; the route takes 64-hex SHA-256 only, the image library also resolves short Civitai hashes internally) |
@@ -830,7 +847,7 @@ Errors: 422 for invalid parameters or a cursor this backend did not produce; 404
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /api/characters` | every character in creation order, and `active_id` |
-| `POST /api/characters` | creates a character (`CharacterCreateRequest`: the fields plus up to 4 `reference_sources`); all or nothing; the first reference image also becomes the thumbnail |
+| `POST /api/characters` | creates a character (`CharacterCreateRequest`: the fields plus up to 4 `reference_sources` and an optional `key`); all or nothing; the first reference image also becomes the thumbnail; 409 when another character has the key |
 | `PUT /api/characters/active` | `{"id": "chr-..."}` activates a character, `{"id": null}` deactivates; answers the collection |
 | `PUT /api/characters/{id}` | replaces the editable fields (`CharacterDraft`); images are kept |
 | `DELETE /api/characters/{id}` | deletes the character and its images, and deactivates it |
@@ -841,7 +858,7 @@ Errors: 422 for invalid parameters or a cursor this backend did not produce; 404
 
 Image sources (`kind`): `output` (an output's image), `file` (a PNG, JPEG, WebP or BMP file), `url` (at most 25 MB; error messages never quote the URL's query) and `character_image` (a copy of one of the character's images, e.g. for the thumbnail; refused when creating). A generation request names the active character with `character_id` (409 for an unknown character).
 
-Errors: 404 for an unknown character, image, output or file; 409 when a character already has 4 reference images; 422 for an invalid body (e.g. a locked seed without a seed) or a file that is not a supported image; 502 when an image URL cannot be downloaded; 503 when `characters.json` cannot be read (it is then never overwritten).
+Errors: 404 for an unknown character, image, output or file; 409 when a character already has 4 reference images, or a new character's key is taken; 422 for an invalid body (e.g. a locked seed without a seed) or a file that is not a supported image; 502 when an image URL cannot be downloaded; 503 when `characters.json` cannot be read (it is then never overwritten).
 
 ### Stories API
 
@@ -984,13 +1001,55 @@ $env:VITE_DEV_SERVER_URL = "http://127.0.0.1:5173"
 npm run electron:start
 ```
 
+### Command-line tool
+
+`pwl` lets another program use Prompt Weaver without its window, e.g. a game making its portraits just in time (Iron Lilies, whose side of the contract is its `docs/PROMPT_WEAVER_CLI.md`). It is its own uv project, `cli/`, run from anywhere (the first run creates `cli/.venv`; later ones start in about a second):
+
+```powershell
+uv run --project D:\Anything\prompt-weaver-local\cli pwl <command> [options] --json
+```
+
+Every command takes `--json` (one JSON object, the last line of stdout, in ASCII: other characters escaped; messages go to stderr), `--data-dir` (default `PROMPT_WEAVER_DATA_DIR`, else the app's data dir) and `--host` / `--port` (default: those of the server pwl started for that data dir, else `config/defaults.json`). Exit codes: 0 ok, 2 usage error, 3 server unavailable, 4 operation failed (the server's message, an unknown model, LoRA or character), 5 timeout; a failure answers `{"status": "error", "error": "usage" | "server_unavailable" | "failed" | "timeout", "message"}`.
+
+| Command | Answer (`--json`) |
+| --- | --- |
+| `server start [--wait S]` | `{"status": "started" \| "already_running", "url", "pid", "data_dir", "log"}` |
+| `server status` | `{"running", "url", "pid", "data_dir"}` (`pid` null when pwl did not start it) |
+| `server stop` | `{"status": "stopped", "url", "pid"}` or `{"status": "not_running", "url"}` |
+| `models list [--kind checkpoint\|lora\|embedding]` | `{"models": [{"kind", "name", "path", "architecture"}]}` |
+| `characters list` | `{"characters": [{"id", "key", "name", "reference_count"}]}` |
+| `characters upsert --key K --name N [--tags T] [--negative-tags T] [--reference FILE]...` | `{"id", "key", "name", "reference_count", "created", "references_added", "references_skipped": [{"path", "reason": "already_added" \| "limit_reached"}]}` |
+| `generate --prompt TAGS [--negative TAGS] --model NAME [--lora NAME[:WEIGHT]]... [--character KEY] [--reference-strength F] [--width W] [--height H] [--steps N] [--cfg F] [--seed N] [--remove-background] --out FILE.png [--metadata FILE.json] [--timeout S]` | `{"status": "ok", "out", "output_id", "seed", "model", "loras": [{"name", "weight"}], "character": null \| {"id", "key", "name", "reference_applied", "reference_reason"}, "width", "height", "background_removed", "metadata", "elapsed_s"}` |
+
+The headless server:
+
+- `server start` runs the backend alone (`uv run python run_backend.py` in `backend/`: no Electron, no Vite) on the data dir, detached: on Windows it gets its own hidden console (no window), its own process group and leaves the caller's job object when allowed, so it outlives pwl and its caller. It answers once `/api/health` does (`--wait`, default 120 s). Its pid, creation time and URL go to `<data dir>/server/server.json`, its output to `<data dir>/server/server.log`. Idempotent: a running server of the data dir (pwl's, or any Prompt Weaver server at the URL on that data dir) is `already_running`; a server of another data dir at the URL is refused (4).
+- `server stop` cancels its running generation and stops the process tree pwl started, recognized by its pid and creation time; it never stops a server it did not start (the launcher's, the app's: 4).
+- One server per data dir. A program that keeps its characters out of the user's library runs its own: its own `--data-dir` on its own `--port`, given to every command (once stopped, the server's state is gone and the port falls back to the default):
+
+  ```powershell
+  uv run --project D:\Anything\prompt-weaver-local\cli pwl server start --port 8765 --data-dir D:\Games\IronLilies\pwl --json
+  uv run --project D:\Anything\prompt-weaver-local\cli pwl generate --port 8765 --data-dir D:\Games\IronLilies\pwl --model waiNSFWIllustrious_v100 --prompt "1girl, portrait" --out D:\Games\IronLilies\art\a.png --json
+  ```
+
+  The model folders stay shared: they are the backend's (`DEFAULT_MODELS_ROOT`, the ComfyUI folders), the same whatever the data dir, so every server sees the user's checkpoints, LoRAs, embeddings and IP-Adapters. Two servers generating at once each hold a model in GPU memory.
+
+The commands:
+
+- `models list`: the model files (`GET /api/models/local`). `generate` names a model or a LoRA like the runtime resolves inline `<lora:name>` tags: by its file name without extension (any case), or by its name in the folder (`sdxl/ponyRealism_V22.safetensors`, with or without extension) when two files share a name; a path works too.
+- `characters upsert` creates the character with the key (`Character.key`), or updates it: the name and the tags given replace its own (`--tags` are its identity tags; tags not given are kept), and each `--reference` file it does not have yet (same path) is added while it has fewer than 4 reference images (the first one is the thumbnail). Running it again with the same arguments changes nothing.
+- `generate` makes what Create makes for the same inputs: one `GenerateRequest` (`cli/src/prompt_weaver_cli/generation.py`) sent to `POST /api/generate`, the generation path of the app (the model and LoRAs stay loaded, progress on `/ws/tasks`, the output saved in the server's `<data dir>/output` too). The prompt is the locked selection of a 'Prompt' category; with `--character` the character takes part as in Create (see Characters: its identity and outfit tags pinned first, its negative tags appended, its LoRAs first with their weights, its locked seed, its reference images through the IP-Adapter); `--reference-strength` is saved on the character, like the strength slider. Models and LoRAs get the library ids the app gives them, so pwl and the app share a loaded model on one server. The picture is copied from `GET /api/outputs/{id}/image` to `--out`, and the sidecar (`--metadata`: pwl's answer, the request sent and the output record) written, both atomically (a temporary file renamed). Defaults: `GenerationDefaults` (1024 x 1024, 30 steps, CFG 7), a random seed (or the character's locked one), `--timeout` 600 s (then the generation is cancelled: 5).
+- `--remove-background`: no backend edit or auxiliary model removes a background, so the picture keeps its own and the answer says `"background_removed": false`.
+
+Reference (RTX 4060 Ti 16 GB, waiNSFWIllustrious_v100 SDXL, 512 x 768, 12 steps): 37 s cold (torch and the model loaded), 14 s warm with a character's reference image (IP-Adapter Plus Face) or a LoRA.
+
 ## Tests and checks
 
-Tests never touch the real data directory, the model folders or the network, never load a real model and never start the user's Codex (the test app finds no Codex; the co-writer tests and the e2e backend use the scripted fake app-server `backend/tests/fake_codex.py`, which speaks the app-server protocol and calls the app's MCP server over HTTP like the real Codex). The backend tests point `PROMPT_WEAVER_DATA_DIR` and the model folders at a temp dir and use a fake generator. Every outgoing request is answered by `FakeHttp` (real trimmed Civitai answers live in `tests/fixtures/civitai`), and any other request to a non-loopback host fails the test. No model, GPU or network is needed.
+Tests never touch the real data directory, the model folders or the network, never load a real model and never start the user's Codex (the test app finds no Codex; the co-writer tests and the e2e backend use the scripted fake app-server `backend/tests/fake_codex.py`, which speaks the app-server protocol and calls the app's MCP server over HTTP like the real Codex). The backend tests point `PROMPT_WEAVER_DATA_DIR` and the model folders at a temp dir and use a fake generator. Every outgoing request is answered by `FakeHttp` (real trimmed Civitai answers live in `tests/fixtures/civitai`), and any other request to a non-loopback host fails the test. No model, GPU or network is needed. The command-line tool's tests point `PROMPT_WEAVER_DATA_DIR` at a temp dir too, and a request to anything but a loopback port the test opened fails it (the user's own server is never reached).
 
 ```powershell
 cd backend
-uv run pytest              # 1042 tests: API tests (TestClient), service unit tests, the download manager against a
+uv run pytest              # 1045 tests: API tests (TestClient), service unit tests, the download manager against a
                            # local HTTP server, the install, image library, character and story flows end to end, the
                            # edits (every operation's runtime inputs and record, requirements, detections, the edit
                            # chain, the API) and the auxiliary catalog (pinned entries, accepted files, installs), the
@@ -1012,6 +1071,13 @@ npm run check:arch         # the module boundaries (dependency-cruiser; also par
 npm run check:dup          # duplicated code (jscpd)
 npm run check:dead         # unused files, exports and dependencies (knip)
 
+cd cli
+uv run pytest              # 67 tests: arguments and usage errors, the request rules (library ids, tags, the character's
+                           # precedence), every command on a fake backend (requests validated with the shared schemas,
+                           # JSON answers, the files written, the idempotent upsert, exit codes), the boundaries, and
+                           # the real headless server on a temp data dir and a free port (started from a process that
+                           # exits, status, idempotence, refusals, stop; about 15 s, no model loaded)
+
 cd D:\Anything\libs\diffusion-lora-runtime
 uv run --extra dev pytest -q tests
                            # runtime lib (166 tests: torch, diffusers and transformers are stubbed and the pipeline is
@@ -1020,7 +1086,7 @@ uv run --extra dev pytest -q tests
                            # themselves when they are missing)
 ```
 
-If `VIRTUAL_ENV` points at another virtual environment, unset it before running `uv` commands in `backend/`.
+If `VIRTUAL_ENV` points at another virtual environment, unset it before running `uv` commands in `backend/` or `cli/`.
 
 ### Generation benchmark (real GPU)
 

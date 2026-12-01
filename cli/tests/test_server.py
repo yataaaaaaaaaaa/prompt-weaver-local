@@ -20,7 +20,7 @@ import pytest
 
 from prompt_weaver_cli import main as main_module
 from prompt_weaver_cli.shared import AppPaths
-from app.settings import DEFAULT_MODELS_ROOT  # tests only: where the backend's model folders are
+from app.settings import DEFAULT_MODELS_ROOT, MODEL_KIND_SUBDIRS  # tests only: the backend's model folders
 
 pytestmark = [
     pytest.mark.server,
@@ -85,10 +85,10 @@ def test_the_server_lifecycle(
         code, again = pwl_here(capsys, "server", "start", *server)
         assert (code, again["status"], again["pid"]) == (0, "already_running", started["pid"])
 
-        # The model folders are the backend's (settings.py DEFAULT_MODELS_ROOT), the same for every data dir.
-        code, models = pwl_here(capsys, "models", "list", "--data-dir", str(data_dir))
-        assert code == 0
-        assert all(Path(model["path"]).is_relative_to(DEFAULT_MODELS_ROOT) for model in models["models"])
+        # The model folders are the backend's (settings.py DEFAULT_MODELS_ROOT), the same for every data dir (read from
+        # the server's info: the folders themselves are never listed by the tests).
+        folders = httpx.get(f"{url}/api/models/info", timeout=10).json()["model_dirs"]
+        assert folders == {kind: str(DEFAULT_MODELS_ROOT / folder) for kind, folder in MODEL_KIND_SUBDIRS.items()}
 
         code, rosa = pwl_here(capsys, "characters", "upsert", "--key", "il:look:test", "--name", "Test", "--data-dir", str(data_dir))
         assert (code, rosa["created"]) == (0, True)
