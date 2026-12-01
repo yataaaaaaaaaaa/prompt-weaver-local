@@ -914,17 +914,19 @@ Tests never touch the real data directory, the model folders or the network, nev
 
 ```powershell
 cd backend
-uv run pytest              # 965 tests: API tests (TestClient), service unit tests, the download manager against a
+uv run pytest              # 1007 tests: API tests (TestClient), service unit tests, the download manager against a
                            # local HTTP server, the install, image library, character and story flows end to end, the
+                           # edits (every operation's runtime inputs and record, requirements, detections, the edit
+                           # chain, the API) and the auxiliary catalog (pinned entries, accepted files, installs), the
                            # co-writer with the fake Codex app-server (discovery, login states, streaming, MCP tools and
                            # their security, every tool's valid and invalid calls and schemas, pictures as MCP image
                            # content, Stop, crash and restart, resume), and the e2e backend itself (tests/e2e: reset,
                            # fake generator, synthetic Civitai, fake Codex)
 
 cd frontend
-npm test                   # 1668 Vitest tests: domain, stores (every co-writer tool over the real stores), persistence,
+npm test                   # 1727 Vitest tests: domain, stores (every co-writer tool over the real stores), persistence,
                            # API client, components, Electron helpers
-npm run test:e2e           # 428 Playwright tests in the real browser (214 per theme; about 30 min; see below)
+npm run test:e2e           # 446 Playwright tests in the real browser (223 per theme; about 30 min; see below)
 npm run typecheck          # tsc -b
 npm run build              # type-check + production bundle
 npm run gen:api            # regenerate backend/openapi.json, src/api/schema.gen.ts and src/api/defaults.gen.ts
@@ -932,9 +934,10 @@ npm run gen:api            # regenerate backend/openapi.json, src/api/schema.gen
 
 cd D:\Anything\libs\diffusion-lora-runtime
 uv run --extra dev pytest -q tests
-                           # runtime lib (109 tests: torch, diffusers and transformers are stubbed and the pipeline is
-                           # a recording fake; one subprocess test runs the IP-Adapter code with the real libraries on a
-                           # tiny random CPU pipeline built from configs, and skips itself when they are missing)
+                           # runtime lib (166 tests: torch, diffusers and transformers are stubbed and the pipeline is
+                           # a recording fake; two subprocess tests run the IP-Adapter code and every edit / ControlNet
+                           # mode with the real libraries on a tiny random CPU pipeline built from configs, and skip
+                           # themselves when they are missing)
 ```
 
 If `VIRTUAL_ENV` points at another virtual environment, unset it before running `uv` commands in `backend/`.
