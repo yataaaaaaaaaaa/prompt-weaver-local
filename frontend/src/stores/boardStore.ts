@@ -43,7 +43,7 @@ import { legacyWorkspaceFromEnvelopes, LEGACY_WORKSPACE_STORE_NAMES, type Legacy
 import type { SelectionIndex } from '../domain/outputs';
 import { persistedStoreOptions } from '../persistence/persist';
 import { STORE_NAMES } from '../persistence/storeNames';
-import { findCategory, selectCategoryKeys, useCategoriesStore } from './categoriesStore';
+import { findCategory, onCategoryChange, selectCategoryKeys, useCategoriesStore } from './categoriesStore';
 import { selectActiveCharacter, useCharactersStore } from './charactersStore';
 import { selectCategoryCardStates, useCategoryCardStates, useForbiddenRulesStore, type CategoryCardStates } from './forbiddenRulesStore';
 import { useLayoutStore } from './layoutStore';
@@ -301,3 +301,27 @@ export function useCollapseSummary(): { anyCollapsed: boolean; anyExpanded: bool
 export function useCardRevealRequest(key: CategoryKey): RevealRequest | null {
 	return useBoardStore((state) => (state.revealRequest?.key === key ? state.revealRequest : null));
 }
+
+// The board follows the categories: a new card is revealed with its name editor open, a deleted one forgotten, a renamed
+// one keeps its place, Sort by priority makes its order the board's.
+onCategoryChange((change) => {
+	const board = useBoardStore.getState();
+	switch (change.kind) {
+		case 'added':
+			board.revealCategory(change.key, { editName: true });
+			return;
+		case 'removed':
+			board.forgetCategory(change.key);
+			return;
+		case 'renamed':
+			if (change.newKey !== change.key) {
+				board.renameCategoryKey(change.key, change.newKey);
+			}
+			return;
+		case 'reorganized':
+			board.setOrder(change.order);
+			return;
+		default:
+			return;
+	}
+});

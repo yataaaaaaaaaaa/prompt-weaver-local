@@ -48,6 +48,7 @@ import { useModelCatalogStore } from './modelCatalogStore';
 import { goToSectionAction, registerSectionLocation } from './navigationStore';
 import { describeError, reportError, useNotificationsStore } from './notificationsStore';
 import { createPagedSearch, type LoadStatus, type PagedSearchActions, type SearchStatus } from './pagedSearch';
+import { registerImageCharacterSource } from './charactersStore';
 
 /** Defined in src/domain/imageLibrary.ts (with the row builders that read them). */
 export type { ImageResolution, ImageResolutionStatus } from '../domain/imageLibrary';
@@ -139,17 +140,8 @@ export type ImageLibraryActions = {
 
 export type ImageLibraryStore = ImageLibraryState & ImageLibraryActions;
 
-/** The LoRAs of an image as library entries (collectImageLoras). */
-export type ImageLoraCollection = {
-	/** LoRA rows of the image (imageLoraRows); 0 when it publishes none. */
-	rowCount: number;
-	/** Usable LoRAs: library entry id + appliedLoraWeight, in image order, deduped by entry. */
-	items: LoraWeight[];
-	/** Display name and weight of each usable LoRA (same order as items). */
-	applied: { name: string; weight: number }[];
-	/** LoRAs that cannot be used, with why. */
-	skipped: { name: string; problem: string }[];
-};
+import type { ImageLoraCollection } from '../domain/imageLibrary';
+export type { ImageLoraCollection };
 
 /** The promise of each running resolution by imageKey (resolveResources of a resolving image joins it); only
  *  joined while the store's resolution is 'loading' (the store state is the truth of what runs). */
@@ -451,6 +443,12 @@ export const useImageLibraryStore = create<ImageLibraryStore>()((set, get) => {
 			}
 		},
 	};
+});
+
+// "Create character" from an image (charactersStore.startCreateFromImage) reads the image and its LoRAs here.
+registerImageCharacterSource({
+	image: (imageKey) => selectImage(imageKey)(useImageLibraryStore.getState()),
+	collectLoras: (imageKey) => useImageLibraryStore.getState().collectImageLoras(imageKey),
 });
 
 // Back (navigationStore): Images' item is the image in the detail panel.

@@ -42,12 +42,12 @@ import {
 	type ForbiddenHighlights,
 	type ForbiddenRule,
 } from '../domain/forbiddenRules';
-import { categoryUiStateOf } from '../domain/reachability';
+import { categoryUiStateOf, subPromptUiStateOf } from '../domain/reachability';
 import { splitPromptTags } from '../domain/text';
 import { persistedStoreOptions } from '../persistence/persist';
 import { STORE_NAMES } from '../persistence/storeNames';
 import { strongestVisualState, type VisualState } from '../domain/visualStates';
-import { findCategory, findSubPrompt, selectReachability, useCategoriesStore, useSubPromptUiState } from './categoriesStore';
+import { findCategory, findSubPrompt, onCategoryChange, selectReachability, useCategoriesStore } from './categoriesStore';
 import { selectActiveCharacter, useCharactersStore } from './charactersStore';
 import { selectCurrentSelections, useIsSubPromptInCurrentOutput, useOutputsStore } from './outputsStore';
 
@@ -139,7 +139,7 @@ export function highlightVisualState(highlight: ForbiddenHighlight): VisualState
 
 /** Everything that decides how a sub-prompt row looks. */
 export type SubPromptVisualInput = {
-	/** Reachability state (categoriesStore useSubPromptUiState). */
+	/** Reachability state (useSubPromptUiState). */
 	uiState: SubPromptUiState;
 	/** Forbidden together with the association source (useForbiddenHighlight). */
 	highlight: ForbiddenHighlight;
@@ -164,7 +164,7 @@ export function subPromptVisualState({ uiState, highlight, designated, current }
 
 /** Everything that decides how a category card looks. */
 export type CategoryCardVisualInput = {
-	/** Reachability state (categoriesStore useCategoryUiState). */
+	/** Reachability state (useCategoryUiState). */
 	uiState: CategoryUiState;
 	/** Strongest highlight of its sub-prompts (useCategoryForbiddenHighlight). */
 	highlight: ForbiddenHighlight;
@@ -436,3 +436,46 @@ export function useCategoryCardState(key: CategoryKey): VisualState | null {
 	const character = useCharactersStore(selectActiveCharacter);
 	return useCategoriesStore((state) => selectCategoryCardStates(state.categories, rules, source, character).get(key)?.state ?? null);
 }
+
+/** Reachability-derived state (owned here: it reads the forbidden rules) (categories + forbidden rules + active character), computed once per change and
+ *  shared: a sub-prompt the active character forbids is 'indirectly-disabled'. */
+export function useCategoryUiState(key: CategoryKey): CategoryUiState {
+	const rules = useForbiddenRulesStore((state) => state.rules);
+	const character = useCharactersStore(selectActiveCharacter);
+	return useCategoriesStore(
+		(state) =>
+			categoryUiStateOf(selectReachability(state.categories, rules, character), key) ?? findCategory(state.categories, key)?.state ?? 'normal',
+	);
+}
+
+export function useSubPromptUiState(key: CategoryKey, promptKey: SubPromptKey): SubPromptUiState {
+	const rules = useForbiddenRulesStore((state) => state.rules);
+	const character = useCharactersStore(selectActiveCharacter);
+	return useCategoriesStore(
+		(state) =>
+			subPromptUiStateOf(selectReachability(state.categories, rules, character), key, promptKey) ??
+			findSubPrompt(state.categories, key, promptKey)?.state ??
+			'normal',
+	);
+}
+
+// The forbidden rules follow the categories they name (renamed, deleted; sub-prompts too).
+onCategoryChange((change) => {
+	const rules = useForbiddenRulesStore.getState();
+	switch (change.kind) {
+		case 'removed':
+			rules.removeRulesForCategory(change.name);
+			return;
+		case 'renamed':
+			rules.renameCategoryInRules(change.name, change.newName);
+			return;
+		case 'sub-prompt-renamed':
+			rules.renameSubPromptInRules(change.category, change.text, change.newText);
+			return;
+		case 'sub-prompt-removed':
+			rules.removeRulesForSubPrompt(change.category, change.text);
+			return;
+		default:
+			return;
+	}
+});

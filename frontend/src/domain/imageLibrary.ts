@@ -9,6 +9,7 @@
 //   install keys and version status: installKey / versionStatusKind (src/domain/modelCatalog.ts).
 import { IMAGE_SEARCH_QUERY_DEFAULTS, LORA_WEIGHT_DEFAULTS } from '../api/defaults.gen';
 import type {
+	LoraWeight,
 	ImagePeriod,
 	ImageResource,
 	ImageSearchQuery,
@@ -265,3 +266,15 @@ export function isInstallableRow(row: ImageResourceRow): row is ImageResourceRow
 
 /** Why a resource without a more precise reason cannot be used. */
 export const UNRESOLVED_RESOURCE = 'Its model could not be identified.';
+
+/** The LoRAs of an image as library entries (collectImageLoras). */
+export type ImageLoraCollection = {
+	/** LoRA rows of the image (imageLoraRows); 0 when it publishes none. */
+	rowCount: number;
+	/** Usable LoRAs: library entry id + appliedLoraWeight, in image order, deduped by entry. */
+	items: LoraWeight[];
+	/** Display name and weight of each usable LoRA (same order as items). */
+	applied: { name: string; weight: number }[];
+	/** LoRAs that cannot be used, with why. */
+	skipped: { name: string; problem: string }[];
+};

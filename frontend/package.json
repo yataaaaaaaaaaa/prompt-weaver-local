@@ -15,7 +15,10 @@
 		"gen:api": "node scripts/generate-api-types.mjs",
 		"test:e2e": "playwright test",
 		"test:e2e:update": "playwright test --update-snapshots",
-		"test:e2e:electron": "playwright test --config playwright.electron.config.ts"
+		"test:e2e:electron": "playwright test --config playwright.electron.config.ts",
+		"check:arch": "depcruise src --config .dependency-cruiser.cjs",
+		"check:dup": "jscpd src --config .jscpd.json",
+		"check:dead": "knip"
 	},
 	"dependencies": {
 		"@fluentui/react-components": "^9.75.3",

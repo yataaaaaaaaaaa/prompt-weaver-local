@@ -33,9 +33,6 @@ import { buildReachabilitySnapshot, categoryUiStateOf, subPromptUiStateOf, type 
 import { uniqueStrings } from '../domain/text';
 import { persistedStoreOptions } from '../persistence/persist';
 import { STORE_NAMES } from '../persistence/storeNames';
-import { useBoardStore } from './boardStore';
-import { selectActiveCharacter, useCharactersStore } from './charactersStore';
-import { useForbiddenRulesStore } from './forbiddenRulesStore';
 import { useNotificationsStore } from './notificationsStore';
 
 export type CategoriesState = {
@@ -93,6 +90,31 @@ function warnDuplicateSubPrompt(category: Category): void {
 		.notify('warning', `Category '${displayName(category)}' cannot contain multiple sub-prompts with the same id.`);
 }
 
+/** What a category change means to the stores that follow the categories (the board's card order and reveals, the
+ *  forbidden rules naming categories and sub-prompts): they register with onCategoryChange at load, so this store
+ *  imports none of them (no dependency cycle). Emitted synchronously, right after the change. */
+export type CategoryChange =
+	| { kind: 'added'; key: CategoryKey }
+	| { kind: 'removed'; key: CategoryKey; name: string }
+	| { kind: 'renamed'; key: CategoryKey; newKey: CategoryKey; name: string; newName: string }
+	| { kind: 'sub-prompt-renamed'; category: string; text: string; newText: string }
+	| { kind: 'sub-prompt-removed'; category: string; text: string }
+	| { kind: 'reorganized'; order: CategoryKey[] };
+
+const CHANGE_LISTENERS = new Set<(change: CategoryChange) => void>();
+
+/** Follows the category changes (a store keeping its own data in step); answers the unsubscribe. */
+export function onCategoryChange(listener: (change: CategoryChange) => void): () => void {
+	CHANGE_LISTENERS.add(listener);
+	return () => CHANGE_LISTENERS.delete(listener);
+}
+
+function emit(change: CategoryChange): void {
+	for (const listener of CHANGE_LISTENERS) {
+		listener(change);
+	}
+}
+
 export const useCategoriesStore = create<CategoriesStore>()(
 	persist(
 		(set, get) => {
@@ -123,7 +145,7 @@ export const useCategoriesStore = create<CategoriesStore>()(
 					const category = makeCategory(newCategoryName(categories));
 					set({ categories: [...categories, category] });
 					const key = categoryKeyOf(category.text);
-					useBoardStore.getState().revealCategory(key, { editName: true });
+					emit({ kind: 'added', key });
 					return key;
 				},
 				removeCategory: (key) => {
@@ -132,8 +154,7 @@ export const useCategoriesStore = create<CategoriesStore>()(
 						return;
 					}
 					set({ categories: get().categories.filter((item) => item !== category) });
-					useBoardStore.getState().forgetCategory(key);
-					useForbiddenRulesStore.getState().removeRulesForCategory(category.text);
+					emit({ kind: 'removed', key, name: category.text });
 				},
 				renameCategory: (key, text) => {
 					const category = findCategory(get().categories, key);
@@ -149,10 +170,7 @@ export const useCategoriesStore = create<CategoriesStore>()(
 						return false;
 					}
 					updateCategory(key, (item) => ({ ...item, text }));
-					if (newKey !== key) {
-						useBoardStore.getState().renameCategoryKey(key, newKey);
-					}
-					useForbiddenRulesStore.getState().renameCategoryInRules(category.text, text);
+					emit({ kind: 'renamed', key, newKey, name: category.text, newName: text });
 					return true;
 				},
 				setActivationText: (key, text) =>
@@ -200,7 +218,7 @@ export const useCategoriesStore = create<CategoriesStore>()(
 						return false;
 					}
 					updateSubPrompt(key, promptKey, (item) => ({ ...item, text }));
-					useForbiddenRulesStore.getState().renameSubPromptInRules(category.text, subPrompt.text, text);
+					emit({ kind: 'sub-prompt-renamed', category: category.text, text: subPrompt.text, newText: text });
 					return true;
 				},
 				setSubPromptState: (key, promptKey, state) =>
@@ -228,7 +246,7 @@ export const useCategoriesStore = create<CategoriesStore>()(
 						return;
 					}
 					updateCategory(key, (item) => ({ ...item, subPrompts: item.subPrompts.filter((entry) => entry !== subPrompt) }));
-					useForbiddenRulesStore.getState().removeRulesForSubPrompt(category.text, subPrompt.text);
+					emit({ kind: 'sub-prompt-removed', category: category.text, text: subPrompt.text });
 				},
 				applyBulkText: (key, text) =>
 					updateCategory(key, (category) => {
@@ -249,7 +267,7 @@ export const useCategoriesStore = create<CategoriesStore>()(
 						category.priority === index + 1 ? category : { ...category, priority: index + 1 },
 					);
 					set({ categories: ordered });
-					useBoardStore.getState().setOrder(ordered.map((category) => categoryKeyOf(category.text)));
+					emit({ kind: 'reorganized', order: ordered.map((category) => categoryKeyOf(category.text)) });
 				},
 				unlinkLora: (loraId) => {
 					const categories = get().categories;
@@ -339,24 +357,3 @@ export function selectReachability(
 	return reachabilityMemo.snapshot;
 }
 
-/** Reachability-derived state (categories + forbidden rules + active character), computed once per change and
- *  shared: a sub-prompt the active character forbids is 'indirectly-disabled'. */
-export function useCategoryUiState(key: CategoryKey): CategoryUiState {
-	const rules = useForbiddenRulesStore((state) => state.rules);
-	const character = useCharactersStore(selectActiveCharacter);
-	return useCategoriesStore(
-		(state) =>
-			categoryUiStateOf(selectReachability(state.categories, rules, character), key) ?? findCategory(state.categories, key)?.state ?? 'normal',
-	);
-}
-
-export function useSubPromptUiState(key: CategoryKey, promptKey: SubPromptKey): SubPromptUiState {
-	const rules = useForbiddenRulesStore((state) => state.rules);
-	const character = useCharactersStore(selectActiveCharacter);
-	return useCategoriesStore(
-		(state) =>
-			subPromptUiStateOf(selectReachability(state.categories, rules, character), key, promptKey) ??
-			findSubPrompt(state.categories, key, promptKey)?.state ??
-			'normal',
-	);
-}

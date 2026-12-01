@@ -9,7 +9,8 @@
 import { Body1, Button, Caption1, Checkbox, makeStyles, mergeClasses, tokens, Tooltip } from '@fluentui/react-components';
 import { Delete20Regular, DocumentAdd20Regular, Eraser20Regular, FolderAdd20Regular, Link12Regular, LinkDismiss20Regular } from '@fluentui/react-icons';
 import { useCategoriesStore } from '../../stores/categoriesStore';
-import { selectSelectedLoras, useLibraryStore, useLoraRows, useLoraSummary, usePromptLinkedLoras, type LoraRow } from '../../stores/libraryStore';
+import { selectSelectedLoras, useLibraryStore } from '../../stores/libraryStore';
+import { removeLora, useLoraRows, useLoraSummary, usePromptLinkedLoras, type LoraRow } from '../../stores/loraLinks';
 import { surfaces } from '../../ui/design';
 import { HoverActions, revealHostProps } from '../../ui/HoverActions';
 import { PaneSection } from '../../ui/PaneLayout';
@@ -114,7 +115,6 @@ const useStyles = makeStyles({
 function LoraListRow({ row }: { row: LoraRow }): JSX.Element {
 	const styles = useStyles();
 	const setLoraSelected = useLibraryStore((state) => state.setLoraSelected);
-	const removeLora = useLibraryStore((state) => state.removeLora);
 	const setLoraWeight = useLibraryStore((state) => state.setLoraWeight);
 	const { lora, selected, weight, promptLinked } = row;
 	const removeLabel = `Delete ${lora.name} from the library`;

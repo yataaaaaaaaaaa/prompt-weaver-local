@@ -28,7 +28,8 @@ import { STORE_NAMES } from '../persistence/storeNames';
 import { selectModelName, useLibraryStore } from './libraryStore';
 import { copyTextWithFeedback } from './clipboardActions';
 import { reportError, useNotificationsStore } from './notificationsStore';
-import { useUndoStore } from './undoStore';
+import { registerUndoReverter, useUndoStore } from './undoStore';
+import { useGenerationSettingsStore } from './generationSettingsStore';
 import { registerSectionLocation } from './navigationStore';
 
 export type { CurrentOutputDetails };
@@ -294,6 +295,14 @@ export const useOutputsStore = create<OutputsStore>()(
 		}),
 	),
 );
+
+// Undo (undoStore): a generation shows the previous output again and restores the seed settings; a deletion restores the
+// output from the app trash and shows it.
+registerUndoReverter('generate', async (entry) => {
+	await useOutputsStore.getState().select(entry.previousOutputId);
+	useGenerationSettingsStore.getState().applySeedSnapshot(entry.seeds);
+});
+registerUndoReverter('delete-output', (entry) => useOutputsStore.getState().restore(entry.outputId));
 
 // Back (navigationStore): Create's item is the output shown.
 registerSectionLocation('create', {

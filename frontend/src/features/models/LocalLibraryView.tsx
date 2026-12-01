@@ -8,7 +8,8 @@ import { Body1, Button, Checkbox, makeStyles, tokens, Tooltip } from '@fluentui/
 import { CheckmarkRegular, DeleteRegular } from '@fluentui/react-icons';
 import type { ModelDirs, ModelKind, ModelSource, ModelSpec } from '../../api/types';
 import { MODEL_KIND_LABELS } from '../../domain/modelCatalog';
-import { selectIsEntrySelected, useLibraryStore, useLoraRows, type LoraRow } from '../../stores/libraryStore';
+import { selectIsEntrySelected, useLibraryStore } from '../../stores/libraryStore';
+import { removeLora, useLoraRows, type LoraRow } from '../../stores/loraLinks';
 import { useModelCatalogStore } from '../../stores/modelCatalogStore';
 import { FactList } from '../../ui/FactList';
 import { GroupHeader } from '../../ui/GroupHeader';
@@ -118,7 +119,6 @@ function CheckpointEntry({ model }: { model: ModelSpec }): JSX.Element {
 function LoraEntry({ row }: { row: LoraRow }): JSX.Element {
 	const actionClasses = useActionClasses();
 	const setLoraSelected = useLibraryStore((state) => state.setLoraSelected);
-	const removeLora = useLibraryStore((state) => state.removeLora);
 	const { lora, selected } = row;
 	const removeLabel = `Remove ${lora.name} from the library`;
 	return (

@@ -1,10 +1,9 @@
-// Undo store: stack of undoable app steps (not persisted). The generation and outputs stores push entries;
-// undo() reverts them through the owning stores' actions.
+// Undo store: stack of undoable app steps (not persisted). The generation and outputs stores push entries; undo()
+// reverts them through the owning stores' actions, which register how each kind of step is reverted
+// (registerUndoReverter: the outputs store does for generations and deletions), so this store imports none of them.
 import { create } from 'zustand';
 import type { SeedSnapshot } from '../domain/seeds';
-import { useGenerationSettingsStore } from './generationSettingsStore';
 import { reportError } from './notificationsStore';
-import { useOutputsStore } from './outputsStore';
 
 export type UndoEntry =
 	| {
@@ -35,16 +34,21 @@ export type UndoActions = {
 
 export type UndoStore = UndoState & UndoActions;
 
+type Reverter<T extends UndoEntry['type']> = (entry: Extract<UndoEntry, { type: T }>) => Promise<void> | void;
+
+const REVERTERS: { [T in UndoEntry['type']]?: Reverter<T> } = {};
+
+/** Called once by the store owning a kind of step, at load: how such a step is reverted. */
+export function registerUndoReverter<T extends UndoEntry['type']>(type: T, revert: Reverter<T>): void {
+	(REVERTERS as Record<string, unknown>)[type] = revert;
+}
+
 async function revert(entry: UndoEntry): Promise<void> {
-	switch (entry.type) {
-		case 'generate':
-			await useOutputsStore.getState().select(entry.previousOutputId);
-			useGenerationSettingsStore.getState().applySeedSnapshot(entry.seeds);
-			return;
-		case 'delete-output':
-			await useOutputsStore.getState().restore(entry.outputId);
-			return;
+	const reverter = REVERTERS[entry.type] as Reverter<typeof entry.type> | undefined;
+	if (!reverter) {
+		throw new Error(`Nothing can undo a '${entry.type}' step.`);
 	}
+	await reverter(entry as never);
 }
 
 /** Tail of the serialized undo operations. */

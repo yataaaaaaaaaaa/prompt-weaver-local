@@ -11,13 +11,11 @@ import {
 	useBulkText,
 	useCategoriesStore,
 	useCategoryKeys,
-	useCategoryUiState,
 	useSubPromptKeys,
-	useSubPromptUiState,
 } from './categoriesStore';
 import { useBoardStore } from './boardStore';
 import { useCharactersStore } from './charactersStore';
-import { useForbiddenRulesStore } from './forbiddenRulesStore';
+import { useCategoryUiState, useForbiddenRulesStore, useSubPromptUiState } from './forbiddenRulesStore';
 import { useNotificationsStore } from './notificationsStore';
 
 function category(text: string, subPrompts: (string | Partial<SubPrompt>)[], extra: Partial<Category> = {}): Category {

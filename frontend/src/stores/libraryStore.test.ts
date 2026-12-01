@@ -20,11 +20,9 @@ import {
 	selectSelectedLoras,
 	selectSelectedModel,
 	useLibraryStore,
-	useLoraRows,
-	useLoraSummary,
-	usePromptLinkedLoras,
 	useSelectedLoraRows,
 } from './libraryStore';
+import { removeLora, useLoraRows, useLoraSummary, usePromptLinkedLoras } from './loraLinks';
 import { useNotificationsStore } from './notificationsStore';
 
 const store = () => useLibraryStore.getState();
@@ -177,12 +175,12 @@ describe('selection actions', () => {
 		expect(selectIsEntrySelected('lora', null)(store())).toBe(false);
 	});
 
-	it('removeLora drops it from the library and the selection and unlinks it from the sub-prompts', () => {
+	it('removeLora (loraLinks) drops it from the library and the selection and unlinks it from the sub-prompts', () => {
 		const unlinkLora = vi.fn();
 		useCategoriesStore.setState({ unlinkLora });
 		store().replaceAll({ loras: [SHION, STYLE], selectedLoras: [at('shion', 0.2), at('style', 0.8)] });
 
-		store().removeLora('shion');
+		removeLora('shion');
 
 		expect(store().loras).toEqual([STYLE]);
 		expect(store().selectedLoras).toEqual([at('style', 0.8)]);
@@ -192,7 +190,7 @@ describe('selection actions', () => {
 	it('removeLora really clears prompt links (categories store)', () => {
 		useCategoriesStore.setState({ categories: [linkedCategory(['shion', 'style'])] });
 		store().replaceAll({ loras: [SHION, STYLE] });
-		store().removeLora('shion');
+		removeLora('shion');
 		expect(useCategoriesStore.getState().categories[0].subPrompts[0].extraLoraIds).toEqual(['style']);
 	});
 });

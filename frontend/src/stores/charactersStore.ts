@@ -17,7 +17,7 @@
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import { api } from '../api/client';
-import type { Character, CharacterImageSource, LoraWeight } from '../api/types';
+import type { Character, CharacterImageSource, LoraWeight, RemoteImage } from '../api/types';
 import type { SectionId } from '../app/sections';
 import {
 	characterFormErrors,
@@ -37,13 +37,13 @@ import { characterGallery, characterMatchesQuery } from '../domain/characters';
 import { addLorasToSelection, withLoraWeight } from '../domain/loraSelection';
 import { namedProblemsText } from '../domain/text';
 import { desktop } from '../services/desktop';
-import { selectImage, useImageLibraryStore } from './imageLibraryStore';
 import { withFlag } from './flags';
 import { DESKTOP_DIALOGS_UNAVAILABLE, useLibraryStore } from './libraryStore';
 import { describeError, reportError, useNotificationsStore, type NotificationsActions } from './notificationsStore';
 import { useOutputsStore } from './outputsStore';
 import type { LoadStatus } from './pagedSearch';
 import { goToSectionAction, useNavigationStore, registerSectionLocation } from './navigationStore';
+import type { ImageLoraCollection } from '../domain/imageLibrary';
 
 export type CharacterEditorState = {
 	/** Identifies this opening of the editor (a new value each time it opens, also when it replaces an open editor):
@@ -164,6 +164,19 @@ const REFERENCE_IMAGE_FILE_FILTERS = [{ name: 'Images', extensions: ['png', 'jpg
 function withCharacter(characters: readonly Character[], saved: Character): Character[] {
 	const index = characters.findIndex((character) => character.id === saved.id);
 	return index < 0 ? [...characters, saved] : characters.map((character, position) => (position === index ? saved : character));
+}
+
+/** Where "Create character" from an online image reads the image and its LoRAs (the image library store registers it
+ *  at load: it sits above this store, which never imports it). */
+export type ImageCharacterSource = {
+	image: (imageKey: string) => RemoteImage | null;
+	collectLoras: (imageKey: string) => Promise<ImageLoraCollection | null>;
+};
+
+let imageSource: ImageCharacterSource | null = null;
+
+export function registerImageCharacterSource(source: ImageCharacterSource): void {
+	imageSource = source;
 }
 
 export const useCharactersStore = create<CharactersStore>()((set, get) => {
@@ -333,16 +346,16 @@ export const useCharactersStore = create<CharactersStore>()((set, get) => {
 		},
 
 		startCreateFromImage: async (imageKey) => {
-			if (get().preparingImageKey !== null) {
+			if (get().preparingImageKey !== null || imageSource === null) {
 				return;
 			}
-			const image = selectImage(imageKey)(useImageLibraryStore.getState());
+			const image = imageSource.image(imageKey);
 			if (!image) {
 				return;
 			}
 			set({ preparingImageKey: imageKey });
 			try {
-				const collection = await useImageLibraryStore.getState().collectImageLoras(imageKey);
+				const collection = await imageSource.collectLoras(imageKey);
 				if (!collection) {
 					return;
 				}

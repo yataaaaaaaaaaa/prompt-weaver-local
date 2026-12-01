@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LORA_WEIGHT_DEFAULTS } from '../../api/defaults.gen';
 import type { LoRASpec, ModelSpec } from '../../api/types';
 import { useCategoriesStore } from '../../stores/categoriesStore';
-import { useLibraryStore, useLoraRows, useLoraSummary, type LoraRow } from '../../stores/libraryStore';
+import { useLibraryStore } from '../../stores/libraryStore';
+import { useLoraRows, useLoraSummary, type LoraRow } from '../../stores/loraLinks';
 import { renderWithProviders } from '../../test/render';
 import { hasActionIntent } from '../../test/stateClasses';
 import { useNavigationStore } from '../../stores/navigationStore';
@@ -15,8 +16,8 @@ import { SelectedLoraWeights } from './SelectedLoraWeights';
 
 // Prompt links are derived by the library store from the categories store: the view is tested against
 // the contract of useLoraRows / useLoraSummary.
-vi.mock('../../stores/libraryStore', async (importOriginal) => {
-	const actual = await importOriginal<typeof import('../../stores/libraryStore')>();
+vi.mock('../../stores/loraLinks', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('../../stores/loraLinks')>();
 	return { ...actual, useLoraRows: vi.fn(), useLoraSummary: vi.fn() };
 });
 
@@ -59,7 +60,7 @@ function seedLoras(rows: LoraRow[], summary = { selected: 0, promptLinked: 0, po
 
 /** The real row/summary hooks (derived from the library and categories stores) instead of the contract mocks. */
 async function withRealLoraHooks() {
-	const actual = await vi.importActual<typeof import('../../stores/libraryStore')>('../../stores/libraryStore');
+	const actual = await vi.importActual<typeof import('../../stores/loraLinks')>('../../stores/loraLinks');
 	vi.mocked(useLoraRows).mockImplementation(actual.useLoraRows);
 	vi.mocked(useLoraSummary).mockImplementation(actual.useLoraSummary);
 }
