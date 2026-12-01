@@ -180,7 +180,7 @@ export type StoryActions = {
 	/** "Add to story" (Create): a new scene of `storyId` (null: a new story with the output's character) prefilled from
 	 *  the current output (sceneFromOutput: its image, its selections as locks, its seed); selects it and announces it
 	 *  with 'Go to Story'. A warning when no output is shown. Answers the new scene. */
-	addSceneFromOutput: (storyId: string | null) => Promise<Scene | null>;
+	addSceneFromOutput: (storyId: string | null, outputId?: string) => Promise<Scene | null>;
 
 	/** Read mode of the selected story, at `page` (default: the selected scene, else the first). */
 	openReader: (page?: number) => void;
@@ -638,8 +638,9 @@ export const useStoryStore = create<StoryStore>()(
 					return { built: useGenerationStore.getState().previewScene(input), missingCharacterIds };
 				},
 
-				addSceneFromOutput: async (storyId) => {
-					const { record } = useOutputsStore.getState();
+				addSceneFromOutput: async (storyId, outputId) => {
+					const outputs = useOutputsStore.getState();
+					const record = outputId === undefined ? outputs.record : await outputs.readRecord(outputId);
 					if (!record) {
 						notify('warning', 'There is no output to add to a story: generate or open an output first.');
 						return null;

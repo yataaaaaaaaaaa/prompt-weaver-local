@@ -3,17 +3,21 @@
 // scene's locks, its seed), announced with 'Go to Story'. Disabled while no output is shown. Thin view over the story
 // and outputs stores.
 import { Menu, MenuDivider, MenuGroup, MenuGroupHeader, MenuItem, MenuList, MenuPopover, MenuTrigger, ToolbarButton, Tooltip } from '@fluentui/react-components';
-import { BookAdd20Regular, BookAddRegular, BookOpenRegular } from '@fluentui/react-icons';
+import { BookAddRegular, BookOpenRegular } from '@fluentui/react-icons';
 import { forwardRef, type ComponentProps } from 'react';
+import { PICTURE_ACTIONS } from '../../domain/pictureActions';
 import { useOutputsStore } from '../../stores/outputsStore';
+import { PICTURE_ACTION_ICONS } from '../pictures/pictureActionIcons';
 import { useStoryStore } from '../../stores/storyStore';
 import { STORY_LABELS } from './storyLabels';
+
+const AddToStoryIcon = PICTURE_ACTION_ICONS['add-to-story'];
 
 /** The toolbar button (a menu trigger: Fluent passes its props and ref through). */
 const AddToStoryTrigger = forwardRef<HTMLButtonElement, ComponentProps<typeof ToolbarButton>>(function AddToStoryTrigger(props, ref) {
 	return (
-		<Tooltip content="Add this output to a story as a new scene (its picture, sub-prompts and seed)" relationship="description">
-			<ToolbarButton {...props} ref={ref} aria-label={STORY_LABELS.addToStory} appearance="subtle" icon={<BookAdd20Regular />} />
+		<Tooltip content={PICTURE_ACTIONS['add-to-story'].hint} relationship="description">
+			<ToolbarButton {...props} ref={ref} aria-label={PICTURE_ACTIONS['add-to-story'].label} appearance="subtle" icon={<AddToStoryIcon />} />
 		</Tooltip>
 	);
 });

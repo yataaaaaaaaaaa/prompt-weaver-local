@@ -10,12 +10,14 @@
 // alone: the selected thumbnail also has the thick frame. Focus, scrolling and the failed thumbnails are view state.
 import { Button, makeStyles, mergeClasses, tokens, Tooltip } from '@fluentui/react-components';
 import { ArrowNext20Regular, ImageOffRegular } from '@fluentui/react-icons';
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { outputThumbnailUrl } from '../../api/config';
+import type { PictureActionId, PictureRef } from '../../domain/pictureActions';
 import { selectFilmstripIds, selectLatestOutputId, useOutputsStore } from '../../stores/outputsStore';
 import { surfaces } from '../../ui/design';
 import { useStateRingClasses } from '../../ui/stateStyles';
+import { PictureContextMenu } from '../pictures/PictureActionsMenu';
 import { outputPictureName, VIEWER_LABELS } from './viewerLabels';
 
 /** Side of a thumbnail (CSS px; the backend's thumbnails are at most 256 px, OUTPUT_THUMBNAIL_MAX_SIDE). */
@@ -91,35 +93,41 @@ const useStyles = makeStyles({
 	},
 });
 
+/** Its context menu: the picture's actions (Show in Create is a click here). */
+const FILMSTRIP_EXCEPT: readonly PictureActionId[] = ['show-in-create'];
+
 function Thumbnail({ outputId, selected, tabbable }: { outputId: string; selected: boolean; tabbable: boolean }): JSX.Element {
 	const styles = useStyles();
 	const ring = useStateRingClasses();
 	const select = useOutputsStore((state) => state.select);
 	const [failed, setFailed] = useState(false);
+	const picture = useMemo<PictureRef>(() => ({ kind: 'output', outputId }), [outputId]);
 	return (
-		<div
-			role="option"
-			aria-label={outputPictureName(outputId)}
-			aria-selected={selected}
-			tabIndex={tabbable ? 0 : -1}
-			data-output-id={outputId}
-			className={mergeClasses(styles.option, selected ? ring.current : styles.unselected)}
-			onClick={() => void select(outputId)}
-		>
-			{failed ? (
-				<ImageOffRegular aria-hidden className={styles.missing} />
-			) : (
-				<img
-					className={styles.thumbnail}
-					src={outputThumbnailUrl(outputId)}
-					alt=""
-					loading="lazy"
-					decoding="async"
-					draggable={false}
-					onError={() => setFailed(true)}
-				/>
-			)}
-		</div>
+		<PictureContextMenu picture={picture} except={FILMSTRIP_EXCEPT}>
+			<div
+				role="option"
+				aria-label={outputPictureName(outputId)}
+				aria-selected={selected}
+				tabIndex={tabbable ? 0 : -1}
+				data-output-id={outputId}
+				className={mergeClasses(styles.option, selected ? ring.current : styles.unselected)}
+				onClick={() => void select(outputId)}
+			>
+				{failed ? (
+					<ImageOffRegular aria-hidden className={styles.missing} />
+				) : (
+					<img
+						className={styles.thumbnail}
+						src={outputThumbnailUrl(outputId)}
+						alt=""
+						loading="lazy"
+						decoding="async"
+						draggable={false}
+						onError={() => setFailed(true)}
+					/>
+				)}
+			</div>
+		</PictureContextMenu>
 	);
 }
 

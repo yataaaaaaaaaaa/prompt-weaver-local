@@ -26,7 +26,7 @@ export function outputActions(app: AppDriver): Locator {
 	return viewerRegion(app).getByRole('toolbar', { name: VIEWER_LABELS.outputActions, exact: true });
 }
 
-/** An action of the output toolbar by its exact name ('First output', 'Copy prompt', 'Delete', 'Undo', ...). */
+/** An action of the output toolbar by its exact name ('First output', 'Copy prompt', 'Move to trash', 'Undo', ...). */
 export function navigationButton(app: AppDriver, label: string): Locator {
 	return outputActions(app).getByRole('button', { name: label, exact: true });
 }

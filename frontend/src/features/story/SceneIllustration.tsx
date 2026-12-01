@@ -20,7 +20,9 @@ import { GenerateSceneButton } from './SceneActions';
 import { SceneStatusBadge } from './SceneStatusBadge';
 import { removeVariantName, sceneIllustrationName, sceneVariantName, STORY_LABELS } from './storyLabels';
 import { radius, surfaces } from '../../ui/design';
+import type { PictureActionId } from '../../domain/pictureActions';
 import { HoverActions, revealHostProps } from '../../ui/HoverActions';
+import { PictureActionsMenu, PictureContextMenu } from '../pictures/PictureActionsMenu';
 
 const VARIANT_SIZE = '56px';
 
@@ -119,8 +121,14 @@ function SceneProgress(): JSX.Element {
 	);
 }
 
+/** A scene's pictures stay outputs of the scene: no Move to trash from here (a trashed picture would leave the scene
+ *  without one); the picture's Edit is its own button. */
+const SCENE_EXCEPT: readonly PictureActionId[] = ['trash'];
+const SCENE_PICTURE_EXCEPT: readonly PictureActionId[] = ['edit', 'trash'];
+
 /** `onLastRemoved`: where the focus goes when the scene's last variant is removed (the group goes away). */
 function Variants({ storyId, scene, onLastRemoved }: { storyId: string; scene: Scene; onLastRemoved: () => void }): JSX.Element | null {
+	const sceneRef = { storyId, sceneId: scene.id, sceneTitle: scene.title };
 	const styles = useStyles();
 	const ring = useStateRingClasses();
 	const outputIds = useOutputIdSet();
@@ -151,30 +159,32 @@ function Variants({ storyId, scene, onLastRemoved }: { storyId: string; scene: S
 					const chosen = outputId === scene.chosen_output_id;
 					const removeLabel = removeVariantName(outputId);
 					return (
-						<span key={outputId} className={styles.variantTile} {...revealHostProps('row')}>
-							<Tooltip content={chosen ? `#${outputId}, the scene's picture` : `Use #${outputId} as the scene's picture`} relationship="description">
-								<Button
-									className={mergeClasses(styles.variant, chosen && ring.current)}
-									aria-label={sceneVariantName(outputId)}
-									aria-pressed={chosen}
-									onClick={() => (chosen ? undefined : void chooseVariant(storyId, scene.id, outputId))}
-								>
-									<img className={styles.variantPicture} src={outputThumbnailUrl(outputId)} alt="" loading="lazy" draggable={false} />
-								</Button>
-							</Tooltip>
-							<HoverActions scope="row" overlay={{ top: '2px', end: '2px' }}>
-								<Tooltip content={`${removeLabel}: take it off the scene (the output is kept)`} relationship="description">
+						<PictureContextMenu key={outputId} picture={{ kind: 'output', outputId, scene: sceneRef }} except={SCENE_EXCEPT}>
+							<span className={styles.variantTile} {...revealHostProps('row')}>
+								<Tooltip content={chosen ? `#${outputId}, the scene's picture` : `Use #${outputId} as the scene's picture`} relationship="description">
 									<Button
-										appearance="subtle"
-										size="small"
-										className={mergeClasses(styles.removeVariant, actions.subtle.danger)}
-										icon={<DismissRegular fontSize={12} />}
-										aria-label={removeLabel}
-										onClick={() => remove(outputId)}
-									/>
+										className={mergeClasses(styles.variant, chosen && ring.current)}
+										aria-label={sceneVariantName(outputId)}
+										aria-pressed={chosen}
+										onClick={() => (chosen ? undefined : void chooseVariant(storyId, scene.id, outputId))}
+									>
+										<img className={styles.variantPicture} src={outputThumbnailUrl(outputId)} alt="" loading="lazy" draggable={false} />
+									</Button>
 								</Tooltip>
-							</HoverActions>
-						</span>
+								<HoverActions scope="row" overlay={{ top: '2px', end: '2px' }}>
+									<Tooltip content={`${removeLabel}: take it off the scene (the output is kept)`} relationship="description">
+										<Button
+											appearance="subtle"
+											size="small"
+											className={mergeClasses(styles.removeVariant, actions.subtle.danger)}
+											icon={<DismissRegular fontSize={12} />}
+											aria-label={removeLabel}
+											onClick={() => remove(outputId)}
+										/>
+									</Tooltip>
+								</HoverActions>
+							</span>
+						</PictureContextMenu>
 					);
 				})}
 			</div>
@@ -237,6 +247,12 @@ export function SceneIllustration({ storyId, scene }: { storyId: string; scene: 
 							{STORY_LABELS.editPicture}
 						</Button>
 					</Tooltip>
+				) : null}
+				{illustration ? (
+					<PictureActionsMenu
+						picture={{ kind: 'output', outputId: illustration, scene: { storyId, sceneId: scene.id, sceneTitle: scene.title } }}
+						except={SCENE_PICTURE_EXCEPT}
+					/>
 				) : null}
 			</div>
 			<Variants storyId={storyId} scene={scene} onLastRemoved={() => actionsRef.current?.querySelector('button')?.focus()} />

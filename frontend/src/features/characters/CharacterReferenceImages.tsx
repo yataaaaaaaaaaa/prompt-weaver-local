@@ -27,6 +27,7 @@ import { basename } from '../../domain/paths';
 import { selectCharacter, selectIsCharacterBusy, selectThumbnailReferenceId, useCharactersStore } from '../../stores/charactersStore';
 import { useOutputsStore } from '../../stores/outputsStore';
 import { useActionClasses } from '../../ui/stateStyles';
+import { PictureContextMenu } from '../pictures/PictureActionsMenu';
 
 const NO_SOURCES: CharacterImageSource[] = [];
 
@@ -138,10 +139,12 @@ function SavedReferenceImages({ characterId }: { characterId: string }): JSX.Ele
 						const useLabel = isThumbnail ? `${name} is the thumbnail` : `Use ${name.toLowerCase()} as thumbnail`;
 						return (
 							<li key={image.id} className={styles.tile}>
-								<div className={styles.preview}>
-									<Image className={styles.image} src={characterImageUrl(characterId, image.id)} alt={name} fit="cover" loading="lazy" />
-									{isThumbnail ? <ThumbnailBadge /> : null}
-								</div>
+								<PictureContextMenu picture={{ kind: 'character-image', characterId, imageId: image.id, name: character.name }}>
+									<div className={styles.preview}>
+										<Image className={styles.image} src={characterImageUrl(characterId, image.id)} alt={name} fit="cover" loading="lazy" />
+										{isThumbnail ? <ThumbnailBadge /> : null}
+									</div>
+								</PictureContextMenu>
 								<div className={styles.tileActions}>
 									<Tooltip content={useLabel} relationship="label">
 										<Button

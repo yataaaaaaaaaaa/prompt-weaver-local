@@ -5,7 +5,11 @@
 export const download = {
 	/** Starts the browser download of `content` as `fileName`. */
 	text: (fileName: string, content: string, mimeType: string): void => {
-		const url = URL.createObjectURL(new Blob([content], { type: `${mimeType};charset=utf-8` }));
+		download.blob(fileName, new Blob([content], { type: `${mimeType};charset=utf-8` }));
+	},
+	/** Starts the browser download of `blob` (e.g. a picture read from the backend) as `fileName`. */
+	blob: (fileName: string, blob: Blob): void => {
+		const url = URL.createObjectURL(blob);
 		const link = document.createElement('a');
 		link.href = url;
 		link.download = fileName;

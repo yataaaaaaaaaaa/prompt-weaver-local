@@ -97,7 +97,7 @@ test('compose on the board, generate with a seed, review the output, copy its pr
 	await notifications(page).getByRole('button', { name: 'Dismiss' }).click();
 
 	// Delete, then Undo: the output goes to the trash and comes back.
-	await navigationButton(app, 'Delete').click();
+	await navigationButton(app, 'Move to trash').click();
 	await expect.poll(() => backendOutputIds(backend)).toEqual(FIXTURE_IDS);
 	await expectCurrentOutput(app, '0000000004', '4 / 4');
 	await expect(filmstripOption(app, created)).toHaveCount(0);

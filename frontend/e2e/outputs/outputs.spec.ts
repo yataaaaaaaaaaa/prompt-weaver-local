@@ -161,7 +161,7 @@ test('the details of a recent output list one LoRA per line, aligned with their 
 
 test('Delete moves the output to the trash; Ctrl+Z and the toolbar Undo restore it', async ({ app, page, backend }, testInfo) => {
 	await app.open();
-	const deleteButton = navigationButton(app, 'Delete');
+	const deleteButton = navigationButton(app, 'Move to trash');
 	const undo = navigationButton(app, 'Undo');
 	await expect(undo).toBeDisabled();
 	await app.parkPointer({ blur: true });
@@ -233,7 +233,7 @@ test.describe('without outputs', () => {
 		await expect(viewer.getByText('Press Generate (Ctrl+G) in the Generation panel', { exact: false })).toBeVisible();
 		await expect(viewer.getByText('No details yet', { exact: true })).toBeVisible();
 		await expect(filmstrip(app)).toHaveCount(0);
-		for (const label of ['First output', 'Previous output', 'Next output', 'Last output', 'Delete', 'Copy prompt', 'Create character', 'Undo']) {
+		for (const label of ['First output', 'Previous output', 'Next output', 'Last output', 'Move to trash', 'Copy prompt', 'Create character', 'Undo']) {
 			await expect(navigationButton(app, label)).toBeDisabled();
 		}
 		await expect(outputActions(app).getByText('— / 0', { exact: true })).toBeVisible();
@@ -246,7 +246,7 @@ test.describe('without outputs', () => {
 
 		expect(created).toBe('0000000001');
 		await expectCurrentOutput(app, '0000000001', '1 / 1');
-		await expect(navigationButton(app, 'Delete')).toBeEnabled();
+		await expect(navigationButton(app, 'Move to trash')).toBeEnabled();
 		await expect(viewer.getByText('No outputs yet', { exact: true })).toHaveCount(0);
 	});
 });
@@ -337,7 +337,7 @@ test.describe('the narrowest viewer at the smallest supported window size', () =
 		await app.parkPointer({ blur: true });
 
 		await expectNoHorizontalOverflow(viewer);
-		for (const label of ['First output', 'Previous output', 'Next output', 'Last output', 'Copy prompt', 'Create character', 'Undo', 'Delete', 'Output details']) {
+		for (const label of ['First output', 'Previous output', 'Next output', 'Last output', 'Copy prompt', 'Create character', 'Undo', 'Move to trash', 'Output details']) {
 			await expectOnTop(navigationButton(app, label));
 		}
 		await expect(imageOf(app, '0000000004')).toBeVisible();

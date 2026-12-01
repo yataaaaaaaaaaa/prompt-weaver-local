@@ -21,6 +21,7 @@ import { CopyRegular, OpenRegular, PersonAddRegular, StarFilled, StarRegular } f
 import type { ImageGenerationParams, RemoteImage } from '../../api/types';
 import { useCharactersStore } from '../../stores/charactersStore';
 import { selectImage, selectIsFavorite, useImageLibraryStore } from '../../stores/imageLibraryStore';
+import { PictureActionsMenu } from '../pictures/PictureActionsMenu';
 import { radius, surfaces } from '../../ui/design';
 import { PaneGrid, PaneSection } from '../../ui/PaneLayout';
 import { DetailPanel } from '../../ui/DetailPanel';
@@ -175,6 +176,7 @@ function Overview({ image, imageKey }: { image: RemoteImage; imageKey: string })
 					<Tooltip content="Copy prompt" relationship="label">
 						<Button appearance="subtle" icon={<CopyRegular />} disabled={!image.params?.prompt} onClick={() => void copyPrompt(imageKey)} />
 					</Tooltip>
+					<PictureActionsMenu picture={{ kind: 'online', imageKey, pageUrl: image.page_url || null }} />
 				</div>
 				<Link className={styles.link} href={image.page_url} target="_blank" rel="noopener noreferrer">
 					Open on {siteName(image.page_url)}

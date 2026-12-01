@@ -67,6 +67,10 @@ export type OutputsActions = {
 	addGenerated: (record: OutputRecord) => void;
 	/** Moves the current output to the app trash, shows its neighbour and pushes {type:'delete-output'} to undo. */
 	deleteCurrent: () => Promise<void>;
+	/** Moves any output to the app trash (undo restores it); when it is the one shown, its neighbour is shown. */
+	trashOutput: (outputId: string) => Promise<void>;
+	/** Copies the full prompt of any output (its record is read when it is not the one shown). */
+	copyPrompt: (outputId: string) => Promise<void>;
 	/** Restores a trashed output and shows it (used by undo). Throws when the backend refuses, so the
 	 *  caller can keep its undo entry. */
 	restore: (outputId: string) => Promise<void>;
@@ -250,9 +254,12 @@ export const useOutputsStore = create<OutputsStore>()(
 
 				deleteCurrent: async () => {
 					const outputId = get().currentId;
-					if (outputId === null) {
-						return;
+					if (outputId !== null) {
+						await get().trashOutput(outputId);
 					}
+				},
+
+				trashOutput: async (outputId) => {
 					try {
 						await api.trashOutput(outputId);
 					} catch (error) {
@@ -274,6 +281,7 @@ export const useOutputsStore = create<OutputsStore>()(
 				},
 
 				copyCurrentPrompt: () => copyTextWithFeedback(get().record?.prompt, 'Prompt'),
+				copyPrompt: async (outputId) => copyTextWithFeedback((await get().readRecord(outputId))?.prompt, 'Prompt'),
 				copySelectionPrompt: (index) => copyTextWithFeedback(get().record?.selections[index]?.prompt_text, 'Sub-prompt'),
 			};
 		},

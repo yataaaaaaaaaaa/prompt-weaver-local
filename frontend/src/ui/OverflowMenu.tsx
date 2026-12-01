@@ -58,8 +58,9 @@ export type OverflowAction = {
 
 const CHECKED_GROUP = 'checked';
 
-/** `onChecked`: called after a checkable item was toggled (the menu closes: one choice, like any item). */
-function OverflowItems({ actions, onChecked }: { actions: readonly OverflowAction[]; onChecked?: () => void }): JSX.Element {
+/** The items of an overflow menu (also the list of a context menu built on the same actions). `onChecked`: called after
+ *  a checkable item was toggled (the menu closes: one choice, like any item). */
+export function OverflowItems({ actions, onChecked }: { actions: readonly OverflowAction[]; onChecked?: () => void }): JSX.Element {
 	const intents = useActionClasses();
 	const checkedValues = { [CHECKED_GROUP]: actions.filter((action) => action.checked).map((action) => action.key) };
 	return (

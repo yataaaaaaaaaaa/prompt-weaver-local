@@ -55,8 +55,8 @@ function stubActions() {
 		previous: vi.fn(async () => undefined),
 		next: vi.fn(async () => undefined),
 		last: vi.fn(async () => undefined),
-		deleteCurrent: vi.fn(async () => undefined),
-		copyCurrentPrompt: vi.fn(async () => undefined),
+		trashOutput: vi.fn(async () => undefined),
+		copyPrompt: vi.fn(async () => undefined),
 	};
 	useOutputsStore.setState(actions);
 	return actions;
@@ -81,7 +81,7 @@ describe('OutputViewer toolbar', () => {
 		show(['0000000001', '0000000002', '0000000003'], '0000000002', RECORD);
 		renderWithProviders(<OutputViewer />);
 
-		for (const name of ['First output', 'Previous output', 'Next output', 'Last output', 'Copy prompt', 'Edit', 'Create character', 'Add to story', 'Undo', 'Delete']) {
+		for (const name of ['First output', 'Previous output', 'Next output', 'Last output', 'Copy prompt', 'Edit', 'Create character', 'Add to story', 'Undo', 'Move to trash']) {
 			expect(button(name)).toBeInTheDocument();
 		}
 		expect(button(VIEWER_LABELS.detailsToggle)).toHaveAttribute('aria-pressed', 'true');
@@ -97,14 +97,14 @@ describe('OutputViewer toolbar', () => {
 		expect(button('Previous output')).toBeEnabled();
 		expect(button('Next output')).toBeDisabled();
 		expect(button('Last output')).toBeDisabled();
-		expect(button('Delete')).toBeEnabled();
+		expect(button('Move to trash')).toBeEnabled();
 	});
 
 	it('disables the output actions without outputs', () => {
 		show([], null);
 		renderWithProviders(<OutputViewer />);
 
-		for (const name of ['First output', 'Previous output', 'Next output', 'Last output', 'Delete', 'Copy prompt', 'Edit', 'Create character', 'Add to story', 'Undo']) {
+		for (const name of ['First output', 'Previous output', 'Next output', 'Last output', 'Move to trash', 'Copy prompt', 'Edit', 'Create character', 'Add to story', 'Undo']) {
 			expect(button(name)).toBeDisabled();
 		}
 		expect(within(toolbar()).getByText('— / 0')).toBeInTheDocument();
@@ -118,15 +118,16 @@ describe('OutputViewer toolbar', () => {
 		await user.click(button('Previous output'));
 		await user.click(button('Next output'));
 		await user.click(button('Last output'));
-		await user.click(button('Delete'));
+		await user.click(button('Move to trash'));
 		await user.click(button('Copy prompt'));
 
 		expect(actions.first).toHaveBeenCalledTimes(1);
 		expect(actions.previous).toHaveBeenCalledTimes(1);
 		expect(actions.next).toHaveBeenCalledTimes(1);
 		expect(actions.last).toHaveBeenCalledTimes(1);
-		expect(actions.deleteCurrent).toHaveBeenCalledTimes(1);
-		expect(actions.copyCurrentPrompt).toHaveBeenCalledTimes(1);
+		// The picture actions of the shown output (src/stores/pictureActions.ts).
+		await vi.waitFor(() => expect(actions.trashOutput).toHaveBeenCalledWith('0000000002'));
+		await vi.waitFor(() => expect(actions.copyPrompt).toHaveBeenCalledWith('0000000002'));
 	});
 
 	it('announces the arrow-key shortcuts and shows them in the tooltips', async () => {
@@ -143,8 +144,8 @@ describe('OutputViewer toolbar', () => {
 		show(['0000000001'], '0000000001', RECORD);
 		const { user } = renderWithProviders(<OutputViewer />);
 
-		expect(hasActionIntent(button('Delete'), 'subtle', 'danger')).toBe(true);
-		await user.hover(button('Delete'));
+		expect(hasActionIntent(button('Move to trash'), 'subtle', 'danger')).toBe(true);
+		await user.hover(button('Move to trash'));
 		expect(await screen.findByRole('tooltip')).toHaveTextContent('Move to the app trash (Undo restores it)');
 	});
 
@@ -170,7 +171,7 @@ describe('OutputViewer toolbar', () => {
 
 		await user.click(button('Create character'));
 
-		expect(startCreateFromOutput).toHaveBeenCalledTimes(1);
+		await vi.waitFor(() => expect(startCreateFromOutput).toHaveBeenCalledWith('0000000002'));
 	});
 
 	it('opens the current output in the Edit section', async () => {

@@ -10,6 +10,8 @@ import { useEditStore } from '../../stores/editStore';
 import { surfaces } from '../../ui/design';
 import { useStateRingClasses } from '../../ui/stateStyles';
 import { EDIT_LABELS, versionName } from './editLabels';
+import type { PictureActionId } from '../../domain/pictureActions';
+import { PictureContextMenu } from '../pictures/PictureActionsMenu';
 
 const TILE = '64px';
 
@@ -52,6 +54,10 @@ const useStyles = makeStyles({
 	},
 });
 
+/** A version's context menu: the picture's actions (Edit is a click here; the chain keeps its versions: no Move to
+ *  trash). */
+const VERSION_EXCEPT: readonly PictureActionId[] = ['edit', 'trash'];
+
 export function EditVersions(): JSX.Element | null {
 	const styles = useStyles();
 	const ring = useStateRingClasses();
@@ -81,18 +87,20 @@ export function EditVersions(): JSX.Element | null {
 					const current = version.output_id === sourceId;
 					const what = version.operation ? `${EDIT_OPERATION_LABELS[version.operation]} of #${version.source_output_id}` : 'The original';
 					return (
-						<li key={version.output_id}>
-							<Tooltip content={`#${version.output_id} · ${what}`} relationship="description">
-								<Button
-									className={mergeClasses(styles.tile, current && ring.current)}
-									aria-label={versionName(version.output_id)}
-									aria-current={current ? 'true' : undefined}
-									onClick={() => void selectVersion(version.output_id)}
-								>
-									<img className={styles.picture} src={outputThumbnailUrl(version.output_id)} alt="" loading="lazy" draggable={false} />
-								</Button>
-							</Tooltip>
-						</li>
+						<PictureContextMenu key={version.output_id} picture={{ kind: 'output', outputId: version.output_id }} except={VERSION_EXCEPT}>
+							<li>
+								<Tooltip content={`#${version.output_id} · ${what}`} relationship="description">
+									<Button
+										className={mergeClasses(styles.tile, current && ring.current)}
+										aria-label={versionName(version.output_id)}
+										aria-current={current ? 'true' : undefined}
+										onClick={() => void selectVersion(version.output_id)}
+									>
+										<img className={styles.picture} src={outputThumbnailUrl(version.output_id)} alt="" loading="lazy" draggable={false} />
+									</Button>
+								</Tooltip>
+							</li>
+						</PictureContextMenu>
 					);
 				})}
 			</ul>

@@ -102,7 +102,7 @@ export type CharactersActions = {
 	startCreate: () => void;
 	/** Opens the editor on a new character prefilled from the current output (characterValuesFromOutput), its image as
 	 *  pending reference ({kind: 'output'}); shows the Characters section. A warning when no output is shown. */
-	startCreateFromOutput: () => void;
+	startCreateFromOutput: (outputId?: string) => Promise<void>;
 	/** Opens the editor on a new character prefilled from the image library image (characterValuesFromImage with the
 	 *  LoRAs of collectImageLoras: missing ones are installed first), the image as pending reference ({kind: 'url',
 	 *  url: image.url}); shows the Characters section; a warning lists skipped LoRAs. preparingImageKey is set meanwhile (a second
@@ -322,8 +322,9 @@ export const useCharactersStore = create<CharactersStore>()((set, get) => {
 
 		startCreate: () => openEditor(null, emptyCharacterValues(newCharacterName(get().characters)), []),
 
-		startCreateFromOutput: () => {
-			const { record } = useOutputsStore.getState();
+		startCreateFromOutput: async (outputId) => {
+			const outputs = useOutputsStore.getState();
+			const record = outputId === undefined ? outputs.record : await outputs.readRecord(outputId);
 			if (!record) {
 				notify('warning', 'There is no output to create a character from: generate or open an output first.');
 				return;

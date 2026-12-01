@@ -103,6 +103,14 @@ export const api = {
 	trashOutput: async (outputId: string): Promise<void> => {
 		await unwrap(http.POST('/api/outputs/{output_id}/trash', outputPath(outputId)));
 	},
+	/** The picture behind an image URL of this backend (outputImageUrl, characterImageUrl), as a Blob (Export picture). */
+	pictureBlob: async (url: string): Promise<Blob> => {
+		const response = await globalThis.fetch(url);
+		if (!response.ok) {
+			throw new ApiError(`The picture could not be read (HTTP ${response.status}).`, response.status, null);
+		}
+		return response.blob();
+	},
 	restoreOutput: async (outputId: string): Promise<void> => {
 		await unwrap(http.POST('/api/trash/{output_id}/restore', outputPath(outputId)));
 	},

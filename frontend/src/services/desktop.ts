@@ -54,6 +54,11 @@ export const desktop = {
 	pickDirectory: async (options?: PickOptions): Promise<string | null> => (await bridge()?.pickDirectory(options)) ?? null,
 	pickFile: async (options?: PickOptions): Promise<string | null> => (await bridge()?.pickFile(options)) ?? null,
 	pickFiles: async (options?: PickOptions): Promise<string[]> => (await bridge()?.pickFiles(options)) ?? [],
+	/** Opens a web page outside the app: the system browser in the desktop app (electron/externalLinks.cjs), a new tab
+	 *  in a browser. */
+	openLink: (url: string): void => {
+		window.open(url, '_blank', 'noopener,noreferrer');
+	},
 	/** The path written, null when cancelled (or without the desktop app). */
 	saveTextFile: async (options: SaveTextOptions): Promise<string | null> => (await bridge()?.saveTextFile?.(options)) ?? null,
 	onCommand: (callback: (command: string) => void): (() => void) => {
