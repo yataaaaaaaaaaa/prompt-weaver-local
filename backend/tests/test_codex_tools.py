@@ -5,6 +5,8 @@ Codex (services/codex/images.py, through the broker) and the character a tool en
 
 from __future__ import annotations
 
+import json
+
 import base64
 import io
 import threading
@@ -161,6 +163,42 @@ def test_defaults_reach_the_frontend_filled_in() -> None:
     # Tags are trimmed and blank ones dropped, like everywhere in the app.
     cleaned = CODEX_TOOL_ARGUMENTS["add_scenes"].model_validate({"story_id": STORY, "scenes": [{"extra_tags": [" rain ", "", "night"]}]})
     assert cleaned.model_dump()["scenes"][0]["extra_tags"] == ["rain", "night"]
+
+
+@pytest.mark.parametrize(
+    ("tool", "arguments", "message"),
+    [
+        ("create_character", {"name": "Lina", "identity_tags": ["young woman", "silver hair"]}, '"young woman": use "1girl"'),
+        ("create_character", {"name": "Tom", "identity_tags": ["Man", "short hair"]}, '"Man": use "1boy"'),
+        ("update_character", {"character_id": "chr-0123456789ab", "identity_tags": ["a girl with silver hair"]}, "split it into short tags"),
+        ("update_character", {"character_id": "chr-0123456789ab", "outfit_tags": ["She wears a red dress."]}, "split it into short tags"),
+        ("add_scenes", {"story_id": "sty-0123456789ab", "scenes": [{"extra_tags": ["she walks through the rain"]}]}, "split it into short tags"),
+        ("update_scenes", {"story_id": "sty-0123456789ab", "changes": [{"scene_ids": "all", "add_tags": ["two girls"]}]}, '"two girls": use "2girls"'),
+        ("update_scenes", {"story_id": "sty-0123456789ab", "changes": [{"scene_ids": "all", "extra_tags": ["night, rain and a very long lonely road"]}]}, "split it"),
+    ],
+)
+def test_plain_english_tags_are_refused_with_the_danbooru_fix(tool: str, arguments: dict[str, Any], message: str) -> None:
+    said = problems(tool, arguments)
+    assert message in said and "Danbooru-style tags" in said
+
+
+def test_danbooru_tags_pass() -> None:
+    tags = ["1girl", "long hair", "silver hair", "blue eyes", "looking at viewer", "cowboy shot", "a-line skirt", "hand on own hip"]
+    assert problems("create_character", {"name": "Lina", "identity_tags": tags, "outfit_tags": ["red dress"]}) == ""
+    assert problems("update_scenes", {"story_id": "sty-0123456789ab", "changes": [{"scene_ids": "all", "add_tags": tags}]}) == ""
+    # Removing a tag never checks it: an old plain-English tag can always be taken out.
+    assert problems("update_scenes", {"story_id": "sty-0123456789ab", "changes": [{"scene_ids": "all", "remove_tags": ["young woman"]}]}) == ""
+
+
+def test_the_instructions_and_the_tag_fields_state_the_danbooru_rule() -> None:
+    from app.schemas import DANBOORU_TAG_RULE
+    from app.services.codex.instructions import DEVELOPER_INSTRUCTIONS
+
+    assert DANBOORU_TAG_RULE in DEVELOPER_INSTRUCTIONS
+    assert '"1girl"' in DEVELOPER_INSTRUCTIONS and "list_categories" in DEVELOPER_INSTRUCTIONS
+    for tool, field in (("create_character", "identity_tags"), ("update_character", "identity_tags"), ("update_scenes", "add_tags")):
+        schema = TOOLS_BY_NAME[tool].descriptor()["inputSchema"]
+        assert DANBOORU_TAG_RULE in json.dumps(schema, ensure_ascii=False).replace('\\"', '"'), f"{tool}.{field}"
 
 
 @pytest.mark.parametrize("tool", list(TOOLS_BY_NAME))

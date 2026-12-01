@@ -1421,7 +1421,7 @@
                 "type": "null"
               }
             ],
-            "description": "Appearance: face, hair, eyes, body (never clothes).",
+            "description": "Appearance only, the subject tag first: \"1girl\" / \"1boy\", then hair, eyes, face, body (never clothes). Danbooru-style tags: short, lowercase, one idea each, never sentences or plain-English descriptions (\"1girl\", not \"young woman\"; \"silver hair\", not \"her hair is silver\"; \"smile\", not \"she smiles happily\"), in the vocabulary of the user's prompt categories (list_categories: reuse their tags).",
             "title": "Identity Tags"
           },
           "loras": {
@@ -1479,7 +1479,7 @@
                 "type": "null"
               }
             ],
-            "description": "Default outfit, kept apart from the identity.",
+            "description": "Default outfit, kept apart from the identity. Danbooru-style tags: short, lowercase, one idea each, never sentences or plain-English descriptions (\"1girl\", not \"young woman\"; \"silver hair\", not \"her hair is silver\"; \"smile\", not \"she smiles happily\"), in the vocabulary of the user's prompt categories (list_categories: reuse their tags).",
             "title": "Outfit Tags"
           },
           "reference_focus": {
@@ -2818,7 +2818,7 @@
             "type": "array"
           },
           "add_tags": {
-            "description": "Scene tags added (one that is there already stays once).",
+            "description": "Scene tags added (one that is there already stays once). Danbooru-style tags: short, lowercase, one idea each, never sentences or plain-English descriptions (\"1girl\", not \"young woman\"; \"silver hair\", not \"her hair is silver\"; \"smile\", not \"she smiles happily\"), in the vocabulary of the user's prompt categories (list_categories: reuse their tags).",
             "items": {
               "type": "string"
             },
@@ -2869,7 +2869,7 @@
                 "type": "null"
               }
             ],
-            "description": "Replaces the scene tags.",
+            "description": "Replaces the scene tags. Danbooru-style tags: short, lowercase, one idea each, never sentences or plain-English descriptions (\"1girl\", not \"young woman\"; \"silver hair\", not \"her hair is silver\"; \"smile\", not \"she smiles happily\"), in the vocabulary of the user's prompt categories (list_categories: reuse their tags).",
             "title": "Extra Tags"
           },
           "lock": {
@@ -3160,7 +3160,7 @@
             "title": "Characters"
           },
           "extra_tags": {
-            "description": "Danbooru-style tags of the picture: action, expression, pose, setting, composition, light (never the characters' appearance).",
+            "description": "The picture's tags: action, expression, pose, setting, composition, light (never the characters' appearance). Danbooru-style tags: short, lowercase, one idea each, never sentences or plain-English descriptions (\"1girl\", not \"young woman\"; \"silver hair\", not \"her hair is silver\"; \"smile\", not \"she smiles happily\"), in the vocabulary of the user's prompt categories (list_categories: reuse their tags).",
             "items": {
               "type": "string"
             },
@@ -3922,6 +3922,7 @@
                 "type": "null"
               }
             ],
+            "description": "Appearance only, the subject tag first (\"1girl\" / \"1boy\"). Danbooru-style tags: short, lowercase, one idea each, never sentences or plain-English descriptions (\"1girl\", not \"young woman\"; \"silver hair\", not \"her hair is silver\"; \"smile\", not \"she smiles happily\"), in the vocabulary of the user's prompt categories (list_categories: reuse their tags).",
             "title": "Identity Tags"
           },
           "loras": {
@@ -3978,6 +3979,7 @@
                 "type": "null"
               }
             ],
+            "description": "Danbooru-style tags: short, lowercase, one idea each, never sentences or plain-English descriptions (\"1girl\", not \"young woman\"; \"silver hair\", not \"her hair is silver\"; \"smile\", not \"she smiles happily\"), in the vocabulary of the user's prompt categories (list_categories: reuse their tags).",
             "title": "Outfit Tags"
           },
           "reference_focus": {

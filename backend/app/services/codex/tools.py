@@ -233,8 +233,9 @@ CODEX_TOOLS: tuple[CodexTool, ...] = (
         "Create a character",
         "Creates a character from scratch, or prefilled from a picture (from_output_id, or from_scene: its picture) "
         "like the app's Create character: the picture's tags, LoRAs and seed, and the picture as its first reference "
-        "image. Give identity tags (appearance only), outfit tags apart, LoRAs with weights, a seed (seed_locked for "
-        "the same look in every picture), reference images and their focus and strength. Answers the character.",
+        "image. Give identity tags (appearance only, Danbooru-style, the subject tag first: \"1girl\", \"long hair\", "
+        "\"blue eyes\"), outfit tags apart, LoRAs with weights, a seed (seed_locked for the same look in every picture), "
+        "reference images and their focus and strength. Answers the character.",
     ),
     CodexTool(
         "update_character",

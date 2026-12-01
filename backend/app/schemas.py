@@ -12,6 +12,7 @@ until the snapshot and the generated types are refreshed).
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Annotated, Any, Literal, TypeVar, Union
 
@@ -1630,6 +1631,47 @@ CODEX_MAX_CHANGES_PER_CALL = 100
 CODEX_MAX_IMAGES_PER_CALL = 8
 
 
+# THE tag convention of the co-writer: its developer instructions (services/codex/instructions.py) and its tool
+# descriptions quote it, and the tag fields of the tool arguments check it (CodexTags).
+DANBOORU_TAG_RULE = (
+    "Danbooru-style tags: short, lowercase, one idea each, never sentences or plain-English descriptions "
+    '("1girl", not "young woman"; "silver hair", not "her hair is silver"; "smile", not "she smiles happily"), '
+    "in the vocabulary of the user's prompt categories (list_categories: reuse their tags)."
+)
+# Plain-English subjects Codex writes instead of the Danbooru subject tags (the suggestion of the refusal).
+_DANBOORU_SUBJECTS: dict[str, str] = {
+    **dict.fromkeys(
+        ("woman", "young woman", "girl", "young girl", "a girl", "a woman", "lady", "young lady", "female", "teen girl"),
+        "1girl",
+    ),
+    **dict.fromkeys(("man", "young man", "boy", "young boy", "a boy", "a man", "male", "guy", "teen boy"), "1boy"),
+    **dict.fromkeys(("women", "girls", "two girls", "two women"), "2girls"),
+    **dict.fromkeys(("men", "boys", "two boys", "two men"), "2boys"),
+}
+_SENTENCE_START = re.compile(r"^(a|an|the|she|he|they|her|his|their|it|is|are|with)\s", re.IGNORECASE)
+_MAX_TAG_WORDS = 6
+
+
+def _danbooru_tags(tags: list[str]) -> list[str]:
+    """Refuses tags that are plain English instead of Danbooru-style (DANBOORU_TAG_RULE), with the fix: a subject
+    written as words ("young woman" -> "1girl"), a sentence (an article or pronoun first, sentence punctuation, more
+    than _MAX_TAG_WORDS words)."""
+    problems: list[str] = []
+    for tag in tags:
+        subject = _DANBOORU_SUBJECTS.get(tag.casefold())
+        if subject is not None:
+            problems.append(f'"{tag}": use "{subject}"')
+        elif _SENTENCE_START.match(tag) or tag.rstrip()[-1:] in ".!?" or len(tag.split()) > _MAX_TAG_WORDS:
+            problems.append(f'"{tag}": split it into short tags (e.g. "standing", "rain", "from side")')
+    if problems:
+        raise ValueError(f"Not Danbooru-style tags: {'; '.join(problems)}. {DANBOORU_TAG_RULE}")
+    return tags
+
+
+# Tags Codex writes (scene tags, a character's identity and outfit): PromptTags that follow DANBOORU_TAG_RULE.
+CodexTags = Annotated[list[str], AfterValidator(_clean_tags), AfterValidator(_danbooru_tags)]
+
+
 class CodexToolArgs(ApiModel):
     """Base of the tool arguments: unknown fields are refused, so Codex learns about a typo."""
 
@@ -1697,10 +1739,10 @@ class CodexSceneSpec(CodexToolArgs):
     shot: SceneNote = Field(default="", description="Framing and camera, e.g. 'wide shot, low angle'.")
     setting: SceneNote = Field(default="", description="Place and time, e.g. 'harbor at dawn, light fog'.")
     mood: SceneNote = Field(default="", description="Mood and emotional tone, e.g. 'quiet hope'.")
-    extra_tags: PromptTags = Field(
+    extra_tags: CodexTags = Field(
         default_factory=list,
-        description="Danbooru-style tags of the picture: action, expression, pose, setting, composition, light (never "
-        "the characters' appearance).",
+        description="The picture's tags: action, expression, pose, setting, composition, light (never the characters' "
+        "appearance). " + DANBOORU_TAG_RULE,
     )
     negative_tags: PromptTags = Field(default_factory=list, description="Added to the negative prompt of this scene.")
     locks: list[CodexLockSpec] = Field(default_factory=list, description="Sub-prompts of the user's categories to use.")
@@ -1795,8 +1837,11 @@ class CodexSceneChange(CodexToolArgs):
     shot: SceneNote | None = None
     setting: SceneNote | None = None
     mood: SceneNote | None = None
-    extra_tags: PromptTags | None = Field(default=None, description="Replaces the scene tags.")
-    add_tags: PromptTags = Field(default_factory=list, description="Scene tags added (one that is there already stays once).")
+    extra_tags: CodexTags | None = Field(default=None, description="Replaces the scene tags. " + DANBOORU_TAG_RULE)
+    add_tags: CodexTags = Field(
+        default_factory=list,
+        description="Scene tags added (one that is there already stays once). " + DANBOORU_TAG_RULE,
+    )
     remove_tags: PromptTags = Field(default_factory=list, description="Scene tags removed.")
     negative_tags: PromptTags | None = Field(default=None, description="Replaces the negative tags.")
     add_negative_tags: PromptTags = Field(default_factory=list)
@@ -1934,8 +1979,14 @@ class CodexCreateCharacterArgs(CodexToolArgs):
     name: CharacterName | None = Field(default=None, description="null: 'New character' or 'Character from #<output>'.")
     from_output_id: OutputRef | None = Field(default=None, description="Prefill from this output (see above).")
     from_scene: CodexSceneRef | None = Field(default=None, description="Or prefill from a scene's picture.")
-    identity_tags: PromptTags | None = Field(default=None, description="Appearance: face, hair, eyes, body (never clothes).")
-    outfit_tags: PromptTags | None = Field(default=None, description="Default outfit, kept apart from the identity.")
+    identity_tags: CodexTags | None = Field(
+        default=None,
+        description="Appearance only, the subject tag first: \"1girl\" / \"1boy\", then hair, eyes, face, body (never "
+        "clothes). " + DANBOORU_TAG_RULE,
+    )
+    outfit_tags: CodexTags | None = Field(
+        default=None, description="Default outfit, kept apart from the identity. " + DANBOORU_TAG_RULE
+    )
     negative_tags: PromptTags | None = None
     loras: list[CodexLoraSpec] | None = Field(default=None, description="Character LoRAs with their weights.")
     seed: SceneSeed | None = Field(default=None, description="The character's image seed.")
@@ -1969,8 +2020,10 @@ class CodexUpdateCharacterArgs(CodexToolArgs):
 
     character_id: CharacterRef
     name: CharacterName | None = None
-    identity_tags: PromptTags | None = None
-    outfit_tags: PromptTags | None = None
+    identity_tags: CodexTags | None = Field(
+        default=None, description="Appearance only, the subject tag first (\"1girl\" / \"1boy\"). " + DANBOORU_TAG_RULE
+    )
+    outfit_tags: CodexTags | None = Field(default=None, description=DANBOORU_TAG_RULE)
     negative_tags: PromptTags | None = None
     loras: list[CodexLoraSpec] | None = Field(default=None, description="Replaces the character's LoRAs ([]: none).")
     seed: SceneSeed | Literal["none"] | None = Field(default=None, description="A seed, or \"none\" (no seed, unlocked).")

@@ -1855,7 +1855,7 @@ export interface components {
             from_scene: components["schemas"]["CodexSceneRef"] | null;
             /**
              * Identity Tags
-             * @description Appearance: face, hair, eyes, body (never clothes).
+             * @description Appearance only, the subject tag first: "1girl" / "1boy", then hair, eyes, face, body (never clothes). Danbooru-style tags: short, lowercase, one idea each, never sentences or plain-English descriptions ("1girl", not "young woman"; "silver hair", not "her hair is silver"; "smile", not "she smiles happily"), in the vocabulary of the user's prompt categories (list_categories: reuse their tags).
              */
             identity_tags: string[] | null;
             /**
@@ -1872,7 +1872,7 @@ export interface components {
             negative_tags: string[] | null;
             /**
              * Outfit Tags
-             * @description Default outfit, kept apart from the identity.
+             * @description Default outfit, kept apart from the identity. Danbooru-style tags: short, lowercase, one idea each, never sentences or plain-English descriptions ("1girl", not "young woman"; "silver hair", not "her hair is silver"; "smile", not "she smiles happily"), in the vocabulary of the user's prompt categories (list_categories: reuse their tags).
              */
             outfit_tags: string[] | null;
             /**
@@ -2497,7 +2497,7 @@ export interface components {
             add_negative_tags: string[];
             /**
              * Add Tags
-             * @description Scene tags added (one that is there already stays once).
+             * @description Scene tags added (one that is there already stays once). Danbooru-style tags: short, lowercase, one idea each, never sentences or plain-English descriptions ("1girl", not "young woman"; "silver hair", not "her hair is silver"; "smile", not "she smiles happily"), in the vocabulary of the user's prompt categories (list_categories: reuse their tags).
              */
             add_tags: string[];
             /** Beat */
@@ -2509,7 +2509,7 @@ export interface components {
             characters: "story" | string[] | null;
             /**
              * Extra Tags
-             * @description Replaces the scene tags.
+             * @description Replaces the scene tags. Danbooru-style tags: short, lowercase, one idea each, never sentences or plain-English descriptions ("1girl", not "young woman"; "silver hair", not "her hair is silver"; "smile", not "she smiles happily"), in the vocabulary of the user's prompt categories (list_categories: reuse their tags).
              */
             extra_tags: string[] | null;
             /**
@@ -2613,7 +2613,7 @@ export interface components {
             characters: "story" | string[];
             /**
              * Extra Tags
-             * @description Danbooru-style tags of the picture: action, expression, pose, setting, composition, light (never the characters' appearance).
+             * @description The picture's tags: action, expression, pose, setting, composition, light (never the characters' appearance). Danbooru-style tags: short, lowercase, one idea each, never sentences or plain-English descriptions ("1girl", not "young woman"; "silver hair", not "her hair is silver"; "smile", not "she smiles happily"), in the vocabulary of the user's prompt categories (list_categories: reuse their tags).
              */
             extra_tags: string[];
             /**
@@ -2913,7 +2913,10 @@ export interface components {
             add_reference_scenes: components["schemas"]["CodexSceneRef"][];
             /** Character Id */
             character_id: string;
-            /** Identity Tags */
+            /**
+             * Identity Tags
+             * @description Appearance only, the subject tag first ("1girl" / "1boy"). Danbooru-style tags: short, lowercase, one idea each, never sentences or plain-English descriptions ("1girl", not "young woman"; "silver hair", not "her hair is silver"; "smile", not "she smiles happily"), in the vocabulary of the user's prompt categories (list_categories: reuse their tags).
+             */
             identity_tags: string[] | null;
             /**
              * Loras
@@ -2924,7 +2927,10 @@ export interface components {
             name: string | null;
             /** Negative Tags */
             negative_tags: string[] | null;
-            /** Outfit Tags */
+            /**
+             * Outfit Tags
+             * @description Danbooru-style tags: short, lowercase, one idea each, never sentences or plain-English descriptions ("1girl", not "young woman"; "silver hair", not "her hair is silver"; "smile", not "she smiles happily"), in the vocabulary of the user's prompt categories (list_categories: reuse their tags).
+             */
             outfit_tags: string[] | null;
             /** Reference Focus */
             reference_focus: ("face" | "general") | null;

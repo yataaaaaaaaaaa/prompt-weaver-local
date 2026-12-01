@@ -367,6 +367,27 @@ def test_invalid_tool_arguments_never_reach_the_frontend(client: TestClient, soc
     assert "extra: Extra inputs are not permitted" in said
 
 
+def test_plain_english_tags_are_refused_with_the_fix_before_reaching_the_frontend(
+    client: TestClient, socket: Socket, fake_codex: FakeCodex
+) -> None:
+    # What the real Codex once did: natural-language identity tags. The tool refuses them with the Danbooru fix.
+    fake_codex.update_scenario(
+        default_steps=[
+            {"tool": "create_character", "arguments": {"name": "Lina", "identity_tags": ["young woman", "long silver hair"]}},
+            {"say": "{last.text}"},
+        ]
+    )
+
+    send(client, "create Lina")
+    events = socket.codex_events(turn_ended)
+
+    assert not [event for event in events if event["kind"] == "tool_call"]
+    final = events[-1]["conversation"]
+    assert entries(final)[1] == ("tool", "failed", "Create a character: invalid arguments")
+    said = entries(final)[2][2]
+    assert '"young woman": use "1girl"' in said and "Danbooru-style tags" in said
+
+
 def test_tools_fail_clearly_when_the_window_is_not_connected(client: TestClient, socket: Socket, fake_codex: FakeCodex) -> None:
     fake_codex.update_scenario(default_steps=[*ADD_HARBOR[1:]])
     story = create_story(client)
