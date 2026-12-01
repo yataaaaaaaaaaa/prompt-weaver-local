@@ -21,27 +21,8 @@
 import { tokens } from '@fluentui/react-theme';
 import { surfaces } from './calmTokens';
 
-/** Semantic visual states, strongest first: when several apply to one element, the first one is shown. */
-export const VISUAL_STATES = [
-	'forbiddenLocked',
-	'forbidden',
-	'associated',
-	'current',
-	'locked',
-	'indirectlyDisabled',
-	'skipped',
-] as const;
-
-/**
- * - forbiddenLocked: forbidden together with the association source, and a locked prompt is involved (purple);
- * - forbidden: forbidden together with the association source (red);
- * - associated: the association source picked in the Used sub-prompts list (green): what the next pick associates;
- * - current: used by the output being viewed (brand blue);
- * - locked: a locked sub-prompt, always selected (purple accent);
- * - indirectlyDisabled: can never be selected (activation text, locks, forbidden rules) (amber, dashed);
- * - skipped: skipped by the user (muted).
- */
-export type VisualState = (typeof VISUAL_STATES)[number];
+export { VISUAL_STATES, strongestVisualState, type VisualState } from '../domain/visualStates';
+import { VISUAL_STATES, type VisualState } from '../domain/visualStates';
 
 export type StateColors = {
 	/** The accent bar on the start edge of a row or a card (the ring of a chip). */
@@ -121,16 +102,6 @@ export const STATE_COLORS: Readonly<Record<VisualState, StateColors>> = {
 	},
 };
 
-/** The strongest of `states` (VISUAL_STATES order); null when none applies. */
-export function strongestVisualState(states: Iterable<VisualState | null | undefined | false>): VisualState | null {
-	let best: VisualState | null = null;
-	for (const state of states) {
-		if (state && (best === null || VISUAL_STATES.indexOf(state) < VISUAL_STATES.indexOf(best))) {
-			best = state;
-		}
-	}
-	return best;
-}
 
 /** Action intents of buttons: primary = brand (Generate, Save), danger = red (Delete, Remove, Trash), warning =
  *  amber (actions that change what generation uses without deleting, e.g. an active Skip toggle). */

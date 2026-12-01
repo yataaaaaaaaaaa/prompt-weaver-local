@@ -10,7 +10,15 @@
 //   ({ maxZ, paneZ, categoryZ }), merged by migrateLegacyPanelLayouts;
 // - app_state.json (categories' position/size/z_index, the image/controls/used panes): src/domain/legacyImport.ts
 //   legacyWorkspaceWindows.
-import { LEGACY_STORE_NAMES } from '../persistence/storeNames';
+
+/** Stores of older versions; only read by legacy migrations, never written (they stay untouched on disk). */
+export const LEGACY_STORE_NAMES = {
+	/** The floating-window workspace (version 0: windows + hiddenPaneIds); replaced by layout-store + board-store. */
+	workspace: 'workspace-store',
+	/** Merged into workspace-store by older versions. */
+	panelLayouts: 'panel-layouts-store',
+	workspaceZIndex: 'workspace-z-index-store',
+} as const;
 import { finiteNumberOr, isFiniteNumber, isRecord, recordOr } from './guards';
 
 export type LegacyRect = { x: number; y: number; width: number; height: number };

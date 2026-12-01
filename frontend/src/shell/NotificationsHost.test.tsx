@@ -5,7 +5,7 @@ import { useLayoutStore } from '../stores/layoutStore';
 import { goToSectionAction, useNavigationStore } from '../stores/navigationStore';
 import { useNotificationsStore } from '../stores/notificationsStore';
 import { useStoryStore } from '../stores/storyStore';
-import { DOCK_WINDOW_INSET } from './SectionLayout';
+import { DOCK_WINDOW_INSET } from '../ui/SectionLayout';
 import { renderWithProviders } from '../test/render';
 import { NotificationsHost } from './NotificationsHost';
 

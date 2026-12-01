@@ -19,10 +19,9 @@ import {
 	useId,
 } from '@fluentui/react-components';
 import { DeleteRegular, DocumentAddRegular, DocumentRegular, ImageAddRegular, ImageRegular } from '@fluentui/react-icons';
-import { characterImageUrl } from '../../api/config';
+import { characterImageUrl, imageSourcePreviewUrl } from '../../api/config';
 import { REFERENCE_DEFAULTS } from '../../api/defaults.gen';
 import type { CharacterImageSource } from '../../api/types';
-import { imageSourcePreviewUrl } from '../../domain/characterDrafts';
 import { basename } from '../../domain/paths';
 import { selectCharacter, selectIsCharacterBusy, selectThumbnailReferenceId, useCharactersStore } from '../../stores/charactersStore';
 import { useOutputsStore } from '../../stores/outputsStore';

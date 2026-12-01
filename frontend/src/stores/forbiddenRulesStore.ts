@@ -46,7 +46,7 @@ import { categoryUiStateOf } from '../domain/reachability';
 import { splitPromptTags } from '../domain/text';
 import { persistedStoreOptions } from '../persistence/persist';
 import { STORE_NAMES } from '../persistence/storeNames';
-import { strongestVisualState, type VisualState } from '../ui/stateColors';
+import { strongestVisualState, type VisualState } from '../domain/visualStates';
 import { findCategory, findSubPrompt, selectReachability, useCategoriesStore, useSubPromptUiState } from './categoriesStore';
 import { selectActiveCharacter, useCharactersStore } from './charactersStore';
 import { selectCurrentSelections, useIsSubPromptInCurrentOutput, useOutputsStore } from './outputsStore';

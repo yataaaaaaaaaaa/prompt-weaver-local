@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { outputImageUrl } from '../api/config';
+import { imageSourcePreviewUrl, outputImageUrl } from '../api/config';
 import { LORA_WEIGHT_DEFAULTS, REFERENCE_DEFAULTS } from '../api/defaults.gen';
 import type { CharacterImageSource, GenerationSelection, OutputRecord } from '../api/types';
 import { BOB, character } from '../test/characterData';
@@ -14,7 +14,6 @@ import {
 	characterValuesOf,
 	clampReferenceStrength,
 	emptyCharacterValues,
-	imageSourcePreviewUrl,
 	NEW_CHARACTER_NAME,
 	newCharacterName,
 	REFERENCE_FOCUS_LABELS,

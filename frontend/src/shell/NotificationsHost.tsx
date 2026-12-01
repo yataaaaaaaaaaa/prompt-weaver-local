@@ -22,9 +22,9 @@ import { DismissRegular } from '@fluentui/react-icons';
 import { selectGenerationPanelInset, useLayoutStore } from '../stores/layoutStore';
 import { useApplicableAction, useNavigationStore } from '../stores/navigationStore';
 import { useStoryStore } from '../stores/storyStore';
-import { DETAIL_PANEL_WINDOW_INSET, DOCK_WINDOW_INSET } from './SectionLayout';
+import { DETAIL_PANEL_WINDOW_INSET, DOCK_WINDOW_INSET } from '../ui/SectionLayout';
 import { useNotificationsStore, type AppNotification } from '../stores/notificationsStore';
-import { TOAST_ATTRIBUTE } from './calmControls';
+import { TOAST_ATTRIBUTE } from '../ui/calmControls';
 
 /** Toasts are narrower than the window so they cover as little as possible (multi-line messages wrap). */
 const TOAST_MAX_WIDTH = '440px';

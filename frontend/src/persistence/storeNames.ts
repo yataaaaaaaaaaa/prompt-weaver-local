@@ -18,14 +18,9 @@ export const STORE_NAMES = {
 	story: 'story-store',
 } as const;
 
-/** Stores of older versions; only read by legacy migrations, never written (they stay untouched on disk). */
-export const LEGACY_STORE_NAMES = {
-	/** The floating-window workspace (version 0: windows + hiddenPaneIds); replaced by layout-store + board-store. */
-	workspace: 'workspace-store',
-	/** Merged into workspace-store by older versions. */
-	panelLayouts: 'panel-layouts-store',
-	workspaceZIndex: 'workspace-z-index-store',
-} as const;
+/** Stores of older versions (src/domain/legacyLayout.ts owns their names and shapes). */
+export { LEGACY_STORE_NAMES } from '../domain/legacyLayout';
+import type { LEGACY_STORE_NAMES } from '../domain/legacyLayout';
 
 export type StoreName = (typeof STORE_NAMES)[keyof typeof STORE_NAMES];
 export type LegacyStoreName = (typeof LEGACY_STORE_NAMES)[keyof typeof LEGACY_STORE_NAMES];

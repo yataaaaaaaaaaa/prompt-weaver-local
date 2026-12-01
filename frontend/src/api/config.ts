@@ -27,3 +27,18 @@ const CHARACTER_IMAGE_PATH = '/api/characters/{character_id}/images/{image_id}' 
 export function characterImageUrl(characterId: string, imageId: string): string {
 	return `${BACKEND_URL}${CHARACTER_IMAGE_PATH.replace('{character_id}', encodeURIComponent(characterId)).replace('{image_id}', encodeURIComponent(imageId))}`;
 }
+
+/** Preview URL of an image source not imported yet (the editor shows pending reference images): an output's image
+ *  URL (outputImageUrl), a URL source itself; null for files and character images. */
+export function imageSourcePreviewUrl(source: import('./types').CharacterImageSource): string | null {
+	switch (source.kind) {
+		case 'output':
+			return outputImageUrl(source.output_id);
+		case 'url':
+			return source.url;
+		case 'file':
+		case 'character_image':
+			return null;
+	}
+}
+

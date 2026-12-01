@@ -3,7 +3,7 @@
 import { Button, makeStyles, Spinner, Title3, tokens } from '@fluentui/react-components';
 import { ArrowClockwiseRegular } from '@fluentui/react-icons';
 import { useSessionStore } from '../stores/sessionStore';
-import { CenteredScreen, ErrorCard } from './CenteredScreen';
+import { CenteredScreen, ErrorCard } from '../ui/CenteredScreen';
 
 const useStyles = makeStyles({
 	connecting: {

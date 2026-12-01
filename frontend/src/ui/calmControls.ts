@@ -8,7 +8,7 @@
 // - Secondary buttons: a soft fill instead of an outline (Windows 11 standard buttons). Buttons that show a semantic
 //   state (data-visual-state, src/ui/stateStyles.tsx) and disabled buttons keep their own borders.
 // - Message bars in the panes (a search error, an install failure, a reference support warning): their intent's tint
-//   without a frame. Toasts (data-toast, src/ui/NotificationsHost.tsx) keep theirs: they float over the app.
+//   without a frame. Toasts (data-toast, src/shell/NotificationsHost.tsx) keep theirs: they float over the app.
 //
 // A custom style hook runs after the component's own styles: its classes are merged last. Each override uses the same
 // selector keys as Fluent's style rules it replaces (copied from the component's styles), so mergeClasses replaces

@@ -4,7 +4,6 @@
 // Reused, never re-implemented here: tag splitting / joining (splitPromptTags / joinPromptTags, src/domain/text.ts),
 // image tags (imageTags, src/domain/imageLibrary.ts), LoRA weights (clampLoraWeight, src/domain/loraSelection.ts),
 // reference defaults and range (REFERENCE_DEFAULTS), image URLs (src/api/config.ts).
-import { outputImageUrl } from '../api/config';
 import { REFERENCE_DEFAULTS } from '../api/defaults.gen';
 import { categoryKeyOf } from './categories';
 import { CHARACTER_OUTFIT_CATEGORY_NAME } from './characters';
@@ -183,16 +182,3 @@ export function characterValuesFromImage(image: RemoteImage, loras: readonly Lor
 	};
 }
 
-/** Preview URL of an image source not imported yet (the editor shows pending reference images): an output's image
- *  URL (outputImageUrl), a URL source itself; null for files and character images. */
-export function imageSourcePreviewUrl(source: CharacterImageSource): string | null {
-	switch (source.kind) {
-		case 'output':
-			return outputImageUrl(source.output_id);
-		case 'url':
-			return source.url;
-		case 'file':
-		case 'character_image':
-			return null;
-	}
-}

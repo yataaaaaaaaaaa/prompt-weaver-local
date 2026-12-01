@@ -5,8 +5,8 @@ import { makeStyles } from '@fluentui/react-components';
 import { useEffect } from 'react';
 import { TitleBar } from '../shell/TitleBar';
 import { useSessionStore } from '../stores/sessionStore';
-import { BootScreen } from '../ui/BootScreen';
-import { NotificationsHost } from '../ui/NotificationsHost';
+import { BootScreen } from '../shell/BootScreen';
+import { NotificationsHost } from '../shell/NotificationsHost';
 import { AppShell } from '../shell/AppShell';
 import { useGlobalShortcuts } from './useGlobalShortcuts';
 
