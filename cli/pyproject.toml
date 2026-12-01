@@ -1,0 +1,21 @@
+[project]
+name = "prompt-weaver-cli"
+version = "0.1.0"
+description = "pwl: the command-line tool and headless server mode of Prompt Weaver Local"
+requires-python = ">=3.11"
+dependencies = [
+  "httpx>=0.28",
+  "psutil>=6.0",
+  "pydantic>=2.9.0",
+]
+
+[tool.uv]
+package = true
+
+[project.scripts]
+pwl = "prompt_weaver_cli.main:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+]
