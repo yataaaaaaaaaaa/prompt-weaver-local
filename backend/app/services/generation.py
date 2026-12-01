@@ -27,7 +27,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Protocol
 
-from diffusion_lora_runtime.schemas import ControlNetSpec, ImageEditSpec
 from PIL import Image
 
 from ..schemas import (
@@ -51,6 +50,7 @@ from .task_hub import TaskHub
 
 if TYPE_CHECKING:
     from .ip_adapters import IpAdapterResolution
+    from .runtime_adapter import ControlNetSpec, ImageEditSpec
 
 logger = logging.getLogger(__name__)
 

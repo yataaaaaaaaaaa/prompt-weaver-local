@@ -59,7 +59,7 @@ class AppServices:
 
 def _default_annotator_factory() -> AnnotatorPort:
     # Lazy: the runtime's annotators import onnxruntime on their first detection.
-    from .annotators import create_runtime_annotators
+    from .runtime_adapter import create_runtime_annotators
 
     return create_runtime_annotators()
 

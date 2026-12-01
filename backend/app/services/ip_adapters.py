@@ -44,8 +44,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import get_args
 
-from diffusion_lora_runtime.checkpoint_inspection import pipeline_architecture
-
 from ..schemas import (
     AuxFileRole,
     AuxModelInstallResponse,
@@ -60,6 +58,7 @@ from ..settings import AppPaths
 from .aux_models import AuxModelFiles, AuxModelSpec, FileState, HubFileSpec, file_status
 from .downloads import DownloadManager
 from .local_models import LocalModelFiles
+from .runtime_adapter import pipeline_architecture
 
 HF_REPO = "h94/IP-Adapter"
 # Pinned commit of HF_REPO: the sizes and hashes below are those of this revision.

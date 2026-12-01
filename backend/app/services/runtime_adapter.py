@@ -1,27 +1,37 @@
-"""GeneratorPort backed by diffusion-lora-runtime. Imported lazily: importing it loads torch.
+"""THE adapter to diffusion-lora-runtime: the only module of the app importing it (tests/test_architecture.py checks it).
 
-This is the only module importing diffusion_lora_runtime (factory._default_generator_factory imports it on
-the first generation). Tests never import it; they inject a fake GeneratorPort instead.
+Two parts:
+- the runtime's torch-free API the services use, re-exported from here (importing it never loads torch: the runtime
+  resolves its heavy names lazily): the OpenPose skeleton and its renderer, the canvas masks, the edit, ControlNet and
+  IP-Adapter requests, the annotators (onnxruntime is imported on the first detection), the inline LoRA syntax and the
+  checkpoint family detection; and the skeleton exported to the frontend (PoseSkeletonDefaults);
+- the generator (GeneratorPort over DiffusionGenerator, whose runtime classes load torch): its runtime names are
+  imported by create_runtime_generator on the first generation (factory._default_generator_factory), and the
+  annotators by create_runtime_annotators on the first detection. Tests never create them; they inject fakes.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from diffusion_lora_runtime import (
-    AdapterLoadError,
+from diffusion_lora_runtime.annotators import AnnotatorError, FaceBox, FaceDetector, PoseEstimator, PoseFigure
+from diffusion_lora_runtime.canvas import mask_from_ellipse, mask_from_strokes
+from diffusion_lora_runtime.checkpoint_inspection import pipeline_architecture
+from diffusion_lora_runtime.openpose import BODY_COLORS, BODY_KEYPOINT_NAMES, BODY_LIMBS, render_openpose
+from diffusion_lora_runtime.prompt_lora import PromptLoRAResolutionError, extract_prompt_lora_specs, strip_prompt_lora_tags
+from diffusion_lora_runtime.schemas import (
+    CanvasPadding,
     ControlNetSpec,
-    DiffusionGenerator,
-    GenerationCancelled,
     ImageEditSpec,
     IPAdapterSpec,
     KSampleConfig,
     LoRASpec as RuntimeLoRASpec,
-    PromptEmbeddingResolutionError,
-    PromptLoRAResolutionError,
+    MaskStroke,
 )
+from PIL import Image
 
-from ..schemas import GenerateRequest
+from ..schemas import ApiModel, GenerateRequest, export_defaults
 from .generation import (
     GeneratedImage,
     GenerationCancelledError,
@@ -31,18 +41,55 @@ from .generation import (
     StepCallback,
 )
 
+if TYPE_CHECKING:
+    from diffusion_lora_runtime import DiffusionGenerator
+
+__all__ = [
+    "AnnotatorError",
+    "BODY_COLORS",
+    "BODY_KEYPOINT_NAMES",
+    "BODY_LIMBS",
+    "CanvasPadding",
+    "ControlNetSpec",
+    "FaceBox",
+    "ImageEditSpec",
+    "MaskStroke",
+    "PoseFigure",
+    "PoseSkeletonDefaults",
+    "RuntimeAnnotators",
+    "RuntimeGenerator",
+    "create_runtime_annotators",
+    "create_runtime_generator",
+    "extract_prompt_lora_specs",
+    "mask_from_ellipse",
+    "mask_from_strokes",
+    "pipeline_architecture",
+    "render_openpose",
+    "strip_prompt_lora_tags",
+]
+
+
+@export_defaults
+class PoseSkeletonDefaults(ApiModel):
+    """The OpenPose body skeleton, from its one definition (diffusion_lora_runtime.openpose): the keypoint names in
+    order, the limbs (pairs of keypoint indexes) and the color of each keypoint and limb (RGB). Exported to the
+    frontend as POSE_SKELETON_DEFAULTS (the skeleton editor draws the same skeleton the ControlNet sees)."""
+
+    keypoints: list[str] = list(BODY_KEYPOINT_NAMES)
+    limbs: list[list[int]] = [list(limb) for limb in BODY_LIMBS]
+    colors: list[list[int]] = [list(color) for color in BODY_COLORS]
+
+
 # Every runtime failure a generation can raise, reported as GenerationFailed. IP-Adapter failures are covered: a
 # missing/unreadable reference image is a ReferenceImageError (ValueError); missing weights, a bad image encoder,
 # an adapter made for another model family or any Diffusers error while loading/scaling/unloading the adapter is an
 # AdapterLoadError (RuntimeError). Edits too: a missing or unreadable source, mask or control image is an
 # EditImageError (ValueError), a ControlNet that cannot be loaded an AdapterLoadError.
-_FAILURES = (
-    RuntimeError,
-    ValueError,
-    AdapterLoadError,
-    PromptLoRAResolutionError,
-    PromptEmbeddingResolutionError,
-)
+def _runtime_failures() -> tuple[type[BaseException], ...]:
+    # Loads torch: only called once a generation ran.
+    from diffusion_lora_runtime import AdapterLoadError, PromptEmbeddingResolutionError
+
+    return (RuntimeError, ValueError, AdapterLoadError, PromptLoRAResolutionError, PromptEmbeddingResolutionError)
 
 
 class RuntimeGenerator:
@@ -63,6 +110,8 @@ class RuntimeGenerator:
         edit: ImageEditSpec | None = None,
         controlnet: ControlNetSpec | None = None,
     ) -> GeneratedImage:
+        from diffusion_lora_runtime import GenerationCancelled  # loaded with the generator (torch)
+
         model = request.model
         try:
             result = self._generator.generate(
@@ -93,7 +142,7 @@ class RuntimeGenerator:
         # GenerationCancelled is a RuntimeError: it must be matched first.
         except GenerationCancelled as exc:
             raise GenerationCancelledError(str(exc)) from exc
-        except _FAILURES as exc:
+        except _runtime_failures() as exc:
             raise GenerationFailed(str(exc)) from exc
         return GeneratedImage(
             image=result.image,
@@ -127,5 +176,22 @@ def _ip_adapter_spec(reference: ReferenceInput | None) -> IPAdapterSpec | None:
 
 def create_runtime_generator() -> GeneratorPort:
     """Build the real DiffusionGenerator-backed GeneratorPort (maps runtime exceptions to
-    GenerationFailed / GenerationCancelledError; each LoRA keeps its GenerateRequest weight)."""
+    GenerationFailed / GenerationCancelledError; each LoRA keeps its GenerateRequest weight). Loads torch."""
+    from diffusion_lora_runtime import DiffusionGenerator
+
     return RuntimeGenerator(DiffusionGenerator())
+
+
+class RuntimeAnnotators:
+    """services/edits.py AnnotatorPort over the runtime's ONNX annotators (DWPose, the anime face detector; CPU). The
+    runtime imports onnxruntime on the first detection (its sessions are cached per model file)."""
+
+    def detect_pose(self, image: Image.Image, *, detector_path: Path, estimator_path: Path) -> list[PoseFigure]:
+        return PoseEstimator(detector_path, estimator_path).estimate(image)
+
+    def detect_faces(self, image: Image.Image, *, model_path: Path) -> list[FaceBox]:
+        return FaceDetector(model_path).detect(image)
+
+
+def create_runtime_annotators() -> RuntimeAnnotators:
+    return RuntimeAnnotators()

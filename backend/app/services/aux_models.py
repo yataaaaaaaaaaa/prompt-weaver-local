@@ -29,8 +29,6 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from diffusion_lora_runtime.checkpoint_inspection import pipeline_architecture
-
 from ..schemas import (
     AuxFileRole,
     AuxModel,
@@ -45,6 +43,7 @@ from ..settings import AppPaths
 from .downloads import DownloadManager, DownloadSpec
 from .file_verification import FileVerifier
 from .local_models import FolderScan, LocalModelFiles
+from .runtime_adapter import pipeline_architecture
 
 
 @dataclass(frozen=True)

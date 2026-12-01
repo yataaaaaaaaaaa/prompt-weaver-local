@@ -42,10 +42,10 @@ import re
 from dataclasses import dataclass
 from typing import Any, get_args
 
-from diffusion_lora_runtime.prompt_lora import extract_prompt_lora_specs, strip_prompt_lora_tags
 
 from ...schemas import ImageGenerationParams, ImageResource, ModelKind
 from ..file_hashes import normalize_file_hash, normalize_sha256
+from ..runtime_adapter import extract_prompt_lora_specs, strip_prompt_lora_tags
 from .civitai import (
     CIVITAI_KIND_TYPES,
     optional_float,

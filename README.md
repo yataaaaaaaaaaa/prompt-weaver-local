@@ -557,7 +557,6 @@ prompt-weaver-local/
                            AUX_MODEL_CATALOG
         edits.py           EditService: how each edit runs (runtime edit, ControlNet, identity reference, budget), what
                            each operation needs (requirements), pose / face detection, the edit chain (history)
-        annotators.py      AnnotatorPort over the runtime's ONNX annotators (imported on the first detection)
         stories.py         StoryStore: stories.json, scenes, scene order, the variant rules, the scene link of generations
         codex/             the co-writer: service.py (CodexService: the Codex process, status, turns, events), discovery.py
                            (finding Codex), rpc.py (JSON-RPC over stdio), mcp_server.py (the app's tools over MCP on
@@ -574,8 +573,11 @@ prompt-weaver-local/
         persisted_stores.py  frontend store files, legacy Electron formats included
         task_hub.py        latest event per task + WebSocket fan-out
         generation.py      generation orchestration, GeneratorPort, character references (ReferenceInput)
-        runtime_adapter.py the only importer of the diffusion_lora_runtime generator (loaded lazily); passes edits and
-                           ControlNets on (torch-free runtime dataclasses)
+        runtime_adapter.py THE adapter to diffusion_lora_runtime, its only importer (tests/test_architecture.py): the
+                           torch-free parts the services use, re-exported (the OpenPose skeleton and renderer,
+                           PoseSkeletonDefaults, canvas masks, edit / ControlNet / IP-Adapter requests, annotators,
+                           inline LoRA syntax, checkpoint family), the generator (torch, loaded on the first
+                           generation) and the ONNX annotators (onnxruntime, loaded on the first detection)
         signals.py         Ctrl+C cancels, second Ctrl+C exits
     openapi.json           committed OpenAPI snapshot
     tests/                 pytest + TestClient on temp dirs with a fake generator and a fake network

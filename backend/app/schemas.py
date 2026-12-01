@@ -16,7 +16,6 @@ import re
 from datetime import datetime
 from typing import Annotated, Any, Literal, TypeVar, Union
 
-from diffusion_lora_runtime.openpose import BODY_COLORS, BODY_KEYPOINT_NAMES, BODY_LIMBS
 from pydantic import (
     AfterValidator,
     BaseModel,
@@ -1256,15 +1255,7 @@ class AuxModelStatus(ApiModel):
 # ---------------------------------------------------------------------------
 
 
-@export_defaults
-class PoseSkeletonDefaults(ApiModel):
-    """The OpenPose body skeleton, from its one definition (diffusion_lora_runtime.openpose): the keypoint names in
-    order, the limbs (pairs of keypoint indexes) and the color of each keypoint and limb (RGB). Exported to the
-    frontend as POSE_SKELETON_DEFAULTS (the skeleton editor draws the same skeleton the ControlNet sees)."""
-
-    keypoints: list[str] = list(BODY_KEYPOINT_NAMES)
-    limbs: list[list[int]] = [list(limb) for limb in BODY_LIMBS]
-    colors: list[list[int]] = [list(color) for color in BODY_COLORS]
+# PoseSkeletonDefaults (POSE_SKELETON_DEFAULTS) is the runtime's skeleton: services/runtime_adapter.py exports it.
 
 
 class EditRequest(ApiModel):

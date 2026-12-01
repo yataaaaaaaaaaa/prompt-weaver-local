@@ -40,15 +40,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
-from diffusion_lora_runtime.annotators import AnnotatorError, FaceBox, PoseFigure as RuntimePoseFigure
-from diffusion_lora_runtime.canvas import mask_from_ellipse, mask_from_strokes
-from diffusion_lora_runtime.openpose import render_openpose
-from diffusion_lora_runtime.schemas import (
-    CanvasPadding,
-    ControlNetSpec,
-    ImageEditSpec,
-    MaskStroke as RuntimeMaskStroke,
-)
 from PIL import Image, ImageChops
 
 from ..settings import AppPaths
@@ -85,6 +76,18 @@ from .aux_models import AuxModelResolution, AuxModelService, AuxModelSpec
 from .generation import GenerationFailed, GenerationService, IpAdapterResolver, ReferenceInput
 from .outputs import OutputNotFound, OutputRepository
 from .pictures import save_picture_atomic
+from .runtime_adapter import (
+    AnnotatorError,
+    CanvasPadding,
+    ControlNetSpec,
+    FaceBox,
+    ImageEditSpec,
+    MaskStroke as RuntimeMaskStroke,
+    PoseFigure as RuntimePoseFigure,
+    mask_from_ellipse,
+    mask_from_strokes,
+    render_openpose,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -143,7 +146,7 @@ class EditFailed(RuntimeError):
 
 
 class AnnotatorPort(Protocol):
-    """The picture annotators (services/annotators.py has the real ones; tests inject fakes)."""
+    """The picture annotators (services/runtime_adapter.py RuntimeAnnotators are the real ones; tests inject fakes)."""
 
     def detect_pose(self, image: Image.Image, *, detector_path: Path, estimator_path: Path) -> list[RuntimePoseFigure]: ...
 
