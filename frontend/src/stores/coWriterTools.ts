@@ -57,6 +57,7 @@ import {
 	withSceneLock,
 	withoutSceneLock,
 } from '../domain/stories';
+import { ASPECT_RATIOS, EXPRESSION_PRESETS, VIEW_PRESETS } from '../domain/edits';
 import { editTags } from '../domain/text';
 import { selectReachability, useCategoriesStore } from './categoriesStore';
 import { selectActiveCharacter, selectCharacter, useCharactersStore } from './charactersStore';
@@ -68,6 +69,7 @@ import { selectSelectedModel, useLibraryStore } from './libraryStore';
 import { describeError, useNotificationsStore } from './notificationsStore';
 import { selectOutputIdSet, useOutputsStore } from './outputsStore';
 import { useStoryStore } from './storyStore';
+import { selectEditBlocker, useEditStore } from './editStore';
 
 const SUMMARY_LIMIT = 500;
 const TEXT_LIMIT = 200_000;
@@ -968,6 +970,86 @@ const TOOLS: ToolHandlers = {
 		const view = sceneView(story_id, scene_id);
 		const parts = [add.length > 0 ? `${add.length} added` : '', remove.length > 0 ? `${remove.length} removed` : '', view?.picture ? `picture #${view.picture}` : 'no picture'];
 		return done(`Changed the pictures of ${label} (${parts.filter(Boolean).join(', ')})`, view, target);
+	},
+
+	edit_scene_picture: async ({ story_id, scene_id, operation, preset, strength, sides, amount, aspect, use_as_scene_picture }) => {
+		const found = await findScene(story_id, scene_id);
+		if ('error' in found) {
+			return found.error;
+		}
+		const target = { storyId: story_id, sceneId: scene_id };
+		const label = sceneLabel(found.story, scene_id) ?? found.scene.title;
+		const picture = sceneIllustrationId(found.scene, selectOutputIdSet(useOutputsStore.getState()));
+		if (picture === null) {
+			return failed(`${label} has no picture`, `${label} has no picture yet: generate it first (generate_scenes).`, target);
+		}
+		const busy = generationRefusal(target);
+		if (busy) {
+			return busy;
+		}
+		const presets = operation === 'expression' ? EXPRESSION_PRESETS : operation === 'angle' ? VIEW_PRESETS : null;
+		if (presets && !presets.some((item) => item.id === preset)) {
+			return failed(`No ${operation} preset ${preset ?? ''}`.trim(), `Unknown ${operation} preset "${preset ?? ''}". Valid: ${presets.map((item) => item.id).join(', ')}.`, target);
+		}
+		if (aspect != null && !ASPECT_RATIOS.some((ratio) => ratio.id === aspect)) {
+			return failed(`No aspect ratio ${aspect}`, `Unknown aspect ratio "${aspect}". Valid: ${ASPECT_RATIOS.map((ratio) => ratio.id).join(', ')}.`, target);
+		}
+		// THE edit path: the Edit section's store, opened on the scene's picture without leaving Story.
+		const edit = useEditStore.getState();
+		const opened = await edit.open(picture, { kind: 'scene', storyId: story_id, sceneId: scene_id, sceneTitle: found.scene.title }, { show: false });
+		if (!opened) {
+			return failed(`Could not open the picture of ${label}`, `Output #${picture} cannot be read.`, target);
+		}
+		useEditStore.getState().setTool(operation);
+		switch (operation) {
+			case 'expression':
+				useEditStore.getState().setExpressionPreset(preset ?? null);
+				if (strength != null) {
+					useEditStore.getState().setDraft('expression', { strength });
+				}
+				if (useEditStore.getState().faces.status !== 'ready') {
+					await useEditStore.getState().detectFaces();
+				}
+				break;
+			case 'angle':
+				useEditStore.getState().setViewPreset(preset ?? null);
+				if (strength != null) {
+					useEditStore.getState().setDraft('angle', { strength });
+				}
+				break;
+			case 'variation':
+				if (strength != null) {
+					useEditStore.getState().setDraft('variation', { strength });
+				}
+				break;
+			case 'outpaint': {
+				const outpaint = useEditStore.getState().drafts.outpaint;
+				useEditStore.getState().setDraft('outpaint', {
+					...(aspect != null
+						? { mode: 'aspect' as const, aspect }
+						: { mode: 'sides' as const, sides: { left: false, top: false, right: false, bottom: false, ...Object.fromEntries((sides ?? []).map((side) => [side, true])) }, amount: amount ?? outpaint.amount }),
+					...(strength != null ? { strength } : {}),
+				});
+				break;
+			}
+		}
+		const blocker = selectEditBlocker(useEditStore.getState());
+		if (blocker !== null) {
+			return failed(`Cannot edit the picture of ${label}`, `${blocker} (get_generation_setup tells what is installed; the user installs edit models in the Edit section).`, target);
+		}
+		const { value: outputId, problems } = await reporting(() => useEditStore.getState().generate({ show: false }));
+		if (outputId === null) {
+			return failed(`Could not edit the picture of ${label}`, becauseOf(problems, 'The edit was cancelled.'), target);
+		}
+		if (use_as_scene_picture) {
+			await useEditStore.getState().useAsScenePicture();
+		} else {
+			await useStoryStore.getState().addVariant(story_id, scene_id, outputId);
+			await useStoryStore.getState().chooseVariant(story_id, scene_id, picture);
+		}
+		const view = sceneView(story_id, scene_id);
+		const what = presets ? `${operation} ${preset}` : operation;
+		return done(`Edited the picture of ${label} (${what}): #${outputId}`, { output_id: outputId, edited: picture, operation, preset: preset ?? null, scene: view, next: 'Look at it with view_images.' }, target);
 	},
 
 	// --- Characters ---

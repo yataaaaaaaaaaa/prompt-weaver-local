@@ -61,6 +61,7 @@ MINIMAL: dict[str, dict[str, Any]] = {
     "delete_scenes": {"story_id": STORY, "scene_ids": [SCENE], "user_confirmed": False},
     "generate_scenes": {"story_id": STORY},
     "edit_variants": {"story_id": STORY, "scene_id": SCENE, "choose": OUTPUT},
+    "edit_scene_picture": {"story_id": STORY, "scene_id": SCENE, "operation": "variation"},
     "create_character": {},
     "update_character": {"character_id": CHARACTER, "seed": "none"},
     "delete_character": {"character_id": CHARACTER, "user_confirmed": True},
@@ -109,6 +110,11 @@ INVALID: list[tuple[str, dict[str, Any], str]] = [
     ("generate_scenes", {"story_id": STORY, "missing": True}, "Extra inputs are not permitted"),
     ("edit_variants", {"story_id": STORY, "scene_id": SCENE}, "Give at least one change."),
     ("edit_variants", {"story_id": STORY, "scene_id": SCENE, "remove": ["12"]}, "String should match pattern"),
+    ("edit_scene_picture", {"story_id": STORY, "scene_id": SCENE, "operation": "expression"}, "expression needs a preset."),
+    ("edit_scene_picture", {"story_id": STORY, "scene_id": SCENE, "operation": "outpaint"}, "outpaint needs sides or an aspect."),
+    ("edit_scene_picture", {"story_id": STORY, "scene_id": SCENE, "operation": "variation", "sides": ["left"]}, "for outpaint only"),
+    ("edit_scene_picture", {"story_id": STORY, "scene_id": SCENE, "operation": "pose"}, "Input should be 'expression', 'angle', 'variation' or 'outpaint'"),
+    ("edit_scene_picture", {"story_id": STORY, "scene_id": SCENE, "operation": "variation", "strength": 2}, "less than or equal to 1"),
     ("create_character", {"name": ""}, "at least 1 character"),
     ("create_character", {"from_output_id": OUTPUT, "from_scene": {"story_id": STORY, "scene_id": SCENE}}, "Give from_output_id or from_scene, not both."),
     ("create_character", {"seed_locked": True}, "seed_locked needs a seed."),
@@ -233,7 +239,7 @@ def test_the_schemas_give_codex_enums_defaults_and_examples() -> None:
     weight = TOOLS_BY_NAME["add_scenes"].input_schema()["properties"]["scenes"]["items"]["properties"]["loras"]["items"]["properties"]["weight"]
     assert (weight["default"], weight["minimum"], weight["maximum"]) == (1.0, -10.0, 10.0)
     with_examples = [tool.name for tool in CODEX_TOOLS if tool.input_schema().get("examples")]
-    assert with_examples == ["view_images", "create_story", "add_scenes", "update_scenes", "reorder_scenes", "create_character", "update_character"]
+    assert with_examples == ["view_images", "create_story", "add_scenes", "update_scenes", "reorder_scenes", "edit_scene_picture", "create_character", "update_character"]
 
 
 def test_destructive_tools_require_the_users_confirmation() -> None:

@@ -1613,6 +1613,7 @@ CodexToolName = Literal[
     "delete_scenes",
     "generate_scenes",
     "edit_variants",
+    "edit_scene_picture",
     "create_character",
     "update_character",
     "delete_character",
@@ -1936,6 +1937,51 @@ class CodexEditVariantsArgs(CodexSceneArgs):
         return self
 
 
+# The Edit operations the co-writer runs on a scene's picture (the Edit section's tools that need no brush or joints).
+CodexEditOperation = Literal["expression", "angle", "variation", "outpaint"]
+OutpaintSide = Literal["left", "top", "right", "bottom"]
+
+
+class CodexEditScenePictureArgs(CodexSceneArgs):
+    """An Edit of the scene's picture, run like the Edit section's (the same edit store and generation path): its
+    result becomes a variant and, by default, the scene's picture. The presets (expression, camera view, outpaint amounts
+    and aspect ratios) are listed by get_generation_setup (edit)."""
+
+    model_config = _examples(
+        {"story_id": _STORY_EXAMPLE, "scene_id": _SCENE_EXAMPLE, "operation": "expression", "preset": "smile"},
+        {"story_id": _STORY_EXAMPLE, "scene_id": _SCENE_EXAMPLE, "operation": "angle", "preset": "from-above"},
+        {"story_id": _STORY_EXAMPLE, "scene_id": _SCENE_EXAMPLE, "operation": "variation", "strength": 0.4},
+        {"story_id": _STORY_EXAMPLE, "scene_id": _SCENE_EXAMPLE, "operation": "outpaint", "sides": ["left", "right"], "amount": 0.25},
+    )
+
+    operation: CodexEditOperation = Field(
+        description="expression: repaint the face with an expression preset (the face is found first); angle: the "
+        "picture again from a camera view preset (the character kept by reference); variation: a variation of the "
+        "whole picture (strength: how much changes); outpaint: extend the canvas (sides and amount, or an aspect ratio)."
+    )
+    preset: str | None = Field(
+        default=None,
+        max_length=40,
+        description="expression and angle: the preset id (get_generation_setup edit.expression_presets / "
+        "edit.view_presets); an unknown one is refused with the valid ids.",
+    )
+    strength: float | None = Field(default=None, ge=0.1, le=1.0, description="How much may change (null: the Edit default).")
+    sides: list[OutpaintSide] | None = Field(default=None, description="outpaint: the sides to extend.")
+    amount: float | None = Field(default=None, gt=0, le=1, description="outpaint: how far, a share of the side (edit.outpaint_amounts).")
+    aspect: str | None = Field(default=None, max_length=10, description="outpaint: reach this aspect ratio instead (edit.aspect_ratios, e.g. '16:9').")
+    use_as_scene_picture: bool = Field(default=True, description="The edit becomes the scene's picture (else only a variant).")
+
+    @model_validator(mode="after")
+    def _fits_the_operation(self) -> "CodexEditScenePictureArgs":
+        if self.operation in ("expression", "angle") and not self.preset:
+            raise ValueError(f"{self.operation} needs a preset.")
+        if self.operation == "outpaint" and not self.sides and not self.aspect:
+            raise ValueError("outpaint needs sides or an aspect.")
+        if self.operation != "outpaint" and (self.sides or self.amount is not None or self.aspect):
+            raise ValueError("sides, amount and aspect are for outpaint only.")
+        return self
+
+
 class CodexViewImagesArgs(CodexToolArgs):
     model_config = _examples({"story_id": _STORY_EXAMPLE, "scene_ids": [_SCENE_EXAMPLE]}, {"character_ids": [_CHARACTER_EXAMPLE]})
 
@@ -2072,6 +2118,7 @@ CODEX_TOOL_ARGUMENTS: dict[str, type[CodexToolArgs]] = {
     "delete_scenes": CodexDeleteScenesArgs,
     "generate_scenes": CodexGenerateScenesArgs,
     "edit_variants": CodexEditVariantsArgs,
+    "edit_scene_picture": CodexEditScenePictureArgs,
     "create_character": CodexCreateCharacterArgs,
     "update_character": CodexUpdateCharacterArgs,
     "delete_character": CodexDeleteCharacterArgs,

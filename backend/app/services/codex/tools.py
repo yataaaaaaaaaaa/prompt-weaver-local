@@ -227,6 +227,17 @@ CODEX_TOOLS: tuple[CodexTool, ...] = (
         "adds existing outputs as variants, `remove` takes variants off the scene (the outputs are kept).",
         idempotent=True,
     ),
+    CodexTool(
+        "edit_scene_picture",
+        "Edit a scene's picture",
+        "Runs an Edit of the Edit section on a scene's picture, through the app's one edit path: change the expression "
+        "(a preset; the face is found first), the camera angle (a view preset; the character's look kept by its "
+        "reference), a variation, or extend the canvas (outpaint). Use it to fix a picture that is almost right (an "
+        "expression, a framing, a character drifting) instead of generating it again. The result becomes a variant and "
+        "the scene's picture (use_as_scene_picture false: a variant only). Presets: get_generation_setup (edit). "
+        "Waits for the picture. " + _PICTURES,
+        timeout_s=GENERATION_TOOL_TIMEOUT_S,
+    ),
     # --- Characters ---
     CodexTool(
         "create_character",

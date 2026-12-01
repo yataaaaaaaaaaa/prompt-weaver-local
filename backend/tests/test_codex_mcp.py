@@ -168,7 +168,7 @@ def test_every_tool_name_has_its_arguments_and_its_description() -> None:
         "consistency_report", "view_images",
     ]  # fmt: skip
     assert [tool.name for tool in CODEX_TOOLS if tool.destructive] == ["delete_story", "delete_scenes", "delete_character"]
-    assert [tool.name for tool in CODEX_TOOLS if tool.timeout_s == GENERATION_TOOL_TIMEOUT_S] == ["generate_scenes"]
+    assert [tool.name for tool in CODEX_TOOLS if tool.timeout_s == GENERATION_TOOL_TIMEOUT_S] == ["generate_scenes", "edit_scene_picture"]
 
 
 def test_tool_schemas_are_self_contained_and_strict() -> None:

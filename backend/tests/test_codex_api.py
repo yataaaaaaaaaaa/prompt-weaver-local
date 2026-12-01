@@ -267,7 +267,7 @@ def test_codex_runs_restricted_to_the_apps_tools(client: TestClient, socket: Soc
     assert f'Scene selected: "Dock" (scene_id: {scene["id"]}), position 1.' in context
     assert words == "hello"
     tools = next(record["mcp_tools"] for record in fake_codex.records() if "mcp_tools" in record)
-    assert len(tools) == 23 and "add_scenes" in tools and "generate_scenes" in tools and "view_images" in tools
+    assert len(tools) == 24 and "add_scenes" in tools and "generate_scenes" in tools and "view_images" in tools
 
 
 def test_commands_codex_asks_to_run_are_declined(client: TestClient, socket: Socket, fake_codex: FakeCodex) -> None:
@@ -336,6 +336,33 @@ def test_a_tool_call_runs_in_the_window_that_sent_the_message(client: TestClient
     seen = other_window.codex_events(turn_ended)
     assert any(event["kind"] == "tool_call" and event["call"]["client_id"] == CLIENT for event in seen)
     other_window.close()
+
+
+def test_codex_edits_a_scene_picture_through_the_window(client: TestClient, socket: Socket, fake_codex: FakeCodex) -> None:
+    # The co-writer fixes a picture by editing it: the call reaches the window (the edit store runs it) with its defaults.
+    fake_codex.update_scenario(
+        default_steps=[
+            {"tool": "edit_scene_picture", "arguments": {"story_id": "{context.story_id}", "scene_id": "scn-00000000000a", "operation": "angle", "preset": "from-above"}},
+            {"say": "Codex read: {last.text}"},
+        ]
+    )
+    story = create_story(client)
+    calls: list[Message] = []
+
+    def frontend(call: Message) -> Message:
+        calls.append(call)
+        return {"ok": True, "text": '{"output_id": "0000000011"}', "summary": "Edited the picture of Scene 1 · Harbor (angle from-above): #0000000011", "story_id": story["id"], "scene_id": "scn-00000000000a"}
+
+    send(client, "show the harbor from above", story["id"])
+    events = answer_tools(client, socket, frontend)
+
+    (call,) = calls
+    assert call["tool"] == "edit_scene_picture"
+    assert call["arguments"] == {
+        "story_id": story["id"], "scene_id": "scn-00000000000a", "operation": "angle", "preset": "from-above", "strength": None,
+        "sides": None, "amount": None, "aspect": None, "use_as_scene_picture": True,
+    }  # fmt: skip
+    assert entries(events[-1]["conversation"])[-1] == ("assistant", "completed", 'Codex read: {"output_id": "0000000011"}')
 
 
 def test_a_failed_tool_call_is_reported_to_codex_and_shown(client: TestClient, socket: Socket, fake_codex: FakeCodex) -> None:

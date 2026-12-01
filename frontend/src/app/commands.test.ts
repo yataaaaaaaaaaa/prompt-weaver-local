@@ -290,7 +290,7 @@ describe('runCommand', () => {
 
 	it('runs Generate, Undo and Redo on the edit while the Edit section is shown', () => {
 		const spies = stubActions();
-		const edit = { generate: vi.fn(async () => undefined), undo: vi.fn(), redo: vi.fn() };
+		const edit = { generate: vi.fn(async () => null), undo: vi.fn(), redo: vi.fn() };
 		useEditStore.setState(edit);
 		useNavigationStore.setState({ section: 'edit' });
 

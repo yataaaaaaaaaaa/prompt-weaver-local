@@ -128,7 +128,8 @@ export type EditActions = {
 	/** Opens an output in the Edit section (shows it): reads its record, prefills the prompt, negative prompt, steps
 	 *  and CFG from it, resets the canvas inputs, loads its chain and what the operations need with its model, and
 	 *  detects what the tool needs. Failures are notified (the previous session stays). Resolves true when opened. */
-	open: (outputId: string, origin?: EditOrigin) => Promise<boolean>;
+	/** `show: false` opens it without showing the Edit section (the co-writer edits a scene's picture from Story). */
+	open: (outputId: string, origin?: EditOrigin, options?: { show?: boolean }) => Promise<boolean>;
 	/** Makes a version of the chain the source (same origin; the tool and its settings are kept). */
 	selectVersion: (outputId: string) => Promise<void>;
 	setTool: (tool: EditOperation) => void;
@@ -173,7 +174,9 @@ export type EditActions = {
 	setPictureSize: (outputId: string, size: ImageSize) => void;
 	/** Runs the edit (useGenerationStore.runEdit); its result becomes the source, compared with what it was made from.
 	 *  Refused (notified) while blocked (selectEditBlocker). */
-	generate: () => Promise<void>;
+	/** Runs the edit; resolves the new output's id (null when it could not run, was cancelled or failed: notified).
+	 *  `show: false` keeps the shown section (the result is opened for the next edit without showing Edit). */
+	generate: (options?: { show?: boolean }) => Promise<string | null>;
 	cancel: () => Promise<void>;
 	/** Shows the source in Create's viewer, with "Go to Create". */
 	useAsCurrentOutput: () => Promise<void>;
@@ -268,7 +271,7 @@ export const useEditStore = create<EditStore>()((set, get) => {
 		requirementsFor: null,
 		requirementsStatus: 'idle',
 
-		open: async (outputId, origin) => {
+		open: async (outputId, origin, { show = true } = {}) => {
 			const token = ++openToken;
 			set({ opening: true });
 			const record = await useOutputsStore.getState().readRecord(outputId);
@@ -299,7 +302,9 @@ export const useEditStore = create<EditStore>()((set, get) => {
 				compare: false,
 				versions: sameChain ? get().versions : [],
 			});
-			useNavigationStore.getState().showSection('edit');
+			if (show) {
+				useNavigationStore.getState().showSection('edit');
+			}
 			void loadHistory(outputId);
 			await get().refreshRequirements();
 			autoDetect();
@@ -443,7 +448,7 @@ export const useEditStore = create<EditStore>()((set, get) => {
 					: state,
 			),
 
-		generate: async () => {
+		generate: async ({ show = true } = {}) => {
 			const state = get();
 			const session = state.session;
 			const blocker = selectEditBlocker(state);
@@ -451,12 +456,12 @@ export const useEditStore = create<EditStore>()((set, get) => {
 				if (blocker) {
 					useNotificationsStore.getState().notify('warning', blocker, { title: 'Cannot edit yet' });
 				}
-				return;
+				return null;
 			}
 			const library = useLibraryStore.getState();
 			const inputs = editInputsOf(session.record, library, selectSelectedModel(library));
 			if (!inputs.model) {
-				return;
+				return null;
 			}
 			if (inputs.missingLoraIds.length) {
 				useNotificationsStore
@@ -478,15 +483,17 @@ export const useEditStore = create<EditStore>()((set, get) => {
 			set({ running: true });
 			try {
 				const record = await useGenerationStore.getState().runEdit(request);
-				const opened = await get().open(record.output_id);
+				const opened = await get().open(record.output_id, undefined, { show });
 				if (opened) {
 					set({ compare: true });
 				}
 				useNotificationsStore.getState().notify('success', `${EDIT_OPERATION_LABELS[request.params.operation]} saved as #${record.output_id}.`);
+				return record.output_id;
 			} catch (error) {
 				if (!isAbortError(error)) {
 					reportError(error, EDIT_FAILED_TITLE);
 				}
+				return null;
 			} finally {
 				set({ running: false });
 			}

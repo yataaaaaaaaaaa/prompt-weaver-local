@@ -818,7 +818,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Output */
+        /**
+         * Get Output
+         * @description The output's metadata, with its story scene (StoryStore.linked_record: generated for it, or one of its
+         *     variants).
+         */
         get: operations["get_output_api_outputs__output_id__get"];
         put?: never;
         post?: never;
@@ -2118,6 +2122,98 @@ export interface components {
             tool: "duplicate_scene";
         };
         /**
+         * CodexEditScenePictureArgs
+         * @description An Edit of the scene's picture, run like the Edit section's (the same edit store and generation path): its
+         *     result becomes a variant and, by default, the scene's picture. The presets (expression, camera view, outpaint amounts
+         *     and aspect ratios) are listed by get_generation_setup (edit).
+         * @example {
+         *       "operation": "expression",
+         *       "preset": "smile",
+         *       "scene_id": "scn-0123456789ab",
+         *       "story_id": "sty-0123456789ab"
+         *     }
+         * @example {
+         *       "operation": "angle",
+         *       "preset": "from-above",
+         *       "scene_id": "scn-0123456789ab",
+         *       "story_id": "sty-0123456789ab"
+         *     }
+         * @example {
+         *       "operation": "variation",
+         *       "scene_id": "scn-0123456789ab",
+         *       "story_id": "sty-0123456789ab",
+         *       "strength": 0.4
+         *     }
+         * @example {
+         *       "amount": 0.25,
+         *       "operation": "outpaint",
+         *       "scene_id": "scn-0123456789ab",
+         *       "sides": [
+         *         "left",
+         *         "right"
+         *       ],
+         *       "story_id": "sty-0123456789ab"
+         *     }
+         */
+        CodexEditScenePictureArgs: {
+            /**
+             * Amount
+             * @description outpaint: how far, a share of the side (edit.outpaint_amounts).
+             */
+            amount: number | null;
+            /**
+             * Aspect
+             * @description outpaint: reach this aspect ratio instead (edit.aspect_ratios, e.g. '16:9').
+             */
+            aspect: string | null;
+            /**
+             * Operation
+             * @description expression: repaint the face with an expression preset (the face is found first); angle: the picture again from a camera view preset (the character kept by reference); variation: a variation of the whole picture (strength: how much changes); outpaint: extend the canvas (sides and amount, or an aspect ratio).
+             * @enum {string}
+             */
+            operation: "expression" | "angle" | "variation" | "outpaint";
+            /**
+             * Preset
+             * @description expression and angle: the preset id (get_generation_setup edit.expression_presets / edit.view_presets); an unknown one is refused with the valid ids.
+             */
+            preset: string | null;
+            /** Scene Id */
+            scene_id: string;
+            /**
+             * Sides
+             * @description outpaint: the sides to extend.
+             */
+            sides: ("left" | "top" | "right" | "bottom")[] | null;
+            /** Story Id */
+            story_id: string;
+            /**
+             * Strength
+             * @description How much may change (null: the Edit default).
+             */
+            strength: number | null;
+            /**
+             * Use As Scene Picture
+             * @description The edit becomes the scene's picture (else only a variant).
+             * @default true
+             */
+            use_as_scene_picture: boolean;
+        };
+        /** CodexEditScenePictureCall */
+        CodexEditScenePictureCall: {
+            arguments: components["schemas"]["CodexEditScenePictureArgs"];
+            /** Call Id */
+            call_id: string;
+            /** Client Id */
+            client_id: string;
+            /** Conversation Id */
+            conversation_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            tool: "edit_scene_picture";
+        };
+        /**
          * CodexEditVariantsArgs
          * @description A scene's pictures (variants): every picture made for it or added to it; one of them is its picture.
          */
@@ -2768,7 +2864,7 @@ export interface components {
         /** CodexToolCallEvent */
         CodexToolCallEvent: {
             /** Call */
-            call: components["schemas"]["CodexListStoriesCall"] | components["schemas"]["CodexGetStoryCall"] | components["schemas"]["CodexListCharactersCall"] | components["schemas"]["CodexListCategoriesCall"] | components["schemas"]["CodexListLorasCall"] | components["schemas"]["CodexGetGenerationSetupCall"] | components["schemas"]["CodexPreviewScenesCall"] | components["schemas"]["CodexConsistencyReportCall"] | components["schemas"]["CodexViewImagesCall"] | components["schemas"]["CodexCreateStoryCall"] | components["schemas"]["CodexUpdateStoryCall"] | components["schemas"]["CodexDeleteStoryCall"] | components["schemas"]["CodexAddScenesCall"] | components["schemas"]["CodexUpdateScenesCall"] | components["schemas"]["CodexReorderScenesCall"] | components["schemas"]["CodexDuplicateSceneCall"] | components["schemas"]["CodexDeleteScenesCall"] | components["schemas"]["CodexGenerateScenesCall"] | components["schemas"]["CodexEditVariantsCall"] | components["schemas"]["CodexCreateCharacterCall"] | components["schemas"]["CodexUpdateCharacterCall"] | components["schemas"]["CodexDeleteCharacterCall"] | components["schemas"]["CodexInstallIpAdapterCall"];
+            call: components["schemas"]["CodexListStoriesCall"] | components["schemas"]["CodexGetStoryCall"] | components["schemas"]["CodexListCharactersCall"] | components["schemas"]["CodexListCategoriesCall"] | components["schemas"]["CodexListLorasCall"] | components["schemas"]["CodexGetGenerationSetupCall"] | components["schemas"]["CodexPreviewScenesCall"] | components["schemas"]["CodexConsistencyReportCall"] | components["schemas"]["CodexViewImagesCall"] | components["schemas"]["CodexCreateStoryCall"] | components["schemas"]["CodexUpdateStoryCall"] | components["schemas"]["CodexDeleteStoryCall"] | components["schemas"]["CodexAddScenesCall"] | components["schemas"]["CodexUpdateScenesCall"] | components["schemas"]["CodexReorderScenesCall"] | components["schemas"]["CodexDuplicateSceneCall"] | components["schemas"]["CodexDeleteScenesCall"] | components["schemas"]["CodexGenerateScenesCall"] | components["schemas"]["CodexEditVariantsCall"] | components["schemas"]["CodexEditScenePictureCall"] | components["schemas"]["CodexCreateCharacterCall"] | components["schemas"]["CodexUpdateCharacterCall"] | components["schemas"]["CodexDeleteCharacterCall"] | components["schemas"]["CodexInstallIpAdapterCall"];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}

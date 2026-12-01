@@ -1974,6 +1974,190 @@
         "title": "CodexDuplicateSceneCall",
         "type": "object"
       },
+      "CodexEditScenePictureArgs": {
+        "additionalProperties": false,
+        "description": "An Edit of the scene's picture, run like the Edit section's (the same edit store and generation path): its\nresult becomes a variant and, by default, the scene's picture. The presets (expression, camera view, outpaint amounts\nand aspect ratios) are listed by get_generation_setup (edit).",
+        "examples": [
+          {
+            "operation": "expression",
+            "preset": "smile",
+            "scene_id": "scn-0123456789ab",
+            "story_id": "sty-0123456789ab"
+          },
+          {
+            "operation": "angle",
+            "preset": "from-above",
+            "scene_id": "scn-0123456789ab",
+            "story_id": "sty-0123456789ab"
+          },
+          {
+            "operation": "variation",
+            "scene_id": "scn-0123456789ab",
+            "story_id": "sty-0123456789ab",
+            "strength": 0.4
+          },
+          {
+            "amount": 0.25,
+            "operation": "outpaint",
+            "scene_id": "scn-0123456789ab",
+            "sides": [
+              "left",
+              "right"
+            ],
+            "story_id": "sty-0123456789ab"
+          }
+        ],
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "outpaint: how far, a share of the side (edit.outpaint_amounts).",
+            "title": "Amount"
+          },
+          "aspect": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "outpaint: reach this aspect ratio instead (edit.aspect_ratios, e.g. '16:9').",
+            "title": "Aspect"
+          },
+          "operation": {
+            "description": "expression: repaint the face with an expression preset (the face is found first); angle: the picture again from a camera view preset (the character kept by reference); variation: a variation of the whole picture (strength: how much changes); outpaint: extend the canvas (sides and amount, or an aspect ratio).",
+            "enum": [
+              "expression",
+              "angle",
+              "variation",
+              "outpaint"
+            ],
+            "title": "Operation",
+            "type": "string"
+          },
+          "preset": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "expression and angle: the preset id (get_generation_setup edit.expression_presets / edit.view_presets); an unknown one is refused with the valid ids.",
+            "title": "Preset"
+          },
+          "scene_id": {
+            "pattern": "^scn-[0-9a-f]{12}$",
+            "title": "Scene Id",
+            "type": "string"
+          },
+          "sides": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "left",
+                    "top",
+                    "right",
+                    "bottom"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "outpaint: the sides to extend.",
+            "title": "Sides"
+          },
+          "story_id": {
+            "pattern": "^sty-[0-9a-f]{12}$",
+            "title": "Story Id",
+            "type": "string"
+          },
+          "strength": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.1,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How much may change (null: the Edit default).",
+            "title": "Strength"
+          },
+          "use_as_scene_picture": {
+            "default": true,
+            "description": "The edit becomes the scene's picture (else only a variant).",
+            "title": "Use As Scene Picture",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "story_id",
+          "scene_id",
+          "operation",
+          "preset",
+          "strength",
+          "sides",
+          "amount",
+          "aspect",
+          "use_as_scene_picture"
+        ],
+        "title": "CodexEditScenePictureArgs",
+        "type": "object"
+      },
+      "CodexEditScenePictureCall": {
+        "properties": {
+          "arguments": {
+            "$ref": "#/components/schemas/CodexEditScenePictureArgs"
+          },
+          "call_id": {
+            "title": "Call Id",
+            "type": "string"
+          },
+          "client_id": {
+            "title": "Client Id",
+            "type": "string"
+          },
+          "conversation_id": {
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "tool": {
+            "const": "edit_scene_picture",
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "call_id",
+          "client_id",
+          "conversation_id",
+          "tool",
+          "arguments"
+        ],
+        "title": "CodexEditScenePictureCall",
+        "type": "object"
+      },
       "CodexEditVariantsArgs": {
         "additionalProperties": false,
         "description": "A scene's pictures (variants): every picture made for it or added to it; one of them is its picture.",
@@ -3532,6 +3716,7 @@
                 "delete_scenes": "#/components/schemas/CodexDeleteScenesCall",
                 "delete_story": "#/components/schemas/CodexDeleteStoryCall",
                 "duplicate_scene": "#/components/schemas/CodexDuplicateSceneCall",
+                "edit_scene_picture": "#/components/schemas/CodexEditScenePictureCall",
                 "edit_variants": "#/components/schemas/CodexEditVariantsCall",
                 "generate_scenes": "#/components/schemas/CodexGenerateScenesCall",
                 "get_generation_setup": "#/components/schemas/CodexGetGenerationSetupCall",
@@ -3607,6 +3792,9 @@
               },
               {
                 "$ref": "#/components/schemas/CodexEditVariantsCall"
+              },
+              {
+                "$ref": "#/components/schemas/CodexEditScenePictureCall"
               },
               {
                 "$ref": "#/components/schemas/CodexCreateCharacterCall"
@@ -12162,6 +12350,7 @@
     },
     "/api/outputs/{output_id}": {
       "get": {
+        "description": "The output's metadata, with its story scene (StoryStore.linked_record: generated for it, or one of its\nvariants).",
         "operationId": "get_output_api_outputs__output_id__get",
         "parameters": [
           {

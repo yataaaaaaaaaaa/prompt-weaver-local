@@ -20,6 +20,7 @@ import type {
 import type { Category } from './categories';
 import { categoryKeyOf, sameCategoryName, sortCategories, subPromptKeyOf } from './categories';
 import { sceneLabel } from './coWriter';
+import { ASPECT_RATIOS, EXPRESSION_PRESETS, OUTPAINT_AMOUNTS, VIEW_PRESETS } from './edits';
 import { isCategoryWideMatcher } from './forbiddenRules';
 import type { BuiltGenerationRequest, GenerationSettings } from './generationRequest';
 import { loraSourceOf, type LoraSource } from './loraSelection';
@@ -299,8 +300,18 @@ export function generationSetupForCodex(input: GenerationSetupInput) {
 		active_character: input.activeCharacter?.name ?? null,
 		generating: input.generating,
 		reference_images: referenceSupportForCodex(input.ipAdapters),
+		edit: EDIT_PRESETS_FOR_CODEX,
 	});
 }
+
+/** What edit_scene_picture accepts (the Edit section's presets, src/domain/edits.ts: one list). */
+const EDIT_PRESETS_FOR_CODEX = {
+	operations: ['expression', 'angle', 'variation', 'outpaint'],
+	expression_presets: EXPRESSION_PRESETS.map((preset) => preset.id),
+	view_presets: VIEW_PRESETS.map((preset) => preset.id),
+	outpaint_amounts: OUTPAINT_AMOUNTS.map((amount) => amount.value),
+	aspect_ratios: ASPECT_RATIOS.map((ratio) => ratio.id),
+};
 
 // ---------------------------------------------------------------------------
 // Previews (what generating a scene would use: the request THE builder made)

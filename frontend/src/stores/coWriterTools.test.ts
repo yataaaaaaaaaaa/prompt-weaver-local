@@ -3,11 +3,12 @@
 // how it refuses (checked before anything changes) or fails, for every tool.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, ApiError } from '../api/client';
-import type { Character, CodexToolArguments, CodexToolName, CodexToolResult, LoRASpec, ModelSpec, OutputRecord, Story } from '../api/types';
+import type { Character, CodexToolArguments, CodexToolName, CodexToolResult, EditRequest, LoRASpec, ModelSpec, OutputRecord, Story } from '../api/types';
 import type { Category } from '../domain/categories';
 import { specificMatcher, makeRule } from '../domain/forbiddenRules';
 import { BOB, BOB_ID, character, characterImage, ipAdapterStatus, outputCharacter, READY_SDXL_FACE, referenceSupport } from '../test/characterData';
 import { toolCall } from '../test/codexData';
+import { editRequirements, faceDetection } from '../test/editData';
 import { fakeStoryBackend, type StoryBackend } from '../test/storyBackend';
 import { illustratedScene, scene, SCENE_IDS, sceneOutput, story, STORY_ID } from '../test/storyData';
 import { useCategoriesStore } from './categoriesStore';
@@ -17,6 +18,7 @@ import { useForbiddenRulesStore } from './forbiddenRulesStore';
 import { GENERATION_BUSY_MESSAGE, useGenerationStore } from './generationStore';
 import { useIpAdapterStore } from './ipAdapterStore';
 import { useLibraryStore } from './libraryStore';
+import { useNavigationStore } from './navigationStore';
 import { useOutputsStore } from './outputsStore';
 import { useStoryStore } from './storyStore';
 
@@ -533,6 +535,65 @@ describe('pictures', () => {
 // ---------------------------------------------------------------------------
 // Characters
 // ---------------------------------------------------------------------------
+
+describe('edit_scene_picture', () => {
+	function editTool(overrides: Partial<CodexToolArguments<'edit_scene_picture'>>): CodexToolArguments<'edit_scene_picture'> {
+		return { story_id: STORY_ID, scene_id: SCENE_IDS[1], operation: 'variation', preset: null, strength: null, sides: null, amount: null, aspect: null, use_as_scene_picture: true, ...overrides };
+	}
+
+	function editing(face = true) {
+		vi.spyOn(api, 'getOutput').mockImplementation(async (outputId: string) => sceneOutput(outputId, { model_id: MODEL.id }));
+		vi.spyOn(api, 'editHistory').mockResolvedValue({ root_output_id: '0000000003', versions: [] });
+		vi.spyOn(api, 'editRequirements').mockResolvedValue(editRequirements());
+		vi.spyOn(api, 'detectFaces').mockResolvedValue(face ? faceDetection() : { width: 512, height: 768, faces: [] });
+		const runEdit = vi.fn(async (request: EditRequest) => sceneOutput('0000000011', { model_id: MODEL.id, seed: request.seed ?? 5 }));
+		useGenerationStore.setState({ runEdit });
+		useOutputsStore.setState({ ids: ['0000000001', '0000000002', '0000000003', '0000000011'] });
+		return runEdit;
+	}
+
+	it("runs an Edit on the scene's picture through the edit store and makes it the scene's picture, without leaving Story", async () => {
+		const runEdit = editing();
+		useNavigationStore.setState({ section: 'story' });
+
+		const result = await run('edit_scene_picture', editTool({ operation: 'expression', preset: 'smile', strength: 0.5 }));
+
+		expect(result).toMatchObject({ ok: true, summary: 'Edited the picture of Scene 2 · The storm (expression smile): #0000000011', scene_id: SCENE_IDS[1] });
+		const request = runEdit.mock.calls[0][0];
+		expect(request).toMatchObject({ source_output_id: '0000000003', params: { operation: 'expression', expression: 'smile', strength: 0.5 } });
+		expect(request.prompt).toContain('smile');
+		expect(tale().scenes[1].chosen_output_id).toBe('0000000011');
+		expect(useNavigationStore.getState().section).toBe('story');
+		expect(data(result)).toMatchObject({ output_id: '0000000011', edited: '0000000003', operation: 'expression', preset: 'smile' });
+	});
+
+	it('extends the canvas, or keeps the edit as a variant only', async () => {
+		const runEdit = editing();
+		const result = await run('edit_scene_picture', editTool({ operation: 'outpaint', sides: ['left'], amount: 0.5, use_as_scene_picture: false }));
+		expect(result.ok).toBe(true);
+		expect(runEdit.mock.calls[0][0].params).toMatchObject({ operation: 'outpaint', left: expect.any(Number), right: 0, top: 0, bottom: 0 });
+		expect(tale().scenes[1].variants.map((variant) => variant.output_id)).toContain('0000000011');
+		expect(tale().scenes[1].chosen_output_id).toBe('0000000003');
+	});
+
+	it('refuses an unknown preset with the valid ones, a scene without a picture, and a face it cannot find', async () => {
+		editing(false);
+		const unknown = await run('edit_scene_picture', editTool({ operation: 'angle', preset: 'sideways' }));
+		expect(unknown).toMatchObject({ ok: false, summary: 'No angle preset sideways' });
+		expect(unknown.text).toContain('from-above');
+		expect(await run('edit_scene_picture', editTool({ scene_id: SCENE_IDS[2] }))).toMatchObject({ ok: false, summary: 'Scene 3 · Morning calm has no picture' });
+		const faceless = await run('edit_scene_picture', editTool({ operation: 'expression', preset: 'smile' }));
+		expect(faceless).toMatchObject({ ok: false, summary: 'Cannot edit the picture of Scene 2 · The storm' });
+		expect(faceless.text).toContain('Find the face, or paint it.');
+	});
+
+	it('lists its presets in get_generation_setup', async () => {
+		const setup = data(await run('get_generation_setup', {}));
+		expect(setup.edit).toMatchObject({ operations: ['expression', 'angle', 'variation', 'outpaint'], aspect_ratios: expect.arrayContaining(['16:9']) });
+		expect(setup.edit.expression_presets).toContain('smile');
+		expect(setup.edit.view_presets).toContain('from-above');
+	});
+});
 
 describe('characters', () => {
 	function saved(fields: Partial<Character>): Character {

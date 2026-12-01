@@ -96,6 +96,7 @@ const RUNNING_LABELS: Readonly<Record<CodexToolName, (target: ToolTargets) => st
 	delete_scenes: ({ story }) => `Deleting scenes of ${story ?? 'the story'}…`,
 	generate_scenes: ({ scene, story }) => `Generating ${scene ?? `the scenes of ${story ?? 'the story'}`}…`,
 	edit_variants: ({ scene }) => `Changing the pictures of ${scene ?? 'a scene'}…`,
+	edit_scene_picture: ({ scene }) => `Editing the picture of ${scene ?? 'a scene'}…`,
 	create_character: () => 'Creating a character…',
 	update_character: ({ character }) => `Editing ${character ?? 'a character'}…`,
 	delete_character: ({ character }) => `Deleting ${character ?? 'a character'}…`,
