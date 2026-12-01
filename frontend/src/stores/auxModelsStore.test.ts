@@ -3,7 +3,6 @@ import { ApiError, api } from '../api/client';
 import { auxFile, auxModel, auxStatus } from '../test/editData';
 import { downloadEvent } from '../test/modelLibraryData';
 import {
-	installSizeText,
 	selectAuxFileFailure,
 	selectAuxModel,
 	selectAuxModelFailure,
@@ -40,7 +39,7 @@ describe('auxModelsStore', () => {
 		vi.spyOn(api, 'installAuxModel').mockResolvedValue({ state: 'installed', task_ids: [] });
 		vi.spyOn(api, 'auxModelStatus').mockResolvedValue(READY);
 		expect(await store().install('face-detector-anime')).toBe(true);
-		expect(notifications()).toEqual([{ intent: 'success', title: undefined, message: 'Anime face detector is ready.' }].map((item) => expect.objectContaining({ intent: item.intent, message: item.message })));
+		expect(notifications()).toEqual([expect.objectContaining({ intent: 'success', message: 'Anime face detector is ready.' })]);
 	});
 
 	it('follows the downloads of an install, through the tasks store', async () => {
@@ -83,10 +82,5 @@ describe('auxModelsStore', () => {
 		useTasksStore.getState().applyEvent(downloadEvent('task-1', { stage: 'cancelled' }));
 		expect(await installing).toBe(false);
 		expect(notifications()).toEqual([]);
-	});
-
-	it('words an install size', () => {
-		expect(installSizeText('ControlNet OpenPose (SDXL)', 2502139104)).toBe('ControlNet OpenPose (SDXL), 2.3 GB');
-		expect(installSizeText('Face detector', 0)).toBe('Face detector');
 	});
 });

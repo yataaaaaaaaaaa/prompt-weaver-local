@@ -8,7 +8,6 @@
 import { create } from 'zustand';
 import { ApiError, api } from '../api/client';
 import type { AuxModel, AuxModelStatus } from '../api/types';
-import { formatBytes } from '../features/models/format';
 import { fileFailure, followInstall, itemFailureText, runningTaskIds, withInstallFailures, type InstallFailures } from './auxInstalls';
 import { withFlag } from './flags';
 import { describeError, reportError, useNotificationsStore } from './notificationsStore';
@@ -149,8 +148,3 @@ export const selectAuxFileFailure =
 	(fileId: string) =>
 	(state: AuxModelsState): string | null =>
 		fileFailure(state.installFailures, fileId);
-
-/** 'ControlNet OpenPose (SDXL), 2.5 GB': what installing a model downloads. */
-export function installSizeText(label: string, bytes: number): string {
-	return bytes > 0 ? `${label}, ${formatBytes(bytes)}` : label;
-}

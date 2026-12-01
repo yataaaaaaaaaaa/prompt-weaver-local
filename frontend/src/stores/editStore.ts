@@ -13,7 +13,6 @@
 // - "Use as current output" shows the version in Create (outputs store), "Use as scene picture" adds it to the scene
 //   (story store); opening an output shows the Edit section (navigation store).
 // Rule: never read another store at module top level or in the initial state.
-import { useMemo } from 'react';
 import { create } from 'zustand';
 import { ApiError, api } from '../api/client';
 import type {
@@ -592,11 +591,6 @@ export function selectEditBlocker(state: EditState): string | null {
 		return missing.reason ?? `${missing.label} is needed.`;
 	}
 	return editBlocker(state.tool, state.drafts, selectCanvasInputs(state));
-}
-
-export function useEditBlocker(): string | null {
-	const state = useEditStore();
-	return useMemo(() => selectEditBlocker(state), [state]);
 }
 
 /** Whether the canvas has something to undo / redo (mask strokes, or skeleton moves with the Pose tool). */
