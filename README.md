@@ -6,7 +6,7 @@ A local, Windows-first desktop tool for prompt-combinator diffusion generation.
 
 - Runs fully locally: a FastAPI backend drives the shared `diffusion-lora-runtime` package, and an Electron + React desktop UI built with Fluent UI 2 talks to it.
 - Looks calm, like Windows 11: the Mica backdrop and the app's own title bar in the desktop app, soft layered panes instead of boxes, one accent color, secondary actions shown on hover or focus, explanations on demand, and the room given to the pictures (see Calm design).
-- Organizes the work in six docked task sections on a navigation rail: **Create** (prompt board, current image, generation panel), **Models**, **Images**, **Characters**, **Story** and **Edit**, with one-click hand-offs between them.
+- Organizes the work in six docked task sections on a navigation rail: **Create** (prompt board, current image, generation panel), **Models**, **Images**, **Characters**, **Story** and **Edit**, interconnected: one-click hand-offs between them, one menu of picture actions wherever a picture appears, Back (`Alt+Left`) to where you came from, and a command palette (`Ctrl+K`) that goes to any place or runs any command.
 - Keeps the current diffusion model and its loaded LoRAs in memory between generations.
 - Lets you pick:
   - one diffusion model
@@ -36,8 +36,9 @@ Model files live in the ComfyUI models folder, `D:\Anything\ComfyUI\ComfyUI\mode
 The app follows the journey Discover -> Collect -> Compose -> Generate -> Review -> Edit -> Reuse -> Tell in six task sections, all docked (nothing floats or overlaps):
 
 - **Navigation rail** on the left: **Create** (compose prompts, generate and review outputs), **Models** (find, download and pick checkpoints, LoRAs and embeddings), **Images** (find online images and reuse their LoRAs, tags and checkpoint) **Characters** (keep the same character across generations), **Story** (illustrate a story scene by scene and read it as a picture book) and **Edit** (edit a picture: extend it, repaint an area, change the expression, the pose or the angle). `Ctrl+1`..`Ctrl+6` show them; each item's tooltip says what the section is for, with its shortcut. The Models item has a badge with the number of running downloads. A section loads on its first visit and keeps its state when you switch away.
-- **Bottom of the rail** (two quiet icon buttons, named in their tooltips):
-  - **Downloads**: the overall progress while files download (a bar under the icon). Its popover lists every running download, whatever started it (Models installs, "Use these LoRAs", IP-Adapter files), with its progress, and offers "Show in Models"; when idle it says "No downloads running."
+- **Bottom of the rail** (quiet icon buttons, named in their tooltips):
+  - **Back** (shown once there is somewhere to go back to; `Alt+Left`): returns to the section you came from with its item selected again (the output shown in Create, the story and scene, the character, the image, the model, the edited picture). Every section change is remembered (at most 30 places; `navigationStore.history`).
+  - **Downloads**: the overall progress while files download (a bar under the icon). Its popover lists every running download, whatever started it (Models installs, "Use these LoRAs", IP-Adapter files, the Edit section's models), and the checks of files found on disk ("Verifying"), with their progress, and offers "Show in Models"; when idle it says "No downloads running."
   - **About**: the data directory ("Data directory: ...") and the backend address.
 - **Create** has a command bar on top and three docked regions side by side, left to right: **Prompt board** | **Current image** | **Generation**.
   - The **command bar** ("Generation inputs") shows the current model, the active character and the LoRA count, each one click from changing it: Model (or "No model") opens the Checkpoint picker with Add model file and Browse models; Character (or "No character") opens a menu with None, the characters (the active one checked), New character and Manage characters; "N LoRAs" opens the weight of each selected LoRA and Edit LoRAs (expands the generation panel at its LoRA list). It fits on one row at 1280 px: long names are truncated, with the full name in the tooltip.
@@ -64,6 +65,12 @@ Each hand-off is one click and lands in context; nothing navigates by itself:
 - New character (Character section of the generation panel, command bar menu) and Edit open the editor in Characters; "Manage characters" shows the section.
 - "Add to story" in the viewer's output actions (Create) adds the output shown as a new scene of the story you pick (or of a new story); the toast offers "Go to Story", which lands on the new scene. A run of "Generate missing" that completes while another section is shown offers "Go to Story" too.
 - "Edit" in the viewer's output actions (Create) and "Edit picture" in a scene's details (Story) open the picture in the Edit section. There, "Use as current output" shows the version in Create's viewer (with "Go to Create"), and a picture opened from a scene has "Use as scene picture" (it becomes a variant and the scene's picture, with "Go to Story").
+
+### Picture actions, Back and the command palette
+
+- **One menu of picture actions** (`src/domain/pictureActions.ts`: the registry, its order, wording and icons; `src/stores/pictureActions.ts`: what each one does, through the owning stores; `src/features/pictures/PictureActionsMenu.tsx`: the one menu): **Edit**, **Add to story** (New story or a story), **Create character**, **Use as character reference** (a character), **Remix** (the picture's model, LoRAs with their weights, its sub-prompts locked on the board, its seed with behavior Fixed: Create reproduces it), **Use these LoRAs**, **Copy prompt**, **Show in Create**, **Open source page** (online images), **Export picture** (a PNG file) and **Move to trash** (red; Undo restores it), always in this order, with the same wording and icons. Each place offers what applies to its pictures: the Create viewer (its toolbar keeps Copy prompt, Edit, Create character, Add to story and Move to trash as buttons, the ⋯ has the whole menu), the filmstrip thumbnails, the Edit versions, a story scene's picture and its variants (their context menu: right click, `Shift+F10` or the Menu key; a scene's pictures have no Move to trash), an online image's details (Create character, Remix, Use these LoRAs, Copy prompt, Open source page) and a character's reference images (Export picture). An action that changes another section says so with "Go to <section>".
+- **Back** (`Alt+Left`, the rail's Back): see above.
+- **Command palette** (`Ctrl+K`, "Go to anything"): one search over every section and command (with its shortcut), every category and sub-prompt (shown on the board), character (opened in Characters), story and scene (opened in Story), checkpoint of the library (made the current model), LoRA (the Models section's library) and output by its number (`12`, `#0000000012`: shown in Create). The arrow keys move through the results, `Enter` runs one, `Escape` closes. The entries are read from the owning stores while the palette is open (`src/app/commandPalette.ts`; the search and ranking: `src/domain/commandPalette.ts`); nothing is copied.
 
 ### First run and empty states
 
@@ -474,6 +481,8 @@ All bindings are defined once, in `frontend/src/app/keymap.json`. The Electron "
 | `Ctrl+1` .. `Ctrl+6` | Show Create, Models, Images, Characters, Story, Edit (the focus moves to the section's first region) |
 | `F6` / `Shift+F6` | Next / previous region (works from any control) |
 | `Ctrl+F` | Search in the shown section (in Create, the board's search) |
+| `Ctrl+K` | Go to anything or run a command (the command palette) |
+| `Alt+Left` | Back: the section and the item you came from |
 | `Ctrl+G` | Generate (in Edit: Generate edit) |
 | `Ctrl+T` | Toggle continuous generation |
 | `Ctrl+H` | Cycle the Create layout (everything / the board alone / image + generation panel); shows Create first |
@@ -509,7 +518,58 @@ The look is Fluent 2 as on Windows 11, calm: content and pictures first, the chr
 | Edit (no picture) | new: 0 | new: 10 | new: 188 |
 | Edit, a picture open (Outpaint) | new: 0 | new: 31 | new: 51 |
 
+## Glossary
+
+The words the app uses, one meaning each (the UI, the README and the code use them so):
+
+- **Picture**: what the user sees and acts on (a generated picture, a scene's picture, a reference picture). The picture actions act on pictures.
+- **Output**: a generated picture with its metadata in `<data dir>/output` (`#0000000004`, `OutputRecord`); edits are outputs too.
+- **Image**: an online image of the Images section (Civitai), or a file; a character keeps **reference images**.
+- **Story** and **scene**: a story is an ordered list of scenes; a scene's **picture** is the chosen one of its **variants** (every output made for it or added to it).
+- **Character**: a person kept across pictures: identity tags, outfit tags, LoRAs with weights, a seed, reference images.
+- **Category** and **sub-prompt**: the prompt board's cards and their entries; a scene **locks** a sub-prompt.
+- **Tags**: Danbooru-style prompt words ("1girl", "silver hair").
+- **Checkpoint** (the **model**): the diffusion model; **LoRA** with its **weight** (-10 to 10, default 1); **embedding**.
+- **Edit**: an operation of the Edit section on a picture (outpaint, inpaint, expression, pose, angle, variation, upscale); its result is a **version** of the edit chain.
+- **Auxiliary model**: a file an edit or a character needs besides the checkpoint (IP-Adapter, ControlNet, annotator); **Install** downloads it; a file **on disk** may need **verifying** once.
+- **Co-writer**: the user's Codex, docked in Story, acting through the app's **tools**.
+
 ## Architecture
+
+### Architecture map
+
+```mermaid
+flowchart LR
+  subgraph Sections["Sections (features/, shell/)"]
+    Create; Models; Images; Characters; Story; Edit; CoWriter["Co-writer dock"]; Palette["Command palette"]
+  end
+  subgraph Stores["Stores (stores/: one per domain + action modules)"]
+    outputs[outputsStore]; library[libraryStore]; categories[categoriesStore]; board[boardStore]; forbidden[forbiddenRulesStore]
+    characters[charactersStore]; story[storyStore]; edit[editStore]; generation[generationStore]; catalog[modelCatalogStore]
+    imageLib[imageLibraryStore]; aux[auxModelsStore / ipAdapterStore]; codex[codexStore + coWriterTools]; nav[navigationStore]; tasks[tasksStore]
+    actions["pictureActions / loraLinks"]
+  end
+  subgraph Domain["domain/ (pure)"]
+    engine["promptEngine, generationRequest, stories, edits, characters, pictureActions, commandPalette ..."]
+  end
+  subgraph Backend["backend/app"]
+    routers --> services; services --> schemas
+    services --> adapter["services/runtime_adapter.py"]
+  end
+  Runtime["diffusion-lora-runtime"]
+  Create --> outputs & generation & categories & board; Models --> catalog & library; Images --> imageLib
+  Characters --> characters & aux; Story --> story; CoWriter --> codex; Edit --> edit & aux; Palette --> nav
+  Sections --> actions --> Stores
+  Stores --> Domain
+  Stores -- "api/ (openapi-fetch, /ws/tasks)" --> routers
+  adapter --> Runtime
+```
+
+The boundaries are checked with the tests:
+
+- **Frontend** (`frontend/.dependency-cruiser.cjs`, run by `src/architecture.test.ts` in `npm test`, and `npm run check:arch`): `domain/` is pure (no React, zustand or Fluent, no store, view, service or API client; the API's generated types and defaults and `app/sections.ts` only); stores use `domain/`, `api/`, `persistence/`, `services/` and the app's pure names, never a view (`features/`, `ui/`, `shell/`); `ui/` (the design system and shared views) never imports a feature, a store or the shell; features never import the shell; no dependency cycle anywhere. Stores that follow another store register with it instead of being imported by it: the board and the forbidden rules follow the categories (`onCategoryChange`), the outputs store reverts undo steps (`registerUndoReverter`), each section store tells Back its selected item (`registerSectionLocation`), the image library gives "Create character" its images (`registerImageCharacterSource`); flows across several stores are action modules above them (`pictureActions.ts`, `loraLinks.ts`, `app/commandPalette.ts`).
+- **Backend** (`backend/tests/test_architecture.py`, in `uv run pytest`): routers -> services -> schemas, never the reverse (`schemas.py` and `settings.py` import no service or router, services no router or entry point); `services/runtime_adapter.py` is the only importer of `diffusion_lora_runtime`; no import cycle between the app's modules (imports for type checking and inside functions excluded).
+- **Duplication and dead code**: `npm run check:dup` (jscpd on `src`, tests and generated files excluded; the backend: `npx --prefix ../frontend jscpd app --config .jscpd.json` from `backend/`), `npm run check:dead` (knip), `uvx vulture app tests --min-confidence 80` from `backend/`; TypeScript runs with `noUnusedLocals`.
 
 ### Project layout
 
@@ -615,29 +675,36 @@ prompt-weaver-local/
                            edits (operations, tag presets, outpaint geometry, drafts, blockers, edit requests), editCanvas (mask
                            strokes and their history, the OpenPose skeleton, zoom and pan, before / after),
                            stories (scene prompt overrides, missing scenes, Add to story prefill, locks, moves, reader),
+                           pictureActions (THE picture actions: order, wording, availability, Remix), commandPalette
+                           (entries and ranking), visualStates (the board's semantic states and their precedence),
                            coWriter (conversations, tool activity and its links), coWriterViews (what the tools answer
                            Codex: stories, characters, board, LoRAs, setup, previews, the consistency report; resolving
                            what Codex names), markdown (the safe Markdown subset of Codex's answers)
       stores/              one zustand store per domain (see "Frontend stores" below), pagedSearch.ts (the search
-                           engine of the online catalogs), clipboardActions.ts, flags.ts (busy flag records)
-      features/            thin Fluent views per feature: categories (the prompt board), forbidden (Used sub-prompts),
+                           engine of the online catalogs), clipboardActions.ts, flags.ts (busy flag records), action
+                           modules above several stores: pictureActions.ts (the picture actions), loraLinks.ts (LoRA
+                           removal and the LoRA rows across the library and the categories)
+      architecture.test.ts the module boundaries (.dependency-cruiser.cjs) checked with the unit tests
+      features/            thin Fluent views per feature: pictures (THE picture actions menu and its icons),
+                           categories (the prompt board), forbidden (Used sub-prompts),
                            outputs (the viewer: toolbar, picture, filmstrip, details tabs), generation (generation panel,
                            actions, command bar), library, models, images, characters, story (the section pages; the dock registry),
                            coWriter (the co-writer panel), edit (the Edit section: tools, canvas, settings, versions),
                            auxModels (auxiliary file labels)
       shell/               TitleBar (the desktop app's own title bar), AppShell (rail + one lazily mounted <main> per
-                           section, F6 / Ctrl+F focus), NavRail
+                           section, F6 / Ctrl+F focus), BootScreen, NotificationsHost, CommandPalette (Ctrl+K),
+                           BackButton, NavRail
                            (Downloads indicator, About), CreateSection (command bar, Layout toolbar, regions, splitters,
                            collapsed strips), sectionViews.tsx (which view and icon each section has)
       ui/                  the calm design system (design.ts, calmTokens.ts, windowCanvas.json, calmControls.ts: see
                            Calm design) and its primitives (Surface, HoverActions, OverflowMenu, InfoTip, GroupHeader,
                            StatusLine); shared views and hooks: SectionLayout (full-page sections), DetailPanel +
-                           SectionToolbar, EmptyState, FactList, Markdown (safe rendering), Splitter, boot screen and error
-                           card, error boundary, notifications host, PaneLayout, keyboard hints, visuallyHidden,
+                           SectionToolbar, EmptyState, FactList, Markdown (safe rendering), Splitter, centered screen and error
+                           card, error boundary, PaneLayout, keyboard hints, visuallyHidden,
                            useInfiniteScroll + LoadMoreButton, spinButtonValue, ConfirmDialog, stateColors.ts (semantic
                            state and action colors) + stateStyles.tsx (their classes and icons)
       app/                 App, providers + theme, sections.ts (section and region names), keymap.json, commands.ts,
-                           global shortcuts
+                           commandPalette.ts (the palette's sources and actions), global shortcuts
       services/            desktop bridge (Electron preload) and clipboard
       test/                Vitest setup, render (through the real AppProviders) and dialog helpers, state class
                            assertions (stateClasses.tsx), IntersectionObserver stub, model, image library and character
@@ -693,9 +760,10 @@ The frontend is organized around zustand stores, one per domain. Each store is t
 | `outputsStore` | output ids, current output and its metadata, the filmstrip window (`selectFilmstripIds`, `selectLatestOutputId`), which outputs exist (`selectOutputIdSet`), outputs listed without being shown (`addGenerated`), any output's metadata without showing it (`readRecord`), delete/restore, copy | `current-image-store` |
 | `storyStore` | the frontend copy of the backend-owned stories (`/api/stories`), the selected story and scene, the reader (read mode and page), a running "generate scenes" run (current scene, queue, progress), exports in progress, the dock's collapse (`dockCollapsed`, `setDockCollapsed`); THE story action API (see Story); `useMissingSceneIds`, `useSceneStatus`, `useCanGenerateScenes` | `story-store` (version 0: `dockCollapsed`; the backend saves the stories) |
 | `codexStore` | the co-writer: the status of the user's Codex (`loadStatus`, Retry, `setCodexPath`, `setModel`), the conversations of the stories and the draft one (`openConversation`, `send`, `stop`, `newConversation`, `selectConversation`), the composer drafts, the events of `/ws/tasks` (`applyEvent`: snapshots and events ordered by the conversation's `revision`), the tool calls this window runs (`runCall` -> `coWriterTools.ts`; Stop cancels a generation they started; a story a call created shows with its conversation at once) | - (the backend saves the settings and the conversations index) |
-| `undoStore` | undo stack (generation steps, deletions) | - |
+| `undoStore` | undo stack (generation steps, deletions); the outputs store registers how each kind of step is reverted (`registerUndoReverter`) | - |
 | `tasksStore` | the `/ws/tasks` socket (it names this window, `CLIENT_ID`, and hands the co-writer's events to `connect({ onCodexEvent })`), latest task event per task, generation progress (stage, outcome: idle / running / complete / error / cancelled, bar fill), download progress, the running downloads of any source (`selectActiveDownloads`, `useActiveDownloadCount`, `selectActiveDownloadRatio`: the Models badge and the Downloads indicator), `waitForTask` | - |
-| `navigationStore` | the shown section and the sections visited (mounted) so far, focus requests (F6 / Shift+F6 region cycling, `Ctrl+F` search, the first region after `Ctrl+1..5`), `goToSectionAction` (the "Go to <section>" action of hand-off toasts, not offered while that section is shown: `useApplicableAction`) | - |
+| `navigationStore` | the shown section and the sections visited (mounted) so far, the history of places for Back (`back`, `selectBackTarget`; each section store registers how its selected item is read and restored: `registerSectionLocation`), focus requests (F6 / Shift+F6 region cycling, `Ctrl+F` search, the first region after `Ctrl+1..5`), `goToSectionAction` (the "Go to <section>" action of hand-off toasts, not offered while that section is shown: `useApplicableAction`) | - |
+| `commandPaletteStore` | whether the command palette is open and its query (the entries are read from the owning stores: `src/app/commandPalette.ts`) | - |
 | `layoutStore` | the docked Create layout: image and generation widths, collapsed regions (never all), the output details panel (open, tab), the `Ctrl+H` cycle | `layout-store` (version 0) |
 | `boardStore` | the prompt board: card order, collapsed cards, search and state filter (`useVisibleCategoryKeys`, with the card states of `forbiddenRulesStore`), moves (`moveCategoryNextTo`, `moveCategory`), reveal requests (`revealCategory`: expands the card and the board, clears a filter that hides it) | `board-store` (version 0: order, collapsed) |
 | `notificationsStore` | user-facing errors, warnings and confirmations, each with an optional one-click action (`notify({ action })`, `runAction`) | - |
@@ -939,6 +1007,9 @@ npm run typecheck          # tsc -b
 npm run build              # type-check + production bundle
 npm run gen:api            # regenerate backend/openapi.json, src/api/schema.gen.ts and src/api/defaults.gen.ts
                            # after changing schemas.py
+npm run check:arch         # the module boundaries (dependency-cruiser; also part of npm test)
+npm run check:dup          # duplicated code (jscpd)
+npm run check:dead         # unused files, exports and dependencies (knip)
 
 cd D:\Anything\libs\diffusion-lora-runtime
 uv run --extra dev pytest -q tests
