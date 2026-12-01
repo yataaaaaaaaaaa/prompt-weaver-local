@@ -7,7 +7,6 @@
 import {
 	Body1,
 	Button,
-	createFocusOutlineStyle,
 	Image,
 	makeStyles,
 	mergeClasses,
@@ -28,7 +27,7 @@ import { ownsKeysProps } from '../../ui/keyboard';
 import { useInfiniteScroll } from '../../ui/useInfiniteScroll';
 import { LoadMoreButton } from '../../ui/LoadMoreButton';
 import { detailOpenerProps } from '../../ui/DetailPanel';
-import { radius, surfaces } from '../../ui/design';
+import { radius, surfaces, itemFocusRing } from '../../ui/design';
 import { imageLabel } from './imageLabels';
 
 /** Narrowest thumbnail column of the grids (more columns as the section grows). */
@@ -70,7 +69,7 @@ const useStyles = makeStyles({
 		':hover': {
 			filter: 'brightness(1.08)',
 		},
-		...createFocusOutlineStyle(),
+		...itemFocusRing(),
 	},
 	// The image shown in the detail panel (the keyboard focus ring is drawn outside it, around this ring).
 	selected: {

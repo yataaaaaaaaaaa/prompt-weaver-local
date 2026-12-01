@@ -16,7 +16,7 @@
 // - Motion: the reveal of secondary actions (src/ui/HoverActions.tsx) and hover fills.
 // - One accent color: the Fluent brand color, for primary actions, selection and focus only; semantic state colors
 //   stay in src/ui/stateColors.ts.
-import { tokens, typographyStyles, webDarkTheme, webLightTheme, type GriffelStyle, type Theme } from '@fluentui/react-components';
+import { createFocusOutlineStyle, tokens, typographyStyles, webDarkTheme, webLightTheme, type GriffelStyle, type Theme } from '@fluentui/react-components';
 import { cardShadow, type CalmTokens } from './calmTokens';
 import windowCanvas from './windowCanvas.json';
 
@@ -171,3 +171,10 @@ export const regionFocusRing: GriffelStyle = {
 		outlineOffset: `calc(-1 * ${tokens.strokeWidthThick})`,
 	},
 };
+
+/** The focus ring of a focusable item (a heading, a tile, a card): Fluent's ring drawn around the item itself. The item
+ *  is positioned so the ring (an absolutely positioned pseudo element) never lands around a far ancestor (a heading's
+ *  ring once sat 2 px outside the window, around the whole section, and made the page scroll). */
+export function itemFocusRing(options?: Parameters<typeof createFocusOutlineStyle>[0]): GriffelStyle {
+	return { position: 'relative', ...createFocusOutlineStyle(options) };
+}

@@ -15,7 +15,6 @@ import {
 	Caption1Strong,
 	Card,
 	CardFooter,
-	createFocusOutlineStyle,
 	makeStyles,
 	mergeClasses,
 	ProgressBar,
@@ -34,7 +33,7 @@ import { ReorderHandle } from '../categories/ReorderHandle';
 import { DeleteSceneButton, DuplicateSceneButton, GenerateSceneButton } from './SceneActions';
 import { SceneStatusBadge } from './SceneStatusBadge';
 import { sceneCardName } from './storyLabels';
-import { radius, surfaces } from '../../ui/design';
+import { radius, surfaces, itemFocusRing } from '../../ui/design';
 import { HoverActions, KEEP_VISIBLE_ATTRIBUTE, revealHostProps } from '../../ui/HoverActions';
 import { useSurfaceStyles } from '../../ui/Surface';
 import { useVisuallyHiddenClass } from '../../ui/visuallyHidden';
@@ -84,7 +83,7 @@ const useStyles = makeStyles({
 		backgroundColor: surfaces.stage,
 		color: tokens.colorNeutralForeground3,
 		cursor: 'pointer',
-		...createFocusOutlineStyle({ style: { outlineOffset: tokens.strokeWidthThin } }),
+		...itemFocusRing({ style: { outlineOffset: tokens.strokeWidthThin } }),
 	},
 	picture: {
 		display: 'block',

@@ -9,7 +9,6 @@ import {
 	Body1Strong,
 	Button,
 	Caption1,
-	createFocusOutlineStyle,
 	Link,
 	makeStyles,
 	MessageBar,
@@ -30,6 +29,7 @@ import { PaneSection } from '../../ui/PaneLayout';
 import { InstallProgress } from '../models/InstallProgress';
 import { useQuietBadgeStyles } from '../models/ModelBadges';
 import { StatusBadge, VERSION_STATUS_BADGES, type StatusBadgeLook } from '../models/VersionStatusBadge';
+import { itemFocusRing } from '../../ui/design';
 
 /** Badge of every resource status (exhaustive: the type-check fails when a status is added): the shared version
  *  statuses (VERSION_STATUS_BADGES) plus the resolution states of the image library. */
@@ -84,7 +84,7 @@ const useStyles = makeStyles({
 		gap: tokens.spacingHorizontalXS,
 	},
 	focusableBadge: {
-		...createFocusOutlineStyle(),
+		...itemFocusRing(),
 	},
 	actions: {
 		display: 'flex',

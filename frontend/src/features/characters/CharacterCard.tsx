@@ -15,7 +15,6 @@ import {
 	Card,
 	CardFooter,
 	CardHeader,
-	createFocusOutlineStyle,
 	makeStyles,
 	mergeClasses,
 	Switch,
@@ -32,6 +31,7 @@ import { useSurfaceStyles } from '../../ui/Surface';
 import { ActiveBadge } from './ActiveBadge';
 import { CharacterPicture } from './CharacterPicture';
 import { DeleteCharacterButton } from './DeleteCharacterButton';
+import { itemFocusRing } from '../../ui/design';
 
 /** Lines of identity tags a card shows. */
 const TAG_LINES = 2;
@@ -56,7 +56,7 @@ const useStyles = makeStyles({
 		overflow: 'hidden',
 		backgroundColor: 'transparent',
 		cursor: 'pointer',
-		...createFocusOutlineStyle({ style: { outlineOffset: `calc(-1 * ${tokens.strokeWidthThick})` } }),
+		...itemFocusRing({ style: { outlineOffset: `calc(-1 * ${tokens.strokeWidthThick})` } }),
 	},
 	activeBadge: {
 		position: 'absolute',

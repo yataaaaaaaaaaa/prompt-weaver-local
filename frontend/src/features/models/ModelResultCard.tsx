@@ -7,7 +7,7 @@
 // files and trigger words are in the detail panel (ModelDetail). Thin view over the catalog store (usePickedVersion,
 // useVersionStatus, selectedModelKey, selectModel) and the library store (selection state of the matching library
 // entry).
-import { Caption1, createFocusOutlineStyle, makeStyles, tokens, Tooltip } from '@fluentui/react-components';
+import { Caption1, makeStyles, tokens, Tooltip } from '@fluentui/react-components';
 import { ArrowDownloadRegular } from '@fluentui/react-icons';
 import type { RemoteModel, RemoteModelVersion } from '../../api/types';
 import { modelKey } from '../../domain/modelCatalog';
@@ -19,6 +19,7 @@ import { InstallAction, isEverydayStatus } from './InstallAction';
 import { BaseModelBadge, ModelKindBadge, NsfwBadge, SelectedBadge } from './ModelBadges';
 import { ModelEntryCard } from './ModelEntryCard';
 import { VersionStatusBadge } from './VersionStatusBadge';
+import { itemFocusRing } from '../../ui/design';
 
 const useStyles = makeStyles({
 	muted: {
@@ -40,7 +41,7 @@ const useStyles = makeStyles({
 		whiteSpace: 'nowrap',
 	},
 	focusableBadge: {
-		...createFocusOutlineStyle(),
+		...itemFocusRing(),
 	},
 });
 

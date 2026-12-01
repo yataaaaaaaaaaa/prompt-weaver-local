@@ -8,10 +8,11 @@
 //   detailOpenerProps(key); an item no longer listed sends the focus to the results region instead.
 // While nothing is selected a detail panel shows an EmptyState (src/ui/EmptyState.tsx): what to pick and what the
 // panel will show then.
-import { Button, createFocusOutlineStyle, makeStyles, tokens, Tooltip, typographyStyles } from '@fluentui/react-components';
+import { Button, makeStyles, tokens, Tooltip, typographyStyles } from '@fluentui/react-components';
 import { DismissRegular } from '@fluentui/react-icons';
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { F6_REGION_ATTRIBUTE } from '../app/sections';
+import { itemFocusRing } from './design';
 
 /** Attribute naming the item a results control opens in the detail panel (its value is the item's key). */
 export const DETAIL_OPENER_ATTRIBUTE = 'data-detail-opener';
@@ -55,7 +56,7 @@ const useStyles = makeStyles({
 		paddingTop: tokens.spacingVerticalXXS,
 		overflowWrap: 'anywhere',
 		borderRadius: tokens.borderRadiusMedium,
-		...createFocusOutlineStyle(),
+		...itemFocusRing(),
 	},
 });
 
