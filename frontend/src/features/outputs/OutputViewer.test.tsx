@@ -81,7 +81,7 @@ describe('OutputViewer toolbar', () => {
 		show(['0000000001', '0000000002', '0000000003'], '0000000002', RECORD);
 		renderWithProviders(<OutputViewer />);
 
-		for (const name of ['First output', 'Previous output', 'Next output', 'Last output', 'Copy prompt', 'Edit', 'Create character', 'Add to story', 'Undo', 'Move to trash']) {
+		for (const name of ['First output', 'Previous output', 'Next output', 'Last output', 'Edit', 'Create character', 'Add to story', 'Undo', 'Move to trash']) {
 			expect(button(name)).toBeInTheDocument();
 		}
 		expect(button(VIEWER_LABELS.detailsToggle)).toHaveAttribute('aria-pressed', 'true');
@@ -104,7 +104,7 @@ describe('OutputViewer toolbar', () => {
 		show([], null);
 		renderWithProviders(<OutputViewer />);
 
-		for (const name of ['First output', 'Previous output', 'Next output', 'Last output', 'Move to trash', 'Copy prompt', 'Edit', 'Create character', 'Add to story', 'Undo']) {
+		for (const name of ['First output', 'Previous output', 'Next output', 'Last output', 'Move to trash', 'Edit', 'Create character', 'Add to story', 'Undo']) {
 			expect(button(name)).toBeDisabled();
 		}
 		expect(within(toolbar()).getByText('— / 0')).toBeInTheDocument();
@@ -119,7 +119,9 @@ describe('OutputViewer toolbar', () => {
 		await user.click(button('Next output'));
 		await user.click(button('Last output'));
 		await user.click(button('Move to trash'));
-		await user.click(button('Copy prompt'));
+		// Copy prompt is in the picture's menu (⋯).
+		await user.click(button('Actions for #0000000002'));
+		await user.click(await screen.findByRole('menuitem', { name: 'Copy prompt' }));
 
 		expect(actions.first).toHaveBeenCalledTimes(1);
 		expect(actions.previous).toHaveBeenCalledTimes(1);
@@ -185,12 +187,6 @@ describe('OutputViewer toolbar', () => {
 		expect(open).toHaveBeenCalledWith('0000000002', { kind: 'create' });
 	});
 
-	it('copies the prompt only when the output has one', () => {
-		show(['0000000002'], '0000000002', { ...RECORD, prompt: '' });
-		renderWithProviders(<OutputViewer />);
-
-		expect(button('Copy prompt')).toBeDisabled();
-	});
 });
 
 describe('OutputViewer picture', () => {

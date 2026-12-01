@@ -206,7 +206,7 @@ export function SceneIllustration({ storyId, scene }: { storyId: string; scene: 
 	const actionsRef = useRef<HTMLDivElement>(null);
 
 	return (
-		<div className={styles.root}>
+		<div className={styles.root} {...revealHostProps('card')}>
 			<div className={styles.canvas}>
 				{illustration ? (
 					<img className={styles.picture} src={outputImageUrl(illustration)} alt={sceneIllustrationName(scene.title)} />
@@ -249,10 +249,12 @@ export function SceneIllustration({ storyId, scene }: { storyId: string; scene: 
 					</Tooltip>
 				) : null}
 				{illustration ? (
-					<PictureActionsMenu
-						picture={{ kind: 'output', outputId: illustration, scene: { storyId, sceneId: scene.id, sceneTitle: scene.title } }}
-						except={SCENE_PICTURE_EXCEPT}
-					/>
+					<HoverActions scope="card">
+						<PictureActionsMenu
+							picture={{ kind: 'output', outputId: illustration, scene: { storyId, sceneId: scene.id, sceneTitle: scene.title } }}
+							except={SCENE_PICTURE_EXCEPT}
+						/>
+					</HoverActions>
 				) : null}
 			</div>
 			<Variants storyId={storyId} scene={scene} onLastRemoved={() => actionsRef.current?.querySelector('button')?.focus()} />

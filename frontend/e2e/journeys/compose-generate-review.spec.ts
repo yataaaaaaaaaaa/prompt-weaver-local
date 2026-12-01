@@ -10,6 +10,7 @@ import {
 	filmstripOption,
 	imageOf,
 	navigationButton,
+	outputActions,
 	outputDetail,
 	viewerRegion,
 } from '../outputs/outputBrowser';
@@ -89,7 +90,9 @@ test('compose on the board, generate with a seed, review the output, copy its pr
 	await saveScreenshot(page, testInfo, '3-reviewed');
 
 	// Copy prompt: the full prompt of the output.
-	await navigationButton(app, 'Copy prompt').click();
+	await navigationButton(app, 'Edit').hover();
+	await outputActions(app).getByRole('button', { name: `Actions for #${created}` }).click();
+	await page.getByRole('menuitem', { name: 'Copy prompt', exact: true }).click();
 	await expect(notifications(page).getByText('Prompt copied to the clipboard.')).toBeVisible();
 	const record = await backend.get<{ prompt: string }>(`/api/outputs/${created}`);
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(record.prompt);

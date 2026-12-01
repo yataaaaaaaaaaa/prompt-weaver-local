@@ -58,7 +58,7 @@ const SCREENS: readonly Screen[] = [
 	{ id: 'story', section: 'story', budget: { boxes: 2, buttons: 28, helperChars: 470 } },
 	{
 		id: 'story-scene',
-		budget: { boxes: 4, buttons: 37, helperChars: 470 },
+		budget: { boxes: 4, buttons: 38, helperChars: 470 },
 		section: 'story',
 		open: async (section) => {
 			await section.getByRole('button', { name: 'The storm', exact: true }).click();

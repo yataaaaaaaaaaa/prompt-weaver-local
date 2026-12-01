@@ -29,6 +29,7 @@ import { BaseModelBadge, NotSupportedLocallyBadge, NsfwBadge } from '../models/M
 import { imageLabel, siteName } from './imageLabels';
 import { ImageCheckpointSection, ImageLorasSection } from './ImageResources';
 import { ImageTagsSection } from './ImageTagsSection';
+import { HoverActions, revealHostProps } from '../../ui/HoverActions';
 
 const MISSING = '—';
 
@@ -141,7 +142,7 @@ function Overview({ image, imageKey }: { image: RemoteImage; imageKey: string })
 	const styles = useStyles();
 	const copyPrompt = useImageLibraryStore((state) => state.copyPrompt);
 	return (
-		<div className={styles.overview}>
+		<div className={styles.overview} {...revealHostProps('card')}>
 			<div className={styles.preview}>
 				<Image
 					className={styles.previewImage}
@@ -165,7 +166,9 @@ function Overview({ image, imageKey }: { image: RemoteImage; imageKey: string })
 					<Tooltip content="Copy prompt" relationship="label">
 						<Button appearance="subtle" icon={<CopyRegular />} disabled={!image.params?.prompt} onClick={() => void copyPrompt(imageKey)} />
 					</Tooltip>
-					<PictureActionsMenu picture={{ kind: 'online', imageKey, pageUrl: image.page_url || null }} />
+					<HoverActions scope="card">
+						<PictureActionsMenu picture={{ kind: 'online', imageKey, pageUrl: image.page_url || null }} />
+					</HoverActions>
 				</div>
 				<Link className={styles.link} href={image.page_url} target="_blank" rel="noopener noreferrer">
 					Open on {siteName(image.page_url)}

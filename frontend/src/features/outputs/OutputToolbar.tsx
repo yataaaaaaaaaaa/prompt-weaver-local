@@ -1,9 +1,9 @@
 // The output actions of the viewer (a Fluent Toolbar named 'Output actions'; arrow keys move between its buttons): the
 // output number and position (always shown), then, revealed while the viewer is hovered or focused
-// (src/ui/HoverActions.tsx), First / Previous / Next / Last, then the everyday picture actions as buttons (Copy prompt,
-// Edit, Create character, Add to story: the names, hints and icons of THE picture actions, src/domain/pictureActions.ts),
-// Undo, Move to trash (the red danger action, Undo restores it), the picture's whole action menu (⋯, the same menu as
-// everywhere a picture appears: Remix, Use these LoRAs, Use as character reference, Export picture...) and the 'Output
+// (src/ui/HoverActions.tsx), First / Previous / Next / Last, then the everyday picture actions as buttons (Edit, Create
+// character, Add to story: the names, hints and icons of THE picture actions, src/domain/pictureActions.ts), Undo, Move
+// to trash (the red danger action, Undo restores it), the picture's whole action menu (⋯, the same menu as everywhere a
+// picture appears: Remix, Use these LoRAs, Copy prompt, Use as character reference, Export picture...) and the 'Output
 // details' toggle of the details panel (layout store). Icon-only buttons named by their action; the tooltips add what
 // they do and the keyboard shortcut (aria-keyshortcuts too). The toolbar wraps onto a second row in a narrow viewer.
 // Thin view over the outputs, undo and layout stores and the picture actions.
@@ -114,7 +114,6 @@ export function OutputToolbar(): JSX.Element {
 	const actions = useActionClasses();
 	const navigation = useOutputsStore(useShallow(selectNavigation));
 	const currentId = useOutputsStore((state) => state.currentId);
-	const hasPrompt = useOutputsStore((state) => Boolean(state.record?.prompt));
 	const hasRecord = useOutputsStore((state) => state.record !== null);
 	const first = useOutputsStore((state) => state.first);
 	const previous = useOutputsStore((state) => state.previous);
@@ -157,7 +156,6 @@ export function OutputToolbar(): JSX.Element {
 			</HoverActions>
 			<HoverActions scope="card" className={styles.group}>
 				<ToolbarDivider />
-				<PictureActionButton id="copy-prompt" picture={picture} disabled={!hasPrompt} />
 				<PictureActionButton id="edit" picture={picture} disabled={!hasRecord} />
 				<PictureActionButton id="create-character" picture={picture} disabled={!hasRecord} />
 				<AddToStoryButton />

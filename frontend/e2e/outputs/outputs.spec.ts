@@ -233,7 +233,7 @@ test.describe('without outputs', () => {
 		await expect(viewer.getByText('Press Generate (Ctrl+G) in the Generation panel', { exact: false })).toBeVisible();
 		await expect(viewer.getByText('No details yet', { exact: true })).toBeVisible();
 		await expect(filmstrip(app)).toHaveCount(0);
-		for (const label of ['First output', 'Previous output', 'Next output', 'Last output', 'Move to trash', 'Copy prompt', 'Create character', 'Undo']) {
+		for (const label of ['First output', 'Previous output', 'Next output', 'Last output', 'Move to trash', 'Create character', 'Undo']) {
 			await expect(navigationButton(app, label)).toBeDisabled();
 		}
 		await expect(outputActions(app).getByText('— / 0', { exact: true })).toBeVisible();
@@ -337,7 +337,7 @@ test.describe('the narrowest viewer at the smallest supported window size', () =
 		await app.parkPointer({ blur: true });
 
 		await expectNoHorizontalOverflow(viewer);
-		for (const label of ['First output', 'Previous output', 'Next output', 'Last output', 'Copy prompt', 'Create character', 'Undo', 'Move to trash', 'Output details']) {
+		for (const label of ['First output', 'Previous output', 'Next output', 'Last output', 'Create character', 'Undo', 'Move to trash', 'Output details']) {
 			await expectOnTop(navigationButton(app, label));
 		}
 		await expect(imageOf(app, '0000000004')).toBeVisible();
