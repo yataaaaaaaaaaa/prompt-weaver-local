@@ -347,6 +347,24 @@ describe('openImage and resolveResources', () => {
 		expect(store().resolutions[DETAIL_KEY]).toEqual(ready());
 	});
 
+	it('never lets an older resolution answer over a newer state (a late failure of a superseded request)', async () => {
+		const image = remoteImage({ id: '3004' });
+		useImageLibraryStore.setState({ favorites: [favoriteImage(image)] });
+		let fail: (error: Error) => void = () => undefined;
+		vi.spyOn(api, 'resolveImageResources').mockImplementationOnce(() => new Promise((_resolve, reject) => (fail = reject)));
+		void store().resolveResources(imageKey(image));
+		expect(store().resolutions[imageKey(image)]?.status).toBe('loading');
+
+		// The state moved on (another test's reset, or the image resolved again without resources).
+		useImageLibraryStore.setState({ favorites: [favoriteImage({ ...image, resources: [] })], resolutions: {} });
+		await store().resolveResources(imageKey(image));
+		expect(store().resolutions[imageKey(image)]).toEqual(ready([]));
+
+		fail(new Error('fetch failed'));
+		await settle();
+		expect(store().resolutions[imageKey(image)]).toEqual(ready([]));
+	});
+
 	it('opens favorites too; ignores unknown images; images without resources need no request', async () => {
 		const bare = remoteImage({ id: '3003', resources: [] });
 		useImageLibraryStore.setState({ favorites: [favoriteImage(bare)] });

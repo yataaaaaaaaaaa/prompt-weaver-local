@@ -200,13 +200,24 @@ export const useImageLibraryStore = create<ImageLibraryStore>()((set, get) => {
 
 	const putResolution = (key: string, resolution: ImageResolution) => set((state) => ({ resolutions: { ...state.resolutions, [key]: resolution } }));
 
+	/** The latest resolution started per imageKey: an older one (superseded, or from before the state was reset) never
+	 *  writes its answer over a newer state. */
+	let resolutionRun = 0;
+	const latestResolution = new Map<string, number>();
 	const runResolution = async (key: string, image: RemoteImage): Promise<void> => {
+		const run = ++resolutionRun;
+		latestResolution.set(key, run);
 		putResolution(key, { status: 'loading', items: [], error: null });
+		const current = () => latestResolution.get(key) === run && get().resolutions[key]?.status === 'loading';
 		try {
 			const items = image.resources.length ? await api.resolveImageResources({ provider: image.provider, resources: image.resources }) : [];
-			putResolution(key, { status: 'ready', items, error: null });
+			if (current()) {
+				putResolution(key, { status: 'ready', items, error: null });
+			}
 		} catch (error) {
-			putResolution(key, { status: 'failed', items: [], error: describeError(error) });
+			if (current()) {
+				putResolution(key, { status: 'failed', items: [], error: describeError(error) });
+			}
 		}
 	};
 

@@ -19,6 +19,13 @@ afterEach(() => {
 	cleanup();
 });
 
+// Unit tests never reach the network: a request a test did not mock fails at once (like an unreachable backend), never
+// seconds later in another test (a real connection to a closed port takes about 2 s on Windows, and its late failure
+// once landed in the store state of the next test). Tests that need fetch stub it themselves (vi.stubGlobal).
+const offlineFetch = (input: RequestInfo | URL): Promise<Response> =>
+	Promise.reject(new TypeError(`fetch failed (unit tests make no network requests: ${input instanceof Request ? input.url : String(input)})`));
+globalThis.fetch = offlineFetch as typeof fetch;
+
 // jsdom gaps used by Fluent UI (skipped in `@vitest-environment node` files).
 if (typeof window !== 'undefined' && !window.matchMedia) {
 	Object.defineProperty(window, 'matchMedia', {
