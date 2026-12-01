@@ -440,7 +440,7 @@ State colors (Fluent 2 tokens, light and dark themes; one table, `frontend/src/u
 - Every generation is saved in `<data dir>/output` under a fixed-width 10-digit number: `0000000001.png` + `0000000001.json`.
 - After a generation, the UI jumps to the newest output.
 - The Create section's **Current image** region (the viewer) shows, top to bottom: the output actions toolbar, the current picture, the filmstrip and the details panel. It works at its 320 px minimum width.
-- **Output actions** ("Output actions" toolbar): "#<id>" and "n / N" (always shown), then icon buttons with tooltips, shown while the viewer is hovered or focused (an open details panel keeps its pressed toggle shown): First / Previous / Next / Last output (their arrow keys in the tooltips), Copy prompt (the full prompt), Edit (opens the output in the Edit section), Create character (prefilled from the output; see Characters), Add to story (a menu: New story and every story; see Story), Undo (`Ctrl+Z`; disabled when there is nothing to undo), Delete (the red danger action; "Move to the app trash (Undo restores it)") and the "Output details" toggle. In a narrow viewer the toolbar wraps to a second row; arrow keys move between its buttons.
+- **Output actions** ("Output actions" toolbar): "#<id>" and "n / N" (always shown), then icon buttons with tooltips, shown while the viewer is hovered or focused (an open details panel keeps its pressed toggle shown): First / Previous / Next / Last output (their arrow keys in the tooltips), Edit (opens the output in the Edit section), Create character (prefilled from the output; see Characters), Add to story (a menu: New story and every story; see Story), Undo (`Ctrl+Z`; disabled when there is nothing to undo), Move to trash (the red danger action; Undo restores it), the picture's whole menu (⋯ "Actions for #<id>": the picture actions, Copy prompt, Remix, Use these LoRAs... see Picture actions) and the "Output details" toggle. A filmstrip thumbnail has the same menu as its context menu. In a narrow viewer the toolbar wraps to a second row; arrow keys move between its buttons.
 - The **picture** fits the remaining space without distortion, centered on a darker canvas; it is the only picture named "Output <id>". The viewer says when there are no outputs yet ("No outputs yet": press Generate, `Ctrl+G`), when no output is selected, and when the picture of an output cannot be loaded (moved or deleted outside the app). At startup, an output whose picture is missing is not listed.
 - The **filmstrip** ("Outputs") is a horizontal list of thumbnails, oldest on the left, loaded lazily from `GET /api/outputs/{id}/thumbnail` (WebP, at most 256 px, cached in `<data dir>/cache/output_thumbnails`). It renders a window of 31 outputs around the current one (`FILMSTRIP_RADIUS`, `src/domain/outputs.ts`), so thousands of outputs stay fast. Click a thumbnail to show its output; inside the list, `←` / `↑` and `→` / `↓` show the previous / next output and `Home` / `End` the first / last, the focus following. The current thumbnail has the "current" frame (the other thumbnails rest slightly dimmed) and is scrolled into view. "Jump to latest" appears while an older output is shown; a thumbnail whose file is missing shows an icon.
 - The **details panel** (about 38% of the viewer's height, opened and closed with "Output details") has two tabs, both remembered in `layout-store`:
@@ -990,7 +990,7 @@ Tests never touch the real data directory, the model folders or the network, nev
 
 ```powershell
 cd backend
-uv run pytest              # 1007 tests: API tests (TestClient), service unit tests, the download manager against a
+uv run pytest              # 1042 tests: API tests (TestClient), service unit tests, the download manager against a
                            # local HTTP server, the install, image library, character and story flows end to end, the
                            # edits (every operation's runtime inputs and record, requirements, detections, the edit
                            # chain, the API) and the auxiliary catalog (pinned entries, accepted files, installs), the
@@ -1000,9 +1000,10 @@ uv run pytest              # 1007 tests: API tests (TestClient), service unit te
                            # fake generator, synthetic Civitai, fake Codex)
 
 cd frontend
-npm test                   # 1727 Vitest tests: domain, stores (every co-writer tool over the real stores), persistence,
-                           # API client, components, Electron helpers
-npm run test:e2e           # 446 Playwright tests in the real browser (223 per theme; about 30 min; see below)
+npm test                   # 1759 Vitest tests: domain, stores (every co-writer tool over the real stores), persistence,
+                           # API client, components, Electron helpers, the module boundaries (src/architecture.test.ts);
+                           # no unit test reaches the network (src/test/setup.ts fails an unmocked request at once)
+npm run test:e2e           # 454 Playwright tests in the real browser (227 per theme; about 31 min; see below)
 npm run typecheck          # tsc -b
 npm run build              # type-check + production bundle
 npm run gen:api            # regenerate backend/openapi.json, src/api/schema.gen.ts and src/api/defaults.gen.ts
