@@ -319,6 +319,7 @@ The co-writer is the user's own Codex, embedded: the backend starts the installe
 | Pictures | Generate / Regenerate a scene, several, Generate missing | `generate_scenes` (`scene_ids`, or null: the missing ones) |
 | Pictures | pick a variant, Use the current output (any output as a variant), remove a variant | `edit_variants` (`choose`, `add`, `remove`) |
 | Pictures | look at the scenes' pictures, outputs, reference images | `view_images` (MCP image content) |
+| Pictures | Edit a scene's picture: Expression, Angle, Variation, Outpaint (the Edit section's presets); the result becomes the scene's picture | `edit_scene_picture` (presets listed by `get_generation_setup` `edit`) |
 | Characters | the gallery and a character's details (every field) | `list_characters` |
 | Characters | New character; Create character from an output (prefilled); from a scene's picture | `create_character` (`from_output_id`, `from_scene`) |
 | Characters | Edit: name, identity / outfit / negative tags, LoRAs and weights, seed and its lock, reference focus and strength | `update_character` |
@@ -356,6 +357,7 @@ Left to the user on purpose: the prompt board, the LoRA library and model downlo
 | `delete_scenes` | only with `user_confirmed: true` (the pictures stay) |
 | `generate_scenes` | pictures through the one generate path, in order (null `scene_ids`: the scenes without a picture); refused without a model or while a generation runs; waits for them |
 | `edit_variants` | add outputs as variants, remove variants (outputs kept), choose the picture |
+| `edit_scene_picture` | an Edit of a scene's picture through THE edit path (`editStore.open` without leaving Story, `setTool`, the preset, `detectFaces`, `generate`, `useAsScenePicture`): Expression (a preset; the face found first), Angle (a view preset), Variation, Outpaint (sides and amount, or an aspect ratio); unknown presets are refused with the valid ones; refused without a model, while a generation runs, or when the edit cannot run (its reason: a model to install, no face found); waits for the picture (Pose stays in the Edit section: it needs joints moved by hand) |
 | `create_character` | from scratch, or prefilled from an output or a scene's picture like Create character (its tags, LoRAs, seed; the picture as first reference image), with any field given |
 | `update_character` | any field, reference images added (outputs, scene pictures; at most 4) or removed, active in Create |
 | `delete_character` | only with `user_confirmed: true` |

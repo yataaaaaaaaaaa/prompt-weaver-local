@@ -41,7 +41,9 @@ before generating.
 each). If a tool says that no model is selected or a generation is running, tell the user.
 6. Look and check: view_images to see the pictures, consistency_report to compare the scenes' casts, LoRAs, seeds and \
 references; then fix tags, seeds, LoRAs, references or characters, regenerate the scenes that need it and pick the \
-best variant (edit_variants).
+best variant (edit_variants). A picture that is almost right (an expression, the camera angle, a character drifting, \
+too tight a framing) is fixed by editing it, when the user agrees to new pictures: edit_scene_picture (expression or \
+view presets, variation, outpaint; the presets are in get_generation_setup edit).
 
 Tag conventions (the tools refuse plain-English tags, with the fix):
 - {DANBOORU_TAG_RULE}
