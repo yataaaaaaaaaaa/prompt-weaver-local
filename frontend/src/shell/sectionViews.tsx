@@ -5,6 +5,8 @@ import {
 	BookOpenFilled,
 	BookOpenRegular,
 	bundleIcon,
+	ImageEditFilled,
+	ImageEditRegular,
 	ImageSearchFilled,
 	ImageSearchRegular,
 	LibraryFilled,
@@ -17,6 +19,7 @@ import {
 import type { ComponentType } from 'react';
 import type { SectionId } from '../app/sections';
 import { CharactersSection } from '../features/characters/CharactersSection';
+import { EditSection } from '../features/edit/EditSection';
 import { ImagesSection } from '../features/images/ImagesSection';
 import { ModelsSection } from '../features/models/ModelsSection';
 import { StorySection } from '../features/story/StorySection';
@@ -34,4 +37,5 @@ export const SECTION_VIEWS: Readonly<Record<SectionId, SectionView>> = {
 	images: { icon: bundleIcon(ImageSearchFilled, ImageSearchRegular), component: ImagesSection },
 	characters: { icon: bundleIcon(PeopleFilled, PeopleRegular), component: CharactersSection },
 	story: { icon: bundleIcon(BookOpenFilled, BookOpenRegular), component: StorySection },
+	edit: { icon: bundleIcon(ImageEditFilled, ImageEditRegular), component: EditSection },
 };

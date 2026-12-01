@@ -117,6 +117,7 @@ def build_services(
         ip_adapters=ip_adapters,
         aux_models=aux_models,
         edits=EditService(
+            paths=paths,
             outputs=outputs,
             generation=generation,
             aux_models=aux_models,

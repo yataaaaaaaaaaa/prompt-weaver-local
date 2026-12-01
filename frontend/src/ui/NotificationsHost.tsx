@@ -3,7 +3,8 @@
 // the app; Fluent portals (menus, dialogs, tooltips) stay above it. While Create is shown, the corner is the one left
 // of the generation panel (layoutStore selectGenerationPanelInset): an error toast stays until dismissed and must
 // never cover the panel's sticky Generate. While Story is shown with its dock expanded, the corner is the one left of
-// the dock (DOCK_WINDOW_INSET), so a toast never covers the co-writer's message box and Send. The navigation rail and
+// the dock (DOCK_WINDOW_INSET), so a toast never covers the co-writer's message box and Send; while Edit is shown, left
+// of its settings panel (DETAIL_PANEL_WINDOW_INSET), so it never covers Generate edit. The navigation rail and
 // the Create command bar stay clear too. The newest
 // toast is the lowest one. A notification with an action (e.g. 'Go to Create') shows it as a button; running it
 // dismisses the toast. A 'Go to <section>' action is not offered while that section is shown.
@@ -21,7 +22,7 @@ import { DismissRegular } from '@fluentui/react-icons';
 import { selectGenerationPanelInset, useLayoutStore } from '../stores/layoutStore';
 import { useApplicableAction, useNavigationStore } from '../stores/navigationStore';
 import { useStoryStore } from '../stores/storyStore';
-import { DOCK_WINDOW_INSET } from './SectionLayout';
+import { DETAIL_PANEL_WINDOW_INSET, DOCK_WINDOW_INSET } from './SectionLayout';
 import { useNotificationsStore, type AppNotification } from '../stores/notificationsStore';
 import { TOAST_ATTRIBUTE } from './calmControls';
 
@@ -86,6 +87,9 @@ function useEndInset(): string {
 	const dockExpanded = useStoryStore((state) => !state.dockCollapsed);
 	if (section === 'create') {
 		return `${panelInset}px`;
+	}
+	if (section === 'edit') {
+		return DETAIL_PANEL_WINDOW_INSET;
 	}
 	return section === 'story' && dockExpanded ? DOCK_WINDOW_INSET : '0px';
 }

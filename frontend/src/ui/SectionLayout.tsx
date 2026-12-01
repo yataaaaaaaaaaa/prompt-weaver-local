@@ -24,6 +24,9 @@ import { useTextStyles } from './Surface';
 
 /** Width of the detail panel: about a third of the section, at least 360 px and at most 560 px. */
 export const DETAIL_PANEL_WIDTH = 'clamp(360px, 34%, 560px)';
+/** At least the width of the detail panel, as a length of the window (its share of the whole window, a little more
+ *  than of the section beside the rail): what keeps something at the window's end edge clear of the panel (toasts). */
+export const DETAIL_PANEL_WINDOW_INSET = 'clamp(360px, 34vw, 560px)';
 /** Width of the detail panel next to a dock (both share the room the results leave). */
 export const DOCKED_DETAIL_PANEL_WIDTH = 'clamp(320px, 28%, 480px)';
 /** Width of the navigation pane before the results. */

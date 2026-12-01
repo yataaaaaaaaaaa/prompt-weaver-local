@@ -20,7 +20,8 @@ Operations (budget = the largest area sampled at once; "native" is 1024 x 1024 f
   the source's area;
 - inpaint: the brushed mask repainted; with focus_region only the box around it, at the native budget;
 - expression: the face (box grown by EditDefaults.face_margin, as an ellipse, plus any brushed strokes) repainted at
-  the native budget, the source as the IP-Adapter face reference;
+  the native budget, the source's face as the IP-Adapter face reference (the face box grown by FACE_REFERENCE_MARGIN,
+  cropped into <data dir>/cache/edit_references: derived data; the whole picture when the face was only brushed);
 - pose: a new picture of the source's size guided by ControlNet OpenPose (the edited skeletons) and the source as the
   IP-Adapter general reference; a strength below 1 starts from the source (ControlNet img2img);
 - angle: a new picture of the source's size with the view tags and the source as the IP-Adapter general reference;
@@ -50,6 +51,7 @@ from diffusion_lora_runtime.schemas import (
 )
 from PIL import Image, ImageChops
 
+from ..settings import AppPaths
 from ..schemas import (
     EDIT_DEFAULTS,
     AngleParams,
@@ -82,6 +84,7 @@ from ..schemas import (
 from .aux_models import AuxModelService, AuxModelSpec
 from .generation import GenerationFailed, GenerationService, IpAdapterResolver, ReferenceInput
 from .outputs import OutputNotFound, OutputRepository
+from .pictures import save_picture_atomic
 
 logger = logging.getLogger(__name__)
 
@@ -89,6 +92,8 @@ logger = logging.getLogger(__name__)
 NATIVE_BUDGET: dict[ModelArchitecture, tuple[int, int]] = {"sdxl": (1024, 1024), "sd15": (768, 768)}
 # Margin of the detailer crop around the mask (canvas pixels).
 CROP_MARGIN = 48
+# The face reference of an expression change: the face box grown by this share on every side (hair and chin).
+FACE_REFERENCE_MARGIN = 0.5
 UNSUPPORTED_FAMILY_REASON = "This edit needs an SD 1.5 or SDXL model."
 
 
@@ -180,6 +185,7 @@ class EditService:
     def __init__(
         self,
         *,
+        paths: AppPaths,
         outputs: OutputRepository,
         generation: GenerationService,
         aux_models: AuxModelService,
@@ -187,6 +193,7 @@ class EditService:
         annotator_factory: AnnotatorFactory,
     ) -> None:
         """Performs no IO. The annotators are created on first use (the real ones import onnxruntime)."""
+        self._paths = paths
         self._outputs = outputs
         self._generation = generation
         self._aux = aux_models
@@ -417,7 +424,9 @@ class EditService:
             )
         if isinstance(params, ExpressionParams):
             mask = _face_mask(source.size, params.face, params.strokes)
-            reference, identity = self._identity(request, source, "face", params.identity, params.identity_strength)
+            reference, identity = self._identity(
+                request, source, "face", params.identity, params.identity_strength, face=params.face
+            )
             return _Plan(
                 budget=native,
                 edit=ImageEditSpec(
@@ -467,10 +476,18 @@ class EditService:
         raise AssertionError(f"Unknown edit operation {params!r}")
 
     def _identity(
-        self, request: EditRequest, source: _Source, focus: ReferenceFocus, wanted: bool, strength: float
+        self,
+        request: EditRequest,
+        source: _Source,
+        focus: ReferenceFocus,
+        wanted: bool,
+        strength: float,
+        *,
+        face: FaceRegion | None = None,
     ) -> tuple[ReferenceInput | None, OutputReference | None]:
-        """The source picture as the IP-Adapter reference of `focus` (the IP-Adapter rule of services/ip_adapters.py),
-        and what the output records: applied, or why not; (None, None) when not asked for."""
+        """The source picture (its `face` crop when given) as the IP-Adapter reference of `focus` (the IP-Adapter rule
+        of services/ip_adapters.py), and what the output records: applied, or why not; (None, None) when not asked
+        for."""
         if not wanted:
             return None, None
         resolution = self._ip_adapters.resolve(request.model.path, focus)
@@ -487,7 +504,7 @@ class EditService:
         reference = ReferenceInput(
             adapter_path=resolution.adapter_path,
             image_encoder_path=resolution.image_encoder_path,
-            image_paths=(source.image_path,),
+            image_paths=(self._face_reference(source, face) if face is not None else source.image_path,),
             strength=strength,
             architecture=resolution.architecture,
         )
@@ -498,6 +515,24 @@ class EditService:
             image_ids=[source.record.output_id],
             reason=None,
         )
+
+    def _face_reference(self, source: _Source, face: FaceRegion) -> Path:
+        """The source's face (the box grown by FACE_REFERENCE_MARGIN, kept inside the picture) as a PNG in the cache,
+        made once per output and box."""
+        margin_x = (face.x1 - face.x0) * FACE_REFERENCE_MARGIN
+        margin_y = (face.y1 - face.y0) * FACE_REFERENCE_MARGIN
+        box = (
+            max(0, round(face.x0 - margin_x)),
+            max(0, round(face.y0 - margin_y)),
+            min(source.size[0], round(face.x1 + margin_x)),
+            min(source.size[1], round(face.y1 + margin_y)),
+        )
+        target = self._paths.cache_dir / "edit_references" / f"{source.record.output_id}-{'-'.join(map(str, box))}.png"
+        if not target.is_file():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with Image.open(source.image_path) as picture:
+                save_picture_atomic(picture.convert("RGB").crop(box), target, format="PNG")
+        return target
 
     def _required_model(
         self, purpose: AuxModelPurpose, architecture: ModelArchitecture | None, action: str

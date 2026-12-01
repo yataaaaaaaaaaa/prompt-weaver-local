@@ -362,13 +362,13 @@ class EditDefaults(ApiModel):
     frontend as EDIT_DEFAULTS."""
 
     outpaint_strength: float = 1.0
-    inpaint_strength: float = 0.75
-    expression_strength: float = 0.5
+    inpaint_strength: float = 0.8
+    expression_strength: float = 0.6
     pose_strength: float = 1.0
     pose_control_scale: float = 0.9
     angle_strength: float = 1.0
-    identity_strength: float = 0.6
-    variation_strength: float = 0.45
+    identity_strength: float = 0.5
+    variation_strength: float = 0.55
     upscale_scale: float = 1.5
     upscale_min_scale: float = 1.25
     upscale_max_scale: float = 2.0
@@ -448,8 +448,9 @@ class InpaintParams(ApiModel):
     strength: EditStrength = EDIT_DEFAULTS.inpaint_strength
     feather: MaskFeather = EDIT_DEFAULTS.mask_feather
     focus_region: bool = Field(
-        default=True,
-        description="Sample only the box around the mask, at the full resolution (best for small areas: hands, faces).",
+        default=False,
+        description="Sample only the box around the mask, at the full resolution: more detail for small areas (hands, a "
+        "face), with a prompt describing that area only (the whole scene's prompt would be drawn inside the box).",
     )
 
 

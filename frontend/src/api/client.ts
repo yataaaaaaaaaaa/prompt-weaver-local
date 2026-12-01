@@ -25,7 +25,13 @@ import type {
 	InstallRequest,
 	InstallResponse,
 	AuxModelInstallResponse,
+	AuxModelStatus,
+	EditHistory,
+	EditRequest,
+	EditRequirements,
+	FaceDetection,
 	IpAdapterStatus,
+	PoseDetection,
 	ModelLibraryInfo,
 	ModelProviderInfo,
 	ModelSearchPage,
@@ -173,6 +179,21 @@ export const api = {
 		unwrap(http.GET('/api/ip-adapters', { params: { query: { model_path: modelPath ?? undefined } }, signal })),
 	installIpAdapter: (variantId: string): Promise<AuxModelInstallResponse> =>
 		unwrap(http.POST('/api/ip-adapters/{variant_id}/install', { params: { path: { variant_id: variantId } } })),
+
+	// Auxiliary models: IP-Adapters, ControlNets, the pose estimator and the face detector (backend
+	// app/routers/aux_models.py). Downloads are cancelled with cancelDownload and followed through the tasks store.
+	auxModelStatus: (signal?: AbortSignal): Promise<AuxModelStatus> => unwrap(http.GET('/api/aux-models', { signal })),
+	installAuxModel: (modelId: string): Promise<AuxModelInstallResponse> =>
+		unwrap(http.POST('/api/aux-models/{model_id}/install', { params: { path: { model_id: modelId } } })),
+
+	// Edits of generated images (backend app/routers/edits.py). An edit's progress is the generation task's; it is
+	// cancelled with cancelGeneration.
+	createEdit: (request: EditRequest, signal?: AbortSignal): Promise<OutputRecord> => unwrap(http.POST('/api/edits', { body: request, signal })),
+	editRequirements: (modelPath: string, signal?: AbortSignal): Promise<EditRequirements> =>
+		unwrap(http.GET('/api/edits/requirements', { params: { query: { model_path: modelPath } }, signal })),
+	detectPose: (outputId: string): Promise<PoseDetection> => unwrap(http.POST('/api/edits/detect-pose', { body: { output_id: outputId } })),
+	detectFaces: (outputId: string): Promise<FaceDetection> => unwrap(http.POST('/api/edits/detect-faces', { body: { output_id: outputId } })),
+	editHistory: (outputId: string): Promise<EditHistory> => unwrap(http.GET('/api/edits/history/{output_id}', outputPath(outputId))),
 
 	// Stories (backend app/routers/stories.py). Every scene change answers the whole story.
 	listStories: (): Promise<StoryCollection> => unwrap(http.GET('/api/stories')),

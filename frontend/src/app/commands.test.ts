@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCategoriesStore } from '../stores/categoriesStore';
+import { useEditStore } from '../stores/editStore';
 import { useGenerationStore } from '../stores/generationStore';
 import { useNotificationsStore } from '../stores/notificationsStore';
 import { useOutputsStore } from '../stores/outputsStore';
@@ -241,16 +242,19 @@ describe('runCommand', () => {
 			'show-images': [spies.showSection, ['images', { focus: true }]],
 			'show-characters': [spies.showSection, ['characters', { focus: true }]],
 			'show-story': [spies.showSection, ['story', { focus: true }]],
+			'show-edit': [spies.showSection, ['edit', { focus: true }]],
 			'next-region': [spies.cycleRegion, [1]],
 			'previous-region': [spies.cycleRegion, [-1]],
 			find: [spies.focusSearch, []],
 			'cycle-create-layout': [spies.cycleFocusLayout, []],
 			'sort-categories': [spies.reorganize, []],
 			undo: [spies.undo, []],
+			// Redo only applies to the Edit section's canvas (see below).
+			redo: [vi.fn(), []],
 			'output-previous': [spies.previous, []],
 			'output-next': [spies.next, []],
 		};
-		for (const command of APP_COMMANDS) {
+		for (const command of APP_COMMANDS.filter((item) => item !== 'redo')) {
 			const [spy, args] = expected[command];
 			spy.mockClear();
 			resetCommandsForTests();
@@ -272,6 +276,29 @@ describe('runCommand', () => {
 		expect(spies.previous).not.toHaveBeenCalled();
 		expect(spies.cycleFocusLayout).not.toHaveBeenCalled();
 		expect(spies.showSection).toHaveBeenCalledWith('create');
+	});
+
+	it('runs Generate, Undo and Redo on the edit while the Edit section is shown', () => {
+		const spies = stubActions();
+		const edit = { generate: vi.fn(async () => undefined), undo: vi.fn(), redo: vi.fn() };
+		useEditStore.setState(edit);
+		useNavigationStore.setState({ section: 'edit' });
+
+		for (const command of ['generate', 'undo', 'redo'] as const) {
+			resetCommandsForTests();
+			runCommand(command);
+		}
+
+		expect(edit.generate).toHaveBeenCalledTimes(1);
+		expect(edit.undo).toHaveBeenCalledTimes(1);
+		expect(edit.redo).toHaveBeenCalledTimes(1);
+		expect(spies.generate).not.toHaveBeenCalled();
+		expect(spies.undo).not.toHaveBeenCalled();
+
+		useNavigationStore.setState({ section: 'create' });
+		resetCommandsForTests();
+		runCommand('redo');
+		expect(edit.redo).toHaveBeenCalledTimes(1);
 	});
 
 	it('ignores the echo of a key press from the other source (keydown + Electron menu) within 200 ms', () => {

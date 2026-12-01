@@ -3,6 +3,7 @@
 // widget). Key bindings live in ./keymap.json (also read by frontend/electron/main.cjs to build the menu).
 import keymap from './keymap.json';
 import { useCategoriesStore } from '../stores/categoriesStore';
+import { useEditStore } from '../stores/editStore';
 import { useGenerationStore } from '../stores/generationStore';
 import { useLayoutStore } from '../stores/layoutStore';
 import { useNavigationStore } from '../stores/navigationStore';
@@ -19,12 +20,14 @@ export const APP_COMMANDS = [
 	'show-images',
 	'show-characters',
 	'show-story',
+	'show-edit',
 	'next-region',
 	'previous-region',
 	'find',
 	'cycle-create-layout',
 	'sort-categories',
 	'undo',
+	'redo',
 	'output-previous',
 	'output-next',
 ] as const;
@@ -205,22 +208,26 @@ const showSection = (section: SectionId) => useNavigationStore.getState().showSe
 /** Ctrl+1..5 and the menu: show the section and move the keyboard focus into it (its first region). */
 const openSection = (section: SectionId) => useNavigationStore.getState().showSection(section, { focus: true });
 const isCreateShown = () => useNavigationStore.getState().section === 'create';
+/** In the Edit section, Generate runs the edit and Undo / Redo apply to its canvas (mask strokes, skeleton moves). */
+const isEditShown = () => useNavigationStore.getState().section === 'edit';
 
 const COMMAND_HANDLERS: Record<AppCommand, () => unknown> = {
-	generate: () => useGenerationStore.getState().generate(),
+	generate: () => (isEditShown() ? useEditStore.getState().generate() : useGenerationStore.getState().generate()),
 	'toggle-continuous-generate': () => useGenerationStore.getState().toggleContinuous(),
 	'show-create': () => openSection('create'),
 	'show-models': () => openSection('models'),
 	'show-images': () => openSection('images'),
 	'show-characters': () => openSection('characters'),
 	'show-story': () => openSection('story'),
+	'show-edit': () => openSection('edit'),
 	'next-region': () => useNavigationStore.getState().cycleRegion(1),
 	'previous-region': () => useNavigationStore.getState().cycleRegion(-1),
 	find: () => useNavigationStore.getState().focusSearch(),
 	// The Create layout: Create is shown first when another section is (the cycle then applies to what the user sees).
 	'cycle-create-layout': () => (isCreateShown() ? useLayoutStore.getState().cycleFocusLayout() : showSection('create')),
 	'sort-categories': () => useCategoriesStore.getState().reorganize(),
-	undo: () => useUndoStore.getState().undo(),
+	undo: () => (isEditShown() ? useEditStore.getState().undo() : useUndoStore.getState().undo()),
+	redo: () => (isEditShown() ? useEditStore.getState().redo() : undefined),
 	// The output arrows browse the viewer of the Create section only (they never change outputs out of sight).
 	'output-previous': () => (isCreateShown() ? useOutputsStore.getState().previous() : undefined),
 	'output-next': () => (isCreateShown() ? useOutputsStore.getState().next() : undefined),

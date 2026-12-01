@@ -113,6 +113,7 @@ def env(app_paths: AppPaths) -> SimpleNamespace:
     resolver = FakeResolver()
     annotators = FakeAnnotators()
     service = EditService(
+        paths=app_paths,
         outputs=outputs, generation=generation, aux_models=aux, ip_adapters=resolver, annotator_factory=lambda: annotators
     )
     return SimpleNamespace(
@@ -253,7 +254,11 @@ def test_expression_repaints_the_face_with_the_source_as_the_face_reference(env:
     # The box grows by the face margin on every side (an ellipse): 30 px around a 100 px wide face.
     assert mask.getpixel((250, 100 - 30 + 3)) == 255 and mask.getpixel((250, 100 - 40)) == 0
     assert call.edit.crop_to_mask and call.edit.strength == EDIT_DEFAULTS.expression_strength
-    assert call.reference is not None and call.reference.image_paths == (env.outputs.image_path(source.output_id),)
+    # The face, grown by half its size on every side, is the reference (cropped once into the cache).
+    (reference_path,) = call.reference.image_paths
+    assert reference_path.parent == env.paths.cache_dir / "edit_references"
+    with Image.open(reference_path) as reference:
+        assert reference.size == (200, 240) and reference.getpixel((5, 5)) == SOURCE_COLOR
     assert (call.reference.strength, call.reference.adapter_path) == (EDIT_DEFAULTS.identity_strength, ADAPTER)
     assert env.resolver.calls == [(SDXL_MODEL, "face")]
     assert record.edit.identity is not None and record.edit.identity.applied

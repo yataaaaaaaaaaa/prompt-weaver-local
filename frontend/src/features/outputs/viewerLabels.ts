@@ -8,6 +8,8 @@ export const VIEWER_LABELS = {
 	outputActions: 'Output actions',
 	/** The toggle button of the details panel. */
 	detailsToggle: 'Output details',
+	/** The output action opening the output in the Edit section. */
+	edit: 'Edit',
 	/** The details list of the Details tab. */
 	detailsList: 'Output details',
 	/** The filmstrip listbox. */

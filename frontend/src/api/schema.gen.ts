@@ -1188,7 +1188,7 @@ export interface components {
             identity: boolean;
             /**
              * Identity Strength
-             * @default 0.6
+             * @default 0.5
              */
             identity_strength: number;
             /**
@@ -1221,7 +1221,7 @@ export interface components {
             identity: boolean;
             /**
              * Identity Strength
-             * @default 0.6
+             * @default 0.5
              */
             identity_strength: number;
             /**
@@ -3153,7 +3153,7 @@ export interface components {
             angle_strength: number;
             /**
              * Expression Strength
-             * @default 0.5
+             * @default 0.6
              */
             expression_strength: number;
             /**
@@ -3163,12 +3163,12 @@ export interface components {
             face_margin: number;
             /**
              * Identity Strength
-             * @default 0.6
+             * @default 0.5
              */
             identity_strength: number;
             /**
              * Inpaint Strength
-             * @default 0.75
+             * @default 0.8
              */
             inpaint_strength: number;
             /**
@@ -3228,7 +3228,7 @@ export interface components {
             upscale_strength: number;
             /**
              * Variation Strength
-             * @default 0.45
+             * @default 0.55
              */
             variation_strength: number;
         };
@@ -3427,7 +3427,7 @@ export interface components {
             identity: boolean;
             /**
              * Identity Strength
-             * @default 0.6
+             * @default 0.5
              */
             identity_strength: number;
             /**
@@ -3437,7 +3437,7 @@ export interface components {
             operation: "expression";
             /**
              * Strength
-             * @default 0.5
+             * @default 0.6
              */
             strength: number;
             /** Strokes */
@@ -3469,7 +3469,7 @@ export interface components {
             identity: boolean;
             /**
              * Identity Strength
-             * @default 0.6
+             * @default 0.5
              */
             identity_strength: number;
             /**
@@ -3479,7 +3479,7 @@ export interface components {
             operation: "expression";
             /**
              * Strength
-             * @default 0.5
+             * @default 0.6
              */
             strength: number;
             /** Strokes */
@@ -3926,8 +3926,8 @@ export interface components {
             feather: number;
             /**
              * Focus Region
-             * @description Sample only the box around the mask, at the full resolution (best for small areas: hands, faces).
-             * @default true
+             * @description Sample only the box around the mask, at the full resolution: more detail for small areas (hands, a face), with a prompt describing that area only (the whole scene's prompt would be drawn inside the box).
+             * @default false
              */
             focus_region: boolean;
             /**
@@ -3937,7 +3937,7 @@ export interface components {
             operation: "inpaint";
             /**
              * Strength
-             * @default 0.75
+             * @default 0.8
              */
             strength: number;
             /** Strokes */
@@ -3955,8 +3955,8 @@ export interface components {
             feather: number;
             /**
              * Focus Region
-             * @description Sample only the box around the mask, at the full resolution (best for small areas: hands, faces).
-             * @default true
+             * @description Sample only the box around the mask, at the full resolution: more detail for small areas (hands, a face), with a prompt describing that area only (the whole scene's prompt would be drawn inside the box).
+             * @default false
              */
             focus_region: boolean;
             /**
@@ -3966,7 +3966,7 @@ export interface components {
             operation: "inpaint";
             /**
              * Strength
-             * @default 0.75
+             * @default 0.8
              */
             strength: number;
             /** Strokes */
@@ -4756,7 +4756,7 @@ export interface components {
             identity: boolean;
             /**
              * Identity Strength
-             * @default 0.6
+             * @default 0.5
              */
             identity_strength: number;
             /**
@@ -4791,7 +4791,7 @@ export interface components {
             identity: boolean;
             /**
              * Identity Strength
-             * @default 0.6
+             * @default 0.5
              */
             identity_strength: number;
             /**
@@ -5743,7 +5743,7 @@ export interface components {
             operation: "variation";
             /**
              * Strength
-             * @default 0.45
+             * @default 0.55
              */
             strength: number;
         };
@@ -5759,7 +5759,7 @@ export interface components {
             operation: "variation";
             /**
              * Strength
-             * @default 0.45
+             * @default 0.55
              */
             strength: number;
         };

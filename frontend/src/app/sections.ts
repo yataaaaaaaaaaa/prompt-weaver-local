@@ -1,11 +1,11 @@
 // THE single owner of the app's navigation vocabulary: the task sections of the navigation rail (Create, Models,
-// Images, Characters, Story), the docked regions of the Create section, and the accessible names of the shell landmarks.
+// Images, Characters, Story, Edit), the docked regions of the Create section, and the accessible names of the shell landmarks.
 // Views render these names (the shell, the section views), the stores use the ids (navigationStore, layoutStore),
 // and the e2e suite (frontend/e2e/support/app.ts) finds the landmarks by these names: a rename fails everywhere at
 // once. Pure data (no React, no icons) so the Node-side e2e helpers can import it.
 
-/** The task sections, in navigation rail order (Ctrl+1..5). */
-export const SECTION_IDS = ['create', 'models', 'images', 'characters', 'story'] as const;
+/** The task sections, in navigation rail order (Ctrl+1..6). */
+export const SECTION_IDS = ['create', 'models', 'images', 'characters', 'story', 'edit'] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 
 /** The section's name: the rail item's accessible name and the section <main> landmark's accessible name. */
@@ -15,6 +15,7 @@ export const SECTION_LABELS: Readonly<Record<SectionId, string>> = {
 	images: 'Images',
 	characters: 'Characters',
 	story: 'Story',
+	edit: 'Edit',
 };
 
 /** What each section is for (rail item tooltips). */
@@ -24,6 +25,7 @@ export const SECTION_DESCRIPTIONS: Readonly<Record<SectionId, string>> = {
 	images: 'Find online images and reuse their LoRAs, tags and checkpoint',
 	characters: 'Keep the same character across generations',
 	story: 'Illustrate a story scene by scene and read it as a picture book',
+	edit: 'Edit a picture: extend it, repaint an area, change the expression, the pose or the angle',
 };
 
 /** The app command (src/app/commands.ts, keymap.json) that shows each section. */
@@ -33,6 +35,7 @@ export const SECTION_COMMANDS = {
 	images: 'show-images',
 	characters: 'show-characters',
 	story: 'show-story',
+	edit: 'show-edit',
 } as const satisfies Readonly<Record<SectionId, string>>;
 
 /** The section shown at startup. */

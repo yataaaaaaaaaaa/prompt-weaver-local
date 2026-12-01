@@ -3,7 +3,7 @@
 // (drag a joint, find the joint under the pointer, a default figure), the face box, and the view (fit, zoom around a
 // point, pan, picture <-> screen coordinates). Every point is in source picture pixels.
 import { POSE_SKELETON_DEFAULTS } from '../api/defaults.gen';
-import type { FaceRegion, MaskStrokeInput, PoseFigure, PoseKeypoint } from '../api/types';
+import type { FaceRegion, MaskStrokeInput, OutputRecord, PoseFigure, PoseKeypoint } from '../api/types';
 import type { ImageSize } from './edits';
 
 export type Point = { x: number; y: number };
@@ -183,6 +183,27 @@ export function defaultFigure(size: ImageSize): PoseFigure {
 /** The face box as an ellipse (center and radii), what is repainted (before the backend's margin). */
 export function faceEllipse(face: FaceRegion): { cx: number; cy: number; rx: number; ry: number } {
 	return { cx: (face.x0 + face.x1) / 2, cy: (face.y0 + face.y1) / 2, rx: (face.x1 - face.x0) / 2, ry: (face.y1 - face.y0) / 2 };
+}
+
+// ---------------------------------------------------------------------------
+// Before / after
+// ---------------------------------------------------------------------------
+
+export type Box = { x: number; y: number; width: number; height: number };
+
+/** Where the version an output was edited from lies in the output's picture (the before / after comparison): an
+ *  outpainted output holds its source at the padding offset; an upscaled one and the others cover it whole. */
+export function beforeBox(after: Pick<OutputRecord, 'width' | 'height' | 'edit'>): Box {
+	const params = after.edit?.params;
+	if (params?.operation === 'outpaint') {
+		return {
+			x: params.left,
+			y: params.top,
+			width: Math.max(1, after.width - params.left - params.right),
+			height: Math.max(1, after.height - params.top - params.bottom),
+		};
+	}
+	return { x: 0, y: 0, width: after.width, height: after.height };
 }
 
 // ---------------------------------------------------------------------------

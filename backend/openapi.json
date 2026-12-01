@@ -32,7 +32,7 @@
             "type": "boolean"
           },
           "identity_strength": {
-            "default": 0.6,
+            "default": 0.5,
             "maximum": 1.0,
             "minimum": 0.0,
             "title": "Identity Strength",
@@ -71,7 +71,7 @@
             "type": "boolean"
           },
           "identity_strength": {
-            "default": 0.6,
+            "default": 0.5,
             "maximum": 1.0,
             "minimum": 0.0,
             "title": "Identity Strength",
@@ -4470,7 +4470,7 @@
             "type": "number"
           },
           "expression_strength": {
-            "default": 0.5,
+            "default": 0.6,
             "title": "Expression Strength",
             "type": "number"
           },
@@ -4480,12 +4480,12 @@
             "type": "number"
           },
           "identity_strength": {
-            "default": 0.6,
+            "default": 0.5,
             "title": "Identity Strength",
             "type": "number"
           },
           "inpaint_strength": {
-            "default": 0.75,
+            "default": 0.8,
             "title": "Inpaint Strength",
             "type": "number"
           },
@@ -4545,7 +4545,7 @@
             "type": "number"
           },
           "variation_strength": {
-            "default": 0.45,
+            "default": 0.55,
             "title": "Variation Strength",
             "type": "number"
           }
@@ -5034,7 +5034,7 @@
             "type": "boolean"
           },
           "identity_strength": {
-            "default": 0.6,
+            "default": 0.5,
             "maximum": 1.0,
             "minimum": 0.0,
             "title": "Identity Strength",
@@ -5047,7 +5047,7 @@
             "type": "string"
           },
           "strength": {
-            "default": 0.5,
+            "default": 0.6,
             "exclusiveMinimum": 0.0,
             "maximum": 1.0,
             "title": "Strength",
@@ -5098,7 +5098,7 @@
             "type": "boolean"
           },
           "identity_strength": {
-            "default": 0.6,
+            "default": 0.5,
             "maximum": 1.0,
             "minimum": 0.0,
             "title": "Identity Strength",
@@ -5111,7 +5111,7 @@
             "type": "string"
           },
           "strength": {
-            "default": 0.5,
+            "default": 0.6,
             "exclusiveMinimum": 0.0,
             "maximum": 1.0,
             "title": "Strength",
@@ -6086,8 +6086,8 @@
             "type": "integer"
           },
           "focus_region": {
-            "default": true,
-            "description": "Sample only the box around the mask, at the full resolution (best for small areas: hands, faces).",
+            "default": false,
+            "description": "Sample only the box around the mask, at the full resolution: more detail for small areas (hands, a face), with a prompt describing that area only (the whole scene's prompt would be drawn inside the box).",
             "title": "Focus Region",
             "type": "boolean"
           },
@@ -6098,7 +6098,7 @@
             "type": "string"
           },
           "strength": {
-            "default": 0.75,
+            "default": 0.8,
             "exclusiveMinimum": 0.0,
             "maximum": 1.0,
             "title": "Strength",
@@ -6131,8 +6131,8 @@
             "type": "integer"
           },
           "focus_region": {
-            "default": true,
-            "description": "Sample only the box around the mask, at the full resolution (best for small areas: hands, faces).",
+            "default": false,
+            "description": "Sample only the box around the mask, at the full resolution: more detail for small areas (hands, a face), with a prompt describing that area only (the whole scene's prompt would be drawn inside the box).",
             "title": "Focus Region",
             "type": "boolean"
           },
@@ -6143,7 +6143,7 @@
             "type": "string"
           },
           "strength": {
-            "default": 0.75,
+            "default": 0.8,
             "exclusiveMinimum": 0.0,
             "maximum": 1.0,
             "title": "Strength",
@@ -7806,7 +7806,7 @@
             "type": "boolean"
           },
           "identity_strength": {
-            "default": 0.6,
+            "default": 0.5,
             "maximum": 1.0,
             "minimum": 0.0,
             "title": "Identity Strength",
@@ -7857,7 +7857,7 @@
             "type": "boolean"
           },
           "identity_strength": {
-            "default": 0.6,
+            "default": 0.5,
             "maximum": 1.0,
             "minimum": 0.0,
             "title": "Identity Strength",
@@ -9868,7 +9868,7 @@
             "type": "string"
           },
           "strength": {
-            "default": 0.45,
+            "default": 0.55,
             "exclusiveMinimum": 0.0,
             "maximum": 1.0,
             "title": "Strength",
@@ -9888,7 +9888,7 @@
             "type": "string"
           },
           "strength": {
-            "default": 0.45,
+            "default": 0.55,
             "exclusiveMinimum": 0.0,
             "maximum": 1.0,
             "title": "Strength",

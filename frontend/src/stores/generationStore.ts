@@ -1,9 +1,11 @@
-// Generation store: runs single and continuous generations, and the generations of story scenes (not persisted). THE
-// generate path of the app: every generation is built by buildGenerationRequest (src/domain/generationRequest.ts) and
-// sent by runOnce, one at a time. Progress is NOT stored here: it comes from the tasks store (useGenerationProgress).
+// Generation store: runs single and continuous generations, the generations of story scenes and the edits of the Edit
+// section (not persisted). THE generate path of the app: every generation is built by buildGenerationRequest
+// (src/domain/generationRequest.ts) and sent by runOnce, an edit (built by the edit store, src/domain/edits.ts) by
+// runEdit; one at a time (the `generating` flag, Cancel and the progress are shared). Progress is NOT stored here: it
+// comes from the tasks store (useGenerationProgress).
 import { create } from 'zustand';
 import { api } from '../api/client';
-import type { OutputRecord } from '../api/types';
+import type { EditRequest, OutputRecord } from '../api/types';
 import { buildGenerationRequest, nextSeedSnapshot, type BuiltGenerationRequest } from '../domain/generationRequest';
 import type { SceneGenerationInput } from '../domain/stories';
 import { isRecord } from '../domain/guards';
@@ -41,6 +43,11 @@ export type GenerationActions = {
 	 *  nothing changes; random seeds are drawn like a generation would). Throws like buildGenerationRequest (no model,
 	 *  no prompt). The co-writer's preview and consistency report read it. */
 	previewScene: (scene: SceneGenerationInput) => BuiltGenerationRequest;
+	/** One edit (the edit store calls it): POST /api/edits on the same path (generating flag, Cancel, progress). The
+	 *  output is listed (useOutputsStore.addGenerated) without changing the output viewed, the seeds or undo. Resolves
+	 *  with the saved record; rejects on failure (an AbortError when cancelled; GENERATION_BUSY_MESSAGE while another
+	 *  generation runs): the caller reports. */
+	runEdit: (request: EditRequest) => Promise<OutputRecord>;
 	cancel: () => Promise<void>;
 };
 
@@ -91,20 +98,25 @@ export const useGenerationStore = create<GenerationStore>()((set, get) => {
 				.notify('warning', `LoRAs missing from the library were ignored: ${newlyMissing.join(', ')}.`, { title: 'Missing LoRAs' });
 		}
 
+		const record = await send((signal) => api.generate(request, signal));
+		if (scene) {
+			// Shown by the Story section; Create's seed fields, viewer and undo history are left alone.
+			useOutputsStore.getState().addGenerated(record);
+		} else {
+			useGenerationSettingsStore.getState().applySeedSnapshot(nextSeedSnapshot(settings, record, nextCategorySeedState, { imageSeedLocked }));
+			useOutputsStore.getState().showGenerated(record);
+			useUndoStore.getState().push({ type: 'generate', previousOutputId, seeds: seedsBefore });
+		}
+		return record;
+	};
+
+	/** Sends one request with the shared abort controller and busy flag. */
+	const send = async (request: (signal: AbortSignal) => Promise<OutputRecord>): Promise<OutputRecord> => {
 		const controller = new AbortController();
 		abortController = controller;
 		set({ generating: true });
 		try {
-			const record = await api.generate(request, controller.signal);
-			if (scene) {
-				// Shown by the Story section; Create's seed fields, viewer and undo history are left alone.
-				useOutputsStore.getState().addGenerated(record);
-			} else {
-				useGenerationSettingsStore.getState().applySeedSnapshot(nextSeedSnapshot(settings, record, nextCategorySeedState, { imageSeedLocked }));
-				useOutputsStore.getState().showGenerated(record);
-				useUndoStore.getState().push({ type: 'generate', previousOutputId, seeds: seedsBefore });
-			}
-			return record;
+			return await request(controller.signal);
 		} finally {
 			if (abortController === controller) {
 				abortController = null;
@@ -171,6 +183,14 @@ export const useGenerationStore = create<GenerationStore>()((set, get) => {
 			return runOnce(new Set(), scene);
 		},
 		previewScene: (scene) => buildFromStores(scene),
+		runEdit: async (request) => {
+			if (get().generating || get().continuous) {
+				throw new Error(GENERATION_BUSY_MESSAGE);
+			}
+			const record = await send((signal) => api.createEdit(request, signal));
+			useOutputsStore.getState().addGenerated(record);
+			return record;
+		},
 		cancel: async () => {
 			continuousRun += 1;
 			set({ continuous: false });

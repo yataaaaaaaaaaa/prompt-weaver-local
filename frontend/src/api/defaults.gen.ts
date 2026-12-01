@@ -5,10 +5,10 @@ import type { components } from './schema.gen';
 /** Defaults of the backend schema EditDefaults. */
 export const EDIT_DEFAULTS: Readonly<components['schemas']['EditDefaults']> = Object.freeze({
 	"angle_strength": 1,
-	"expression_strength": 0.5,
+	"expression_strength": 0.6,
 	"face_margin": 0.3,
-	"identity_strength": 0.6,
-	"inpaint_strength": 0.75,
+	"identity_strength": 0.5,
+	"inpaint_strength": 0.8,
 	"mask_feather": 12,
 	"max_mask_feather": 96,
 	"max_outpaint": 2048,
@@ -20,7 +20,7 @@ export const EDIT_DEFAULTS: Readonly<components['schemas']['EditDefaults']> = Ob
 	"upscale_min_scale": 1.25,
 	"upscale_scale": 1.5,
 	"upscale_strength": 0.3,
-	"variation_strength": 0.45
+	"variation_strength": 0.55
 });
 
 /** Defaults of the backend schema GenerationDefaults. */

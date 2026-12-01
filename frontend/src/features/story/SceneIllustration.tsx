@@ -1,15 +1,17 @@
 // The picture part of the scene details: the chosen variant (the output's picture, fitted, named 'Illustration of
 // <title>'), its status, Generate / Regenerate (the primary action), Cancel while the scene is generated (with the
-// generation progress), 'Use the current output' (the output shown in Create becomes a variant and the picture), and
+// generation progress), 'Use the current output' (the output shown in Create becomes a variant and the picture), 'Edit
+// picture' (opens the picture in the Edit section, which can make an edit the scene's picture), and
 // the variants (every output generated for or added to the scene; picking one makes it the picture; Remove takes one
 // off the scene, the output is kept, and when it was the picture the latest remaining variant becomes the picture).
 // Thin view over the story, outputs and tasks stores.
 import { Button, Caption1, makeStyles, mergeClasses, ProgressBar, tokens, Tooltip } from '@fluentui/react-components';
-import { DismissRegular, ImageAddRegular, ImageArrowBackRegular } from '@fluentui/react-icons';
+import { DismissRegular, ImageAddRegular, ImageArrowBackRegular, ImageEditRegular } from '@fluentui/react-icons';
 import { useRef } from 'react';
 import { outputImageUrl, outputThumbnailUrl } from '../../api/config';
 import type { Scene } from '../../api/types';
 import { availableVariantIds, sceneIllustrationId } from '../../domain/stories';
+import { useEditStore } from '../../stores/editStore';
 import { useOutputsStore } from '../../stores/outputsStore';
 import { useOutputIdSet, useSceneStatus, useStoryStore } from '../../stores/storyStore';
 import { useGenerationProgress } from '../../stores/tasksStore';
@@ -188,6 +190,7 @@ export function SceneIllustration({ storyId, scene }: { storyId: string; scene: 
 	const currentOutputId = useOutputsStore((state) => state.currentId);
 	const addVariant = useStoryStore((state) => state.addVariant);
 	const cancelGeneration = useStoryStore((state) => state.cancelGeneration);
+	const openEdit = useEditStore((state) => state.open);
 	const illustration = sceneIllustrationId(scene, outputIds);
 	const busy = status === 'generating' || status === 'queued';
 	const actionsRef = useRef<HTMLDivElement>(null);
@@ -225,6 +228,16 @@ export function SceneIllustration({ storyId, scene }: { storyId: string; scene: 
 						{STORY_LABELS.useCurrentOutput}
 					</Button>
 				</Tooltip>
+				{illustration ? (
+					<Tooltip content="Edit this picture: extend it, change the expression, the pose or the angle" relationship="description">
+						<Button
+							icon={<ImageEditRegular />}
+							onClick={() => void openEdit(illustration, { kind: 'scene', storyId, sceneId: scene.id, sceneTitle: scene.title })}
+						>
+							{STORY_LABELS.editPicture}
+						</Button>
+					</Tooltip>
+				) : null}
 			</div>
 			<Variants storyId={storyId} scene={scene} onLastRemoved={() => actionsRef.current?.querySelector('button')?.focus()} />
 		</div>

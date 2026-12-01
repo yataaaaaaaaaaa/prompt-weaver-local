@@ -50,6 +50,8 @@ export const STORY_LABELS = {
 	generate: 'Generate',
 	regenerate: 'Regenerate',
 	useCurrentOutput: 'Use the current output',
+	/** Opens the scene's picture in the Edit section. */
+	editPicture: 'Edit picture',
 	duplicateScene: 'Duplicate scene',
 	deleteScene: 'Delete scene',
 	previousPage: 'Previous page',

@@ -1,5 +1,5 @@
 // The navigation rail in the real browser: a click shows a section (aria-current, the others hidden) and keeps the
-// focus on the rail; Ctrl+1..5 show a section and move the focus into it (its first region, with a visible focus
+// focus on the rail; Ctrl+1..6 show a section and move the focus into it (its first region, with a visible focus
 // ring); the tooltips say what each section is for and its shortcut. Baseline of the rail in both themes.
 import { tokens } from '@fluentui/react-theme';
 import { SECTION_DESCRIPTIONS, SECTION_IDS, SECTION_LABELS, type SectionId } from '../../src/app/sections';
@@ -15,6 +15,7 @@ const SHORTCUTS: Readonly<Record<SectionId, string>> = {
 	images: 'Control+3',
 	characters: 'Control+4',
 	story: 'Control+5',
+	edit: 'Control+6',
 };
 
 test('a rail click shows its section, marks it current and keeps the focus on the rail', async ({ app, page }, testInfo) => {

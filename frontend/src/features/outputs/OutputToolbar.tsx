@@ -1,6 +1,7 @@
 // The output actions of the viewer (a Fluent Toolbar named 'Output actions'; arrow keys move between its buttons): the
 // output number and position (always shown), then, revealed while the viewer is hovered or focused
-// (src/ui/HoverActions.tsx), First / Previous / Next / Last, Copy prompt, Create character (prefilled from the output),
+// (src/ui/HoverActions.tsx), First / Previous / Next / Last, Copy prompt, Edit (opens the output in the Edit section),
+// Create character (prefilled from the output),
 // Add to story (a menu of the stories: the output becomes a new scene), Undo, Delete (the red danger action: it moves the output to the app trash, Undo restores it) and the 'Output details'
 // toggle of the details panel (layout store). Icon-only buttons named by their action; the tooltips add what they do and
 // the keyboard shortcut (aria-keyshortcuts too). The toolbar wraps onto a second row in a narrow viewer.
@@ -14,6 +15,7 @@ import {
 	ChevronRight20Regular,
 	Copy20Regular,
 	Delete20Regular,
+	ImageEdit20Regular,
 	PanelBottom20Regular,
 	PersonAdd20Regular,
 } from '@fluentui/react-icons';
@@ -21,6 +23,7 @@ import type { ReactElement } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { AppCommand } from '../../app/commands';
 import { useCharactersStore } from '../../stores/charactersStore';
+import { useEditStore } from '../../stores/editStore';
 import { AddToStoryButton } from '../story/AddToStoryButton';
 import { useLayoutStore } from '../../stores/layoutStore';
 import { selectNavigation, useOutputsStore } from '../../stores/outputsStore';
@@ -109,6 +112,7 @@ export function OutputToolbar(): JSX.Element {
 	const deleteCurrent = useOutputsStore((state) => state.deleteCurrent);
 	const copyCurrentPrompt = useOutputsStore((state) => state.copyCurrentPrompt);
 	const startCreateFromOutput = useCharactersStore((state) => state.startCreateFromOutput);
+	const openEdit = useEditStore((state) => state.open);
 	const canUndo = useUndoStore(selectCanUndo);
 	const undo = useUndoStore((state) => state.undo);
 	const detailsOpen = useLayoutStore((state) => state.details.open);
@@ -146,6 +150,13 @@ export function OutputToolbar(): JSX.Element {
 			<HoverActions scope="card" className={styles.group}>
 				<ToolbarDivider />
 				<ActionButton label="Copy prompt" hint="Copy the full prompt of this output" icon={<Copy20Regular />} disabled={!hasPrompt} onClick={() => void copyCurrentPrompt()} />
+				<ActionButton
+					label={VIEWER_LABELS.edit}
+					hint="Edit this picture: extend it, repaint an area, change the expression, the pose or the angle"
+					icon={<ImageEdit20Regular />}
+					disabled={!hasRecord || currentId === null}
+					onClick={() => currentId !== null && void openEdit(currentId, { kind: 'create' })}
+				/>
 				<ActionButton
 					label="Create character"
 					hint="New character prefilled with this output's tags, LoRAs and seed; its image becomes the reference"
