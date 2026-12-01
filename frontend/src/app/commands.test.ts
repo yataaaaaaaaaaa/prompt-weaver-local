@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCategoriesStore } from '../stores/categoriesStore';
+import { useCommandPaletteStore } from '../stores/commandPaletteStore';
 import { useEditStore } from '../stores/editStore';
 import { useGenerationStore } from '../stores/generationStore';
 import { useNotificationsStore } from '../stores/notificationsStore';
@@ -223,6 +224,7 @@ describe('runCommand', () => {
 			cycleRegion: vi.fn(),
 			focusSearch: vi.fn(),
 			back: vi.fn(),
+			openPalette: vi.fn(),
 			reorganize: vi.fn(),
 			undo: vi.fn(async () => undefined),
 			previous: vi.fn(async () => undefined),
@@ -232,6 +234,7 @@ describe('runCommand', () => {
 		useLayoutStore.setState({ cycleFocusLayout: spies.cycleFocusLayout });
 		useNavigationStore.setState({ showSection: spies.showSection, cycleRegion: spies.cycleRegion, focusSearch: spies.focusSearch, back: spies.back });
 		useCategoriesStore.setState({ reorganize: spies.reorganize });
+		useCommandPaletteStore.setState({ openPalette: spies.openPalette });
 		useUndoStore.setState({ undo: spies.undo });
 		useOutputsStore.setState({ previous: spies.previous, next: spies.next });
 		return spies;
@@ -252,6 +255,7 @@ describe('runCommand', () => {
 			'previous-region': [spies.cycleRegion, [-1]],
 			find: [spies.focusSearch, []],
 			back: [spies.back, []],
+			'command-palette': [spies.openPalette, []],
 			'cycle-create-layout': [spies.cycleFocusLayout, []],
 			'sort-categories': [spies.reorganize, []],
 			undo: [spies.undo, []],

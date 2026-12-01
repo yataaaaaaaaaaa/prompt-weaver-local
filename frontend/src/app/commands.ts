@@ -7,6 +7,7 @@ import { useEditStore } from '../stores/editStore';
 import { useGenerationStore } from '../stores/generationStore';
 import { useLayoutStore } from '../stores/layoutStore';
 import { useNavigationStore } from '../stores/navigationStore';
+import { useCommandPaletteStore } from '../stores/commandPaletteStore';
 import { reportError } from '../stores/notificationsStore';
 import { useOutputsStore } from '../stores/outputsStore';
 import { useUndoStore } from '../stores/undoStore';
@@ -25,6 +26,7 @@ export const APP_COMMANDS = [
 	'previous-region',
 	'find',
 	'back',
+	'command-palette',
 	'cycle-create-layout',
 	'sort-categories',
 	'undo',
@@ -225,6 +227,7 @@ const COMMAND_HANDLERS: Record<AppCommand, () => unknown> = {
 	'previous-region': () => useNavigationStore.getState().cycleRegion(-1),
 	find: () => useNavigationStore.getState().focusSearch(),
 	back: () => useNavigationStore.getState().back(),
+	'command-palette': () => useCommandPaletteStore.getState().openPalette(),
 	// The Create layout: Create is shown first when another section is (the cycle then applies to what the user sees).
 	'cycle-create-layout': () => (isCreateShown() ? useLayoutStore.getState().cycleFocusLayout() : showSection('create')),
 	'sort-categories': () => useCategoriesStore.getState().reorganize(),

@@ -14,6 +14,7 @@ import { useIsSectionShown, useIsSectionVisited, useNavigationStore, type FocusR
 import { NavRail } from './NavRail';
 import { cycleRegionFocus, focusFirstRegion, focusSectionSearch } from './regionFocus';
 import { SECTION_VIEWS } from './sectionViews';
+import { CommandPalette } from './CommandPalette';
 
 /** Marks each section's <main> with its id (the shell finds a section's element by it). */
 export const SECTION_ATTRIBUTE = 'data-section';
@@ -90,6 +91,7 @@ export function AppShell(): JSX.Element {
 			{SECTION_IDS.map((section) => (
 				<SectionHost key={section} section={section} />
 			))}
+			<CommandPalette />
 		</div>
 	);
 }
