@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { api, ApiError } from '../api/client';
 import { LORA_WEIGHT_DEFAULTS } from '../api/defaults.gen';
-import type { GenerateRequest, LoRASpec, ModelSpec, OutputRecord } from '../api/types';
+import type { EditRequest, GenerateRequest, LoRASpec, ModelSpec, OutputRecord } from '../api/types';
 import type { Category } from '../domain/categories';
 import type { SceneGenerationInput } from '../domain/stories';
 import { ALICE_ID, BOB, character } from '../test/characterData';
@@ -426,6 +426,52 @@ describe('generateScene', () => {
 		const running = store().generateScene(SCENE);
 		await store().cancel();
 
+		await expect(running).rejects.toSatisfy(isAbortError);
+		expect(cancelGeneration).toHaveBeenCalled();
+	});
+});
+
+describe('runEdit', () => {
+	const EDIT: EditRequest = {
+		source_output_id: '0000000004',
+		params: { operation: 'variation', strength: 0.55 },
+		model: MODEL,
+		loras: [],
+		prompt: '1girl',
+		negative_prompt: '',
+		steps: 20,
+		guidance_scale: 3,
+		seed: 777,
+	};
+
+	it('sends the edit on the generate path: the busy flag, the output listed, the viewer, seeds and undo left alone', async () => {
+		const { showGenerated, push } = setup();
+		const addGenerated = vi.fn();
+		useOutputsStore.setState({ addGenerated });
+		const saved = { ...record({ model: MODEL, width: 512, height: 768 } as GenerateRequest, '0000000009') };
+		const createEdit = vi.spyOn(api, 'createEdit').mockImplementation(async () => {
+			expect(store().generating).toBe(true);
+			return saved;
+		});
+
+		expect(await store().runEdit(EDIT)).toBe(saved);
+
+		expect(createEdit).toHaveBeenCalledWith(EDIT, expect.any(AbortSignal));
+		expect(addGenerated).toHaveBeenCalledWith(saved);
+		expect(showGenerated).not.toHaveBeenCalled();
+		expect(push).not.toHaveBeenCalled();
+		expect(store().generating).toBe(false);
+	});
+
+	it('refuses while a generation runs, and is cancelled by cancel', async () => {
+		const { cancelGeneration } = setup();
+		useGenerationStore.setState({ generating: true });
+		await expect(store().runEdit(EDIT)).rejects.toThrow(GENERATION_BUSY_MESSAGE);
+		useGenerationStore.setState({ generating: false });
+
+		vi.spyOn(api, 'createEdit').mockImplementation((_request, signal) => untilAborted(signal));
+		const running = store().runEdit(EDIT);
+		await store().cancel();
 		await expect(running).rejects.toSatisfy(isAbortError);
 		expect(cancelGeneration).toHaveBeenCalled();
 	});

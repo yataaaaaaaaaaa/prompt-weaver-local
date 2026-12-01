@@ -3167,6 +3167,11 @@ export interface components {
              */
             identity_strength: number;
             /**
+             * Inpaint Focus Region
+             * @default false
+             */
+            inpaint_focus_region: boolean;
+            /**
              * Inpaint Strength
              * @default 0.8
              */

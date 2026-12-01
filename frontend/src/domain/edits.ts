@@ -108,6 +108,9 @@ export const VIEW_PRESETS: readonly TagPreset[] = [
 /** Tags of the same kind a preset replaces: every preset's tags plus the common ones of that kind. */
 export const EXPRESSION_TAGS: readonly string[] = uniqueTags([
 	...EXPRESSION_PRESETS.flatMap((preset) => preset.tags),
+	'smiling',
+	'laughing',
+	'grin',
 	'happy',
 	'serious',
 	'tearing up',
@@ -274,7 +277,7 @@ export const DEFAULT_EDIT_DRAFTS: EditDrafts = {
 		aspect: '1:1',
 		strength: EDIT_DEFAULTS.outpaint_strength,
 	},
-	inpaint: { strength: EDIT_DEFAULTS.inpaint_strength, feather: EDIT_DEFAULTS.mask_feather, focusRegion: true },
+	inpaint: { strength: EDIT_DEFAULTS.inpaint_strength, feather: EDIT_DEFAULTS.mask_feather, focusRegion: EDIT_DEFAULTS.inpaint_focus_region },
 	expression: { ...DEFAULT_IDENTITY, preset: null, strength: EDIT_DEFAULTS.expression_strength, feather: EDIT_DEFAULTS.mask_feather },
 	pose: { ...DEFAULT_IDENTITY, controlScale: EDIT_DEFAULTS.pose_control_scale, strength: EDIT_DEFAULTS.pose_strength },
 	angle: { ...DEFAULT_IDENTITY, preset: null, strength: EDIT_DEFAULTS.angle_strength },

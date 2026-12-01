@@ -8,6 +8,7 @@ export const EDIT_DEFAULTS: Readonly<components['schemas']['EditDefaults']> = Ob
 	"expression_strength": 0.6,
 	"face_margin": 0.3,
 	"identity_strength": 0.5,
+	"inpaint_focus_region": false,
 	"inpaint_strength": 0.8,
 	"mask_feather": 12,
 	"max_mask_feather": 96,

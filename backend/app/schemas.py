@@ -363,6 +363,8 @@ class EditDefaults(ApiModel):
 
     outpaint_strength: float = 1.0
     inpaint_strength: float = 0.8
+    # Inpaint the box around the mask only (a detailer): off, the whole picture gives the context the prompt describes.
+    inpaint_focus_region: bool = False
     expression_strength: float = 0.6
     pose_strength: float = 1.0
     pose_control_scale: float = 0.9
@@ -448,7 +450,7 @@ class InpaintParams(ApiModel):
     strength: EditStrength = EDIT_DEFAULTS.inpaint_strength
     feather: MaskFeather = EDIT_DEFAULTS.mask_feather
     focus_region: bool = Field(
-        default=False,
+        default=EDIT_DEFAULTS.inpaint_focus_region,
         description="Sample only the box around the mask, at the full resolution: more detail for small areas (hands, a "
         "face), with a prompt describing that area only (the whole scene's prompt would be drawn inside the box).",
     )

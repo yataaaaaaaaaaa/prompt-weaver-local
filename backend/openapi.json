@@ -4484,6 +4484,11 @@
             "title": "Identity Strength",
             "type": "number"
           },
+          "inpaint_focus_region": {
+            "default": false,
+            "title": "Inpaint Focus Region",
+            "type": "boolean"
+          },
           "inpaint_strength": {
             "default": 0.8,
             "title": "Inpaint Strength",
@@ -4553,6 +4558,7 @@
         "required": [
           "outpaint_strength",
           "inpaint_strength",
+          "inpaint_focus_region",
           "expression_strength",
           "pose_strength",
           "pose_control_scale",

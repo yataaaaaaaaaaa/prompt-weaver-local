@@ -9,6 +9,7 @@ import { F6_REGION_ATTRIBUTE } from '../../app/sections';
 import type { ModelSpec } from '../../api/types';
 import { useCategoriesStore } from '../../stores/categoriesStore';
 import { useCharactersStore } from '../../stores/charactersStore';
+import { useEditStore } from '../../stores/editStore';
 import { useLibraryStore } from '../../stores/libraryStore';
 import { useNavigationStore } from '../../stores/navigationStore';
 import { useOutputsStore } from '../../stores/outputsStore';
@@ -297,6 +298,11 @@ describe('scene details', () => {
 		expect(within(panel).getByRole('textbox', { name: STORY_LABELS.extraTags })).toHaveValue('storm, night');
 		// The current output of Create is the chosen picture already.
 		expect(within(panel).getByRole('button', { name: STORY_LABELS.useCurrentOutput })).toBeDisabled();
+		// The picture opens in the Edit section, which remembers the scene.
+		const open = vi.fn(async () => true);
+		useEditStore.setState({ open });
+		await user.click(within(panel).getByRole('button', { name: STORY_LABELS.editPicture }));
+		expect(open).toHaveBeenCalledWith('0000000003', { kind: 'scene', storyId: STORY_ID, sceneId: SCENE_IDS[1], sceneTitle: 'The storm' });
 	});
 
 	it('saves the text when the edit is done, Ctrl+Enter too; Escape puts it back', async () => {

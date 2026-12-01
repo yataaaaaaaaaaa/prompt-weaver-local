@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { outputImageUrl } from '../../api/config';
 import type { OutputRecord } from '../../api/types';
 import { useCharactersStore } from '../../stores/charactersStore';
+import { useEditStore } from '../../stores/editStore';
 import { useLayoutStore } from '../../stores/layoutStore';
 import { useCurrentOutputDetails, useOutputsStore, type CurrentOutputDetails } from '../../stores/outputsStore';
 import { useUndoStore } from '../../stores/undoStore';
@@ -80,7 +81,7 @@ describe('OutputViewer toolbar', () => {
 		show(['0000000001', '0000000002', '0000000003'], '0000000002', RECORD);
 		renderWithProviders(<OutputViewer />);
 
-		for (const name of ['First output', 'Previous output', 'Next output', 'Last output', 'Copy prompt', 'Create character', 'Add to story', 'Undo', 'Delete']) {
+		for (const name of ['First output', 'Previous output', 'Next output', 'Last output', 'Copy prompt', 'Edit', 'Create character', 'Add to story', 'Undo', 'Delete']) {
 			expect(button(name)).toBeInTheDocument();
 		}
 		expect(button(VIEWER_LABELS.detailsToggle)).toHaveAttribute('aria-pressed', 'true');
@@ -103,7 +104,7 @@ describe('OutputViewer toolbar', () => {
 		show([], null);
 		renderWithProviders(<OutputViewer />);
 
-		for (const name of ['First output', 'Previous output', 'Next output', 'Last output', 'Delete', 'Copy prompt', 'Create character', 'Add to story', 'Undo']) {
+		for (const name of ['First output', 'Previous output', 'Next output', 'Last output', 'Delete', 'Copy prompt', 'Edit', 'Create character', 'Add to story', 'Undo']) {
 			expect(button(name)).toBeDisabled();
 		}
 		expect(within(toolbar()).getByText('— / 0')).toBeInTheDocument();
@@ -170,6 +171,17 @@ describe('OutputViewer toolbar', () => {
 		await user.click(button('Create character'));
 
 		expect(startCreateFromOutput).toHaveBeenCalledTimes(1);
+	});
+
+	it('opens the current output in the Edit section', async () => {
+		const open = vi.fn(async () => true);
+		useEditStore.setState({ open });
+		show(['0000000002'], '0000000002', RECORD);
+		const { user } = renderWithProviders(<OutputViewer />);
+
+		await user.click(button(VIEWER_LABELS.edit));
+
+		expect(open).toHaveBeenCalledWith('0000000002', { kind: 'create' });
 	});
 
 	it('copies the prompt only when the output has one', () => {
