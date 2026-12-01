@@ -119,6 +119,25 @@ def test_create_errors(client: TestClient, fake_http: FakeHttp, tmp_path: Path, 
     assert not app_paths.character_images_dir.exists()
 
 
+def test_a_key_is_kept_unique_and_never_edited(client: TestClient, picture: Path, app_paths: AppPaths) -> None:
+    rosa = create(client, key=" il:look:pri-rosa ")
+    assert rosa["key"] == "il:look:pri-rosa"
+    assert create(client, name="Made in the app")["key"] is None
+
+    taken = client.post(
+        "/api/characters", json={"name": "Rosa again", "key": "il:look:pri-rosa", "reference_sources": [file_source(picture)]}
+    )
+    assert taken.status_code == 409
+    assert "il:look:pri-rosa" in taken.json()["detail"]
+    assert client.post("/api/characters", json={"name": "Blank", "key": " "}).status_code == 422
+    assert len(client.get("/api/characters").json()["items"]) == 2
+    assert len(list(app_paths.character_images_dir.glob("*.png"))) == 0  # nothing imported for the refused one
+
+    # PUT replaces the editable fields (CharacterDraft): the key is not one of them.
+    updated = client.put(f"/api/characters/{rosa['id']}", json={"name": "Rosa", "key": "other"}).json()
+    assert (updated["name"], updated["key"]) == ("Rosa", "il:look:pri-rosa")
+
+
 def test_set_active(client: TestClient) -> None:
     aria = create(client)
 

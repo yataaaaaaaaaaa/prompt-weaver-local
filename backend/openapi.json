@@ -677,6 +677,20 @@
             "title": "Identity Tags",
             "type": "array"
           },
+          "key": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The key a tool created the character with (CharacterCreateRequest.key), unique; null for characters made in the app. Never edited (PUT keeps it); files without it load unchanged.",
+            "title": "Key"
+          },
           "loras": {
             "description": "Character LoRAs (library entry ids) with their weights, applied while the character is active.",
             "items": {
@@ -779,6 +793,7 @@
           "reference_strength",
           "reference_focus",
           "id",
+          "key",
           "reference_images",
           "thumbnail",
           "created_at",
@@ -827,6 +842,20 @@
             },
             "title": "Identity Tags",
             "type": "array"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A stable key the caller finds the character again by (pwl characters upsert --key); 409 when another character has it.",
+            "title": "Key"
           },
           "loras": {
             "description": "Character LoRAs (library entry ids) with their weights, applied while the character is active.",
@@ -6719,6 +6748,70 @@
         "title": "LoRASpec",
         "type": "object"
       },
+      "LocalModelFile": {
+        "description": "A model file in the model folder of its kind (GET /api/models/local).",
+        "properties": {
+          "architecture": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sd15",
+                  "sdxl"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pipeline family a checkpoint loads as (diffusion_lora_runtime pipeline_architecture, read from its header); null for LoRAs and embeddings.",
+            "title": "Architecture"
+          },
+          "kind": {
+            "enum": [
+              "checkpoint",
+              "lora",
+              "embedding"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "description": "Path inside the kind's folder, '/'-separated (e.g. 'sdxl/ponyRealism_V22.safetensors').",
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "path",
+          "architecture"
+        ],
+        "title": "LocalModelFile",
+        "type": "object"
+      },
+      "LocalModelIndex": {
+        "description": "The model files on disk, by kind (checkpoint, LoRA, embedding) then name.",
+        "properties": {
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/LocalModelFile"
+            },
+            "title": "Models",
+            "type": "array"
+          }
+        },
+        "required": [
+          "models"
+        ],
+        "title": "LocalModelIndex",
+        "type": "object"
+      },
       "LoraWeight-Input": {
         "description": "A LoRA applied with a weight: THE representation of per-LoRA weights, end to end. The frontend library\nstore's selection ('library-store' selectedLoras) holds these, GenerateRequest.loras carries them with the\nlibrary entry (GenerationLoRA), OutputRecord.active_loras records them, and services/runtime_adapter.py passes\nthe weight to the runtime LoRASpec.",
         "properties": {
@@ -10319,6 +10412,9 @@
           "404": {
             "description": "Unknown character, or the image source does not exist"
           },
+          "409": {
+            "description": "Another character has the key"
+          },
           "422": {
             "description": "The source is not a usable image"
           },
@@ -11987,6 +12083,61 @@
           }
         },
         "summary": "List Installs",
+        "tags": [
+          "models"
+        ]
+      }
+    },
+    "/api/models/local": {
+      "get": {
+        "description": "The model files in the model folders (every kind, or `kind`), checkpoints with their pipeline family.",
+        "operationId": "list_local_models_api_models_local_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "checkpoint",
+                    "lora",
+                    "embedding"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalModelIndex"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Local Models",
         "tags": [
           "models"
         ]

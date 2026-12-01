@@ -714,6 +714,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/models/local": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Local Models
+         * @description The model files in the model folders (every kind, or `kind`), checkpoints with their pipeline family.
+         */
+        get: operations["list_local_models_api_models_local_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/models/providers/{provider}/by-hash/{sha256}": {
         parameters: {
             query?: never;
@@ -1479,6 +1499,11 @@ export interface components {
              */
             identity_tags: string[];
             /**
+             * Key
+             * @description The key a tool created the character with (CharacterCreateRequest.key), unique; null for characters made in the app. Never edited (PUT keeps it); files without it load unchanged.
+             */
+            key: string | null;
+            /**
              * Loras
              * @description Character LoRAs (library entry ids) with their weights, applied while the character is active.
              */
@@ -1555,6 +1580,11 @@ export interface components {
              * @description Appearance tags that identify the character (face, hair, eyes, body...): the locked sub-prompt of the pinned 'Character' category while the character is active.
              */
             identity_tags?: string[];
+            /**
+             * Key
+             * @description A stable key the caller finds the character again by (pwl characters upsert --key); 409 when another character has it.
+             */
+            key?: string | null;
             /**
              * Loras
              * @description Character LoRAs (library entry ids) with their weights, applied while the character is active.
@@ -4244,6 +4274,37 @@ export interface components {
             source: components["schemas"]["ModelSource"] | null;
         };
         /**
+         * LocalModelFile
+         * @description A model file in the model folder of its kind (GET /api/models/local).
+         */
+        LocalModelFile: {
+            /**
+             * Architecture
+             * @description Pipeline family a checkpoint loads as (diffusion_lora_runtime pipeline_architecture, read from its header); null for LoRAs and embeddings.
+             */
+            architecture: ("sd15" | "sdxl") | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "checkpoint" | "lora" | "embedding";
+            /**
+             * Name
+             * @description Path inside the kind's folder, '/'-separated (e.g. 'sdxl/ponyRealism_V22.safetensors').
+             */
+            name: string;
+            /** Path */
+            path: string;
+        };
+        /**
+         * LocalModelIndex
+         * @description The model files on disk, by kind (checkpoint, LoRA, embedding) then name.
+         */
+        LocalModelIndex: {
+            /** Models */
+            models: components["schemas"]["LocalModelFile"][];
+        };
+        /**
          * LoraWeight
          * @description A LoRA applied with a weight: THE representation of per-LoRA weights, end to end. The frontend library
          *     store's selection ('library-store' selectedLoras) holds these, GenerateRequest.loras carries them with the
@@ -6030,6 +6091,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Another character has the key */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description The source is not a usable image */
             422: {
                 headers: {
@@ -7417,6 +7485,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InstallJob"][];
+                };
+            };
+        };
+    };
+    list_local_models_api_models_local_get: {
+        parameters: {
+            query?: {
+                kind?: ("checkpoint" | "lora" | "embedding") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalModelIndex"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

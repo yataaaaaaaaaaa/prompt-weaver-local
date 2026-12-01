@@ -12,6 +12,8 @@ from fastapi import APIRouter, HTTPException, Path, Query
 
 from ..dependencies import ServicesDep
 from ..schemas import (
+    LocalModelIndex,
+    ModelKind,
     ModelLibraryInfo,
     ModelProviderInfo,
     ModelSearchPage,
@@ -32,6 +34,12 @@ Sha256 = Annotated[str, Path(pattern=r"^[0-9a-fA-F]{64}$")]
 def model_library_info(services: ServicesDep) -> ModelLibraryInfo:
     """Registered providers (filters, token state) and the local model folders."""
     return services.catalog.info()
+
+
+@router.get("/local", response_model=LocalModelIndex)
+def list_local_models(services: ServicesDep, kind: ModelKind | None = None) -> LocalModelIndex:
+    """The model files in the model folders (every kind, or `kind`), checkpoints with their pipeline family."""
+    return services.catalog.local_models(kind)
 
 
 @router.get("/search", response_model=ModelSearchPage, responses=PROVIDER_ERROR_RESPONSES)

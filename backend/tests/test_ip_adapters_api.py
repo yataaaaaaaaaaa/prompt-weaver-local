@@ -7,7 +7,6 @@ test_ip_adapters.py, with FakeDownloadManager or the app's real DownloadManager 
 from __future__ import annotations
 
 import json
-import struct
 import threading
 from pathlib import Path
 
@@ -30,6 +29,7 @@ from app.settings import AppPaths
 from support import (
     FakeDownloadManager,
     FakeHttp,
+    checkpoint_header,
     put_file,
     wait_until,
     ENCODER_CONTENT,
@@ -43,12 +43,6 @@ from support import (
     fake_architecture_of,
     tiny_service,
 )
-
-
-def checkpoint_header(path: Path, *keys: str) -> Path:
-    """A safetensors file holding only a header with `keys` (what pipeline_architecture reads)."""
-    header = json.dumps({key: {"dtype": "F16", "shape": [1], "data_offsets": [0, 2]} for key in keys}).encode()
-    return put_file(path, struct.pack("<Q", len(header)) + header + b"\x00\x00")
 
 
 def variant(body: dict, variant_id: str) -> dict:

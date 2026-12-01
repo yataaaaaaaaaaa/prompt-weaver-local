@@ -29,6 +29,7 @@ from ..services.characters import (
     CharacterImageError,
     CharacterImageFetchError,
     CharacterImageNotFound,
+    CharacterKeyTaken,
     CharacterNotFound,
     CharactersFileError,
     CharacterSourceNotFound,
@@ -56,7 +57,7 @@ def character_http_errors() -> Iterator[None]:
         yield
     except (CharacterNotFound, CharacterImageNotFound, CharacterSourceNotFound) as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except TooManyReferenceImages as exc:
+    except (TooManyReferenceImages, CharacterKeyTaken) as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except CharacterImageError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -73,7 +74,11 @@ def list_characters(services: ServicesDep) -> CharacterCollection:
         return services.characters.collection()
 
 
-@router.post("", response_model=Character, responses={**_IMPORT_ERRORS, **_UNAVAILABLE})
+@router.post(
+    "",
+    response_model=Character,
+    responses={**_IMPORT_ERRORS, 409: {"description": "Another character has the key"}, **_UNAVAILABLE},
+)
 def create_character(request: CharacterCreateRequest, services: ServicesDep) -> Character:
     """Creates a character, importing its reference images (all or nothing)."""
     with character_http_errors():

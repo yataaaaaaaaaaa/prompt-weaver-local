@@ -20,7 +20,7 @@ from app.services.model_catalog import ModelCatalogService, TokenNotSupportedErr
 from app.services.model_providers import ModelProviderRegistry, ProviderNotFoundError, UnknownProviderError
 from app.services.model_providers.civitai import CIVITAI_API_URL, CivitaiProvider
 from app.settings import AppPaths
-from support import FakeHttp, load_fixture
+from support import FakeHttp, checkpoint_header, load_fixture, put_file
 
 SEARCH_URL = f"{CIVITAI_API_URL}/models"
 VERSION_URL = f"{CIVITAI_API_URL}/model-versions/62833"
@@ -67,6 +67,40 @@ def test_info_lists_providers_and_model_dirs(client: TestClient, app_paths: AppP
     assert civitai["token_set"] is False
     assert civitai["kinds"] == ["checkpoint", "lora", "embedding"]
     assert {"id": "Pony", "architecture": "sdxl"} in civitai["base_models"]
+
+
+# ---------------------------------------------------------------------------
+# GET /api/models/local
+# ---------------------------------------------------------------------------
+
+
+def test_local_lists_the_model_files_of_every_kind(client: TestClient, app_paths: AppPaths) -> None:
+    sdxl = checkpoint_header(app_paths.model_dir("checkpoint") / "sdxl" / "Pony.safetensors", "conditioner.embedders.1.x")
+    sd15 = checkpoint_header(app_paths.model_dir("checkpoint") / "anime.safetensors", "cond_stage_model.transformer.x")
+    lora = put_file(app_paths.model_dir("lora") / "styles" / "Flat.safetensors")
+    embedding = put_file(app_paths.model_dir("embedding") / "lazyneg.pt")
+    put_file(app_paths.model_dir("checkpoint") / "notes.txt")  # not a model file
+    put_file(app_paths.model_dir("lora") / "Flat.txt")  # a LoRA's trigger words
+    put_file(app_paths.model_dir("lora") / "big.safetensors.part")  # a running download
+
+    response = client.get("/api/models/local")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "models": [
+            {"kind": "checkpoint", "name": "anime.safetensors", "path": str(sd15), "architecture": "sd15"},
+            {"kind": "checkpoint", "name": "sdxl/Pony.safetensors", "path": str(sdxl), "architecture": "sdxl"},
+            {"kind": "lora", "name": "styles/Flat.safetensors", "path": str(lora), "architecture": None},
+            {"kind": "embedding", "name": "lazyneg.pt", "path": str(embedding), "architecture": None},
+        ]
+    }
+    loras = client.get("/api/models/local", params={"kind": "lora"}).json()["models"]
+    assert [model["name"] for model in loras] == ["styles/Flat.safetensors"]
+
+
+def test_local_without_model_folders_is_empty(client: TestClient) -> None:
+    assert client.get("/api/models/local").json() == {"models": []}
+    assert client.get("/api/models/local", params={"kind": "vae"}).status_code == 422
 
 
 # ---------------------------------------------------------------------------

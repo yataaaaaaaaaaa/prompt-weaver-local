@@ -33,6 +33,7 @@ export function characterImage(overrides: Partial<CharacterImage> = {}): Charact
 export function character(overrides: Partial<Character> = {}): Character {
 	return {
 		id: ALICE_ID,
+		key: null,
 		name: 'Alice',
 		identity_tags: ['1girl', 'silver hair', 'blue eyes'],
 		outfit_tags: ['school uniform'],

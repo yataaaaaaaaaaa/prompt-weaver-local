@@ -742,6 +742,24 @@ class ModelLibraryInfo(ApiModel):
     model_dirs: ModelDirs
 
 
+class LocalModelFile(ApiModel):
+    """A model file in the model folder of its kind (GET /api/models/local)."""
+
+    kind: ModelKind
+    name: str = Field(description="Path inside the kind's folder, '/'-separated (e.g. 'sdxl/ponyRealism_V22.safetensors').")
+    path: str
+    architecture: ModelArchitecture | None = Field(
+        description="Pipeline family a checkpoint loads as (diffusion_lora_runtime pipeline_architecture, read from its "
+        "header); null for LoRAs and embeddings."
+    )
+
+
+class LocalModelIndex(ApiModel):
+    """The model files on disk, by kind (checkpoint, LoRA, embedding) then name."""
+
+    models: list[LocalModelFile]
+
+
 class ProviderTokenUpdate(ApiModel):
     """PUT body of a provider API token. null or an empty string removes the stored token."""
 
@@ -1017,6 +1035,8 @@ def _clean_tags(tags: list[str]) -> list[str]:
 PromptTags = Annotated[list[str], AfterValidator(_clean_tags)]
 CharacterTags = PromptTags
 CharacterName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+# A tool's stable name for a character it manages (pwl characters upsert --key, e.g. "il:look:pri-rosa").
+CharacterKey = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
 
 class OutputImageSource(ApiModel):
@@ -1110,6 +1130,11 @@ class Character(CharacterDraft):
     """A character: a recognizable subject reused across generations (backend-owned, <data dir>/characters/)."""
 
     id: str = Field(pattern=CHARACTER_ID_PATTERN)
+    key: CharacterKey | None = Field(
+        default=None,
+        description="The key a tool created the character with (CharacterCreateRequest.key), unique; null for "
+        "characters made in the app. Never edited (PUT keeps it); files without it load unchanged.",
+    )
     reference_images: list[CharacterImage] = Field(
         default_factory=list,
         description="Reference images for the IP-Adapter, in order (at most REFERENCE_DEFAULTS.max_images).",
@@ -1122,6 +1147,11 @@ class Character(CharacterDraft):
 class CharacterCreateRequest(CharacterDraft):
     """Body of POST /api/characters."""
 
+    key: CharacterKey | None = Field(
+        default=None,
+        description="A stable key the caller finds the character again by (pwl characters upsert --key); 409 when "
+        "another character has it.",
+    )
     reference_sources: list[CharacterImageSource] = Field(
         default_factory=list,
         max_length=REFERENCE_DEFAULTS.max_images,

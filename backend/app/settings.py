@@ -24,6 +24,12 @@ MODEL_KIND_SUBDIRS: dict[ModelKind, str] = {
     "lora": "loras",
     "embedding": "embeddings",
 }
+# The model files of each kind (GET /api/models/local lists them; the desktop file dialogs offer the same suffixes).
+MODEL_FILE_SUFFIXES: dict[ModelKind, frozenset[str]] = {
+    "checkpoint": frozenset({".safetensors", ".ckpt"}),
+    "lora": frozenset({".safetensors", ".bin", ".pt"}),
+    "embedding": frozenset({".safetensors", ".bin", ".pt"}),
+}
 # IP-Adapter files (character reference images), ComfyUI folders too: the adapters and their CLIP vision encoders.
 IP_ADAPTER_SUBDIR = "ipadapter"
 IMAGE_ENCODER_SUBDIR = "clip_vision"
@@ -72,6 +78,10 @@ class AppPaths(BaseModel):
     codex_dir: Path
     codex_conversations_file: Path
     codex_workspace_dir: Path
+    # The headless server started by the command-line tool (cli/, `pwl server start`): its state (pid, URL) and its
+    # log. Written by pwl only; the backend never reads them.
+    server_state_file: Path
+    server_log_file: Path
     models_root: Path
     checkpoint_dir: Path
     # LoRA folder: download target of LoRAs and the folder inline <lora:name:weight> tags resolve against.
@@ -110,6 +120,8 @@ class AppPaths(BaseModel):
             codex_dir=root / "codex",
             codex_conversations_file=root / "codex" / "conversations.json",
             codex_workspace_dir=root / "codex" / "workspace",
+            server_state_file=root / "server" / "server.json",
+            server_log_file=root / "server" / "server.log",
             models_root=models_root,
             checkpoint_dir=models_root / MODEL_KIND_SUBDIRS["checkpoint"],
             prompt_lora_dir=models_root / MODEL_KIND_SUBDIRS["lora"],

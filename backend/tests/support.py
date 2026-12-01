@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import struct
 import threading
 import time
 from collections.abc import Callable, Iterable, Sequence
@@ -360,6 +361,12 @@ def put_file(path: Path, content: bytes = MODEL_CONTENT) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(content)
     return path
+
+
+def checkpoint_header(path: Path, *keys: str) -> Path:
+    """A safetensors file holding only a header with `keys` (what pipeline_architecture reads)."""
+    header = json.dumps({key: {"dtype": "F16", "shape": [1], "data_offsets": [0, 2]} for key in keys}).encode()
+    return put_file(path, struct.pack("<Q", len(header)) + header + b"\x00\x00")
 
 
 def remote_file(

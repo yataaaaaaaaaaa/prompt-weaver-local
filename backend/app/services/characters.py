@@ -105,6 +105,10 @@ class CharactersFileError(RuntimeError):
     (HTTP 503)."""
 
 
+class CharacterKeyTaken(ValueError):
+    """Another character already has the key of a new character (HTTP 409)."""
+
+
 @dataclass(frozen=True)
 class _Collection:
     """The in-memory collection (what characters.json holds)."""
@@ -117,6 +121,12 @@ class _Collection:
             if character.id == character_id:
                 return character
         raise CharacterNotFound(f"Unknown character {character_id}.")
+
+    def check_key_free(self, key: str | None) -> None:
+        """Raises CharacterKeyTaken when a character has `key` (None: no key, always free)."""
+        taken = next((item for item in self.items if key is not None and item.key == key), None)
+        if taken is not None:
+            raise CharacterKeyTaken(f"{taken.name} ({taken.id}) already has the key {key!r}.")
 
     def replacing(self, character: Character) -> _Collection:
         return _Collection(
@@ -163,23 +173,27 @@ class CharacterStore:
     def create(self, request: CharacterCreateRequest) -> Character:
         """New character (id, created_at = updated_at = now UTC) with the imported reference images, in order; the
         first one also becomes the thumbnail. All or nothing: when an import fails nothing is saved (image files
-        written meanwhile are deleted) and the import error is raised."""
+        written meanwhile are deleted) and the import error is raised. A key another character has raises
+        CharacterKeyTaken."""
         if any(isinstance(source, CharacterImageCopySource) for source in request.reference_sources):
             raise CharacterImageError("A new character has no image to copy yet: import its reference images instead.")
         with self._lock:
-            self._loaded()  # an unreadable characters.json fails before anything is downloaded
+            # an unreadable characters.json or a taken key fails before anything is downloaded
+            self._loaded().check_key_free(request.key)
         prepared = [
             (self._decoded(source, None, REFERENCE_IMAGE_MAX_SIDE), source) for source in request.reference_sources
         ]
         now = utc_now()
         with self._lock:
             state = self._loaded()
+            state.check_key_free(request.key)
             with _PendingImages(self._paths.character_images_dir) as files:
                 references = [files.store(image, source) for image, source in prepared]
                 thumbnail = files.store_thumbnail(prepared[0][0], references[0]) if references else None
                 character = Character(
                     **_draft_fields(request),
                     id=new_id(CHARACTER_ID_PREFIX),
+                    key=request.key,
                     reference_images=references,
                     thumbnail=thumbnail,
                     created_at=now,

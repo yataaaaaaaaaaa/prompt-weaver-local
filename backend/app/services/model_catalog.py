@@ -2,6 +2,8 @@
 the local copies LocalModelFiles already knows about), and provider API tokens.
 
 - info(): every registered provider's ModelProviderInfo + the model folders (AppPaths.model_dirs()).
+- local_models(kind): the model files on disk (MODEL_FILE_SUFFIXES in the folder of their kind, sub-folders included),
+  each checkpoint with the pipeline family the runtime loads it as (pipeline_architecture: reads its header only).
 - search / get_version / find_by_hash: delegate to the provider, then set RemoteFile.local_path with
   LocalModelFiles.known_path(model.kind, file) (cheap: never hashes, so searching stays fast). find_by_hash accepts
   short provider hashes too (normalize_file_hash): the image library resolves the AutoV2 / AutoV3 hashes of images.
@@ -12,7 +14,13 @@ Errors: UnknownProviderError / Provider* exceptions from services/model_provider
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 from ..schemas import (
+    LocalModelFile,
+    LocalModelIndex,
+    ModelKind,
     ModelLibraryInfo,
     ModelProviderInfo,
     ModelSearchPage,
@@ -20,11 +28,12 @@ from ..schemas import (
     RemoteFile,
     RemoteModel,
 )
-from ..settings import AppPaths
+from ..settings import MODEL_FILE_SUFFIXES, MODEL_KIND_SUBDIRS, AppPaths
 from .backend_settings import BackendSettingsStore
 from .file_hashes import normalize_file_hash
 from .local_models import LocalModelFiles
 from .model_providers import ModelProviderRegistry
+from .runtime_adapter import pipeline_architecture
 
 
 class TokenNotSupportedError(ValueError):
@@ -50,6 +59,30 @@ class ModelCatalogService:
             providers=[provider.info() for provider in self._providers.all()],
             model_dirs=self._paths.model_dirs(),
         )
+
+    def local_models(self, kind: ModelKind | None = None) -> LocalModelIndex:
+        """The model files of `kind` (every kind when None) in their folders, by kind then name (case-insensitive).
+        A missing folder has no files."""
+        kinds = [kind] if kind is not None else list(MODEL_KIND_SUBDIRS)
+        return LocalModelIndex(models=[model for each in kinds for model in self._local_files_of(each)])
+
+    def _local_files_of(self, kind: ModelKind) -> list[LocalModelFile]:
+        folder = self._paths.model_dir(kind)
+        found: list[LocalModelFile] = []
+        for root, _dirnames, filenames in os.walk(folder):
+            for file_name in filenames:
+                path = Path(root, file_name)
+                if path.suffix.casefold() not in MODEL_FILE_SUFFIXES[kind] or not path.is_file():
+                    continue
+                found.append(
+                    LocalModelFile(
+                        kind=kind,
+                        name=path.relative_to(folder).as_posix(),
+                        path=str(path),
+                        architecture=pipeline_architecture(path) if kind == "checkpoint" else None,
+                    )
+                )
+        return sorted(found, key=lambda model: model.name.casefold())
 
     def search(self, query: ModelSearchQuery) -> ModelSearchPage:
         page = self._providers.get(query.provider).search(query)
