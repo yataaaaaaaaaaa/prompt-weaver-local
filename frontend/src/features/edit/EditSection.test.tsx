@@ -40,10 +40,9 @@ describe('EditSection', () => {
 
 		expect(screen.getByRole('heading', { level: 1, name: 'Edit' })).toBeInTheDocument();
 		expect(screen.getByText('Edit a picture')).toBeInTheDocument();
-		// The tools wait for a picture.
-		for (const radio of within(tools()).getAllByRole('radio')) {
-			expect(radio).toBeDisabled();
-		}
+		// No tools and no settings without a picture.
+		expect(screen.queryByRole('toolbar', { name: EDIT_LABELS.tools })).toBeNull();
+		expect(screen.queryByRole('complementary', { name: EDIT_LABELS.settings })).toBeNull();
 		await user.click(screen.getByRole('button', { name: 'Edit the current output (#0000000004)' }));
 		expect(open).toHaveBeenCalledWith('0000000004', { kind: 'create' });
 		await user.click(screen.getByRole('button', { name: 'Go to Create' }));

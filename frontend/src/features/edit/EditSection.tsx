@@ -2,9 +2,9 @@
 // the header holds the tool palette (Outpaint, Inpaint, Expression, Pose, Angle, Variation, Upscale) and, at its end,
 // "Use as current output" (and "Use as scene picture" when the picture came from a story scene); the results region
 // holds the canvas tools, the canvas (zoom and pan, the mask, the face, the skeleton, the outpainted area, before /
-// after) and the versions of the edit chain; the detail panel the edit's settings and Generate edit. Without a picture,
-// an empty state says how to open one (Edit in Create's output actions or on a story scene's picture) and offers to
-// edit Create's current output. Thin view over the edit and outputs stores.
+// after) and the versions of the edit chain; the detail panel the edit's settings and Generate edit. Without a picture
+// there are no tools and no panel: an empty state says how to open one (Edit in Create's output actions or on a story
+// scene's picture) and offers to edit Create's current output. Thin view over the edit and outputs stores.
 import { Button, Caption1, makeStyles, tokens, Tooltip } from '@fluentui/react-components';
 import { BookOpenRegular, ImageArrowBackRegular, ImageEditRegular } from '@fluentui/react-icons';
 import { useRef } from 'react';
@@ -71,31 +71,32 @@ function Workspace(): JSX.Element {
 	);
 }
 
-function Toolbar(): JSX.Element {
+function Toolbar(): JSX.Element | null {
 	const styles = useStyles();
 	const session = useEditStore((state) => state.session);
 	const useAsCurrentOutput = useEditStore((state) => state.useAsCurrentOutput);
 	const useAsScenePicture = useEditStore((state) => state.useAsScenePicture);
+	if (!session) {
+		return null;
+	}
 	return (
 		<>
-			<EditToolPalette disabled={session === null} />
-			{session ? (
-				<div className={styles.toolbarEnd}>
-					<Caption1 className={styles.source}>#{session.sourceId}</Caption1>
-					{session.origin.kind === 'scene' ? (
-						<Tooltip content={`Make it the picture of ${session.origin.sceneTitle}`} relationship="description">
-							<Button icon={<BookOpenRegular />} onClick={() => void useAsScenePicture()}>
-								{EDIT_LABELS.useAsScenePicture}
-							</Button>
-						</Tooltip>
-					) : null}
-					<Tooltip content={`Show this version in ${SECTION_LABELS.create}'s viewer`} relationship="description">
-						<Button icon={<ImageArrowBackRegular />} onClick={() => void useAsCurrentOutput()}>
-							{EDIT_LABELS.useAsCurrent}
+			<EditToolPalette />
+			<div className={styles.toolbarEnd}>
+				<Caption1 className={styles.source}>#{session.sourceId}</Caption1>
+				{session.origin.kind === 'scene' ? (
+					<Tooltip content={`Make it the picture of ${session.origin.sceneTitle}`} relationship="description">
+						<Button icon={<BookOpenRegular />} onClick={() => void useAsScenePicture()}>
+							{EDIT_LABELS.useAsScenePicture}
 						</Button>
 					</Tooltip>
-				</div>
-			) : null}
+				) : null}
+				<Tooltip content={`Show this version in ${SECTION_LABELS.create}'s viewer`} relationship="description">
+					<Button icon={<ImageArrowBackRegular />} onClick={() => void useAsCurrentOutput()}>
+						{EDIT_LABELS.useAsCurrent}
+					</Button>
+				</Tooltip>
+			</div>
 		</>
 	);
 }
@@ -139,8 +140,7 @@ export function EditSection(): JSX.Element {
 			results={hasSession ? <Workspace /> : <NoPicture />}
 			resultsLabel={EDIT_LABELS.canvasRegion}
 			detail={hasSession ? <EditPanel /> : null}
-			detailLabel={EDIT_LABELS.settings}
-			emptyDetail={null}
+			detailLabel={hasSession ? EDIT_LABELS.settings : undefined}
 		/>
 	);
 }

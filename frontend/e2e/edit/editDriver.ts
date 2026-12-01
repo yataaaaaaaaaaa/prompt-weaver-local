@@ -112,7 +112,8 @@ export class EditDriver {
 			}, { timeout: 30_000 })
 			.not.toBe('');
 		await expect(this.picture(created)).toBeVisible({ timeout: 30_000 });
-		await expect(this.generateButton()).toBeEnabled({ timeout: 30_000 });
+		// The edit has ended (Cancel shows while it runs).
+		await expect(this.settings().getByRole('button', { name: 'Cancel', exact: true })).toHaveCount(0);
 		return created;
 	}
 }

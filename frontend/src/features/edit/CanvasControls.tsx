@@ -32,13 +32,14 @@ const useStyles = makeStyles({
 	size: {
 		display: 'flex',
 		alignItems: 'center',
+		flexShrink: 0,
 		gap: tokens.spacingHorizontalXS,
 		paddingLeft: tokens.spacingHorizontalS,
 		paddingRight: tokens.spacingHorizontalS,
 	},
 	slider: {
-		width: '112px',
-		minWidth: '80px',
+		width: '128px',
+		minWidth: '128px',
 	},
 	value: {
 		minWidth: '3.5em',

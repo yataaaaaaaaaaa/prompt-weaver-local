@@ -38,7 +38,7 @@ const useStyles = makeStyles({
 	},
 });
 
-export function EditToolPalette({ disabled }: { disabled: boolean }): JSX.Element {
+export function EditToolPalette(): JSX.Element {
 	const styles = useStyles();
 	const tool = useEditStore((state) => state.tool);
 	const setTool = useEditStore((state) => state.setTool);
@@ -59,7 +59,7 @@ export function EditToolPalette({ disabled }: { disabled: boolean }): JSX.Elemen
 					const Icon = TOOL_ICONS[operation];
 					return (
 						<Tooltip key={operation} content={EDIT_OPERATION_DESCRIPTIONS[operation]} relationship="description">
-							<ToolbarRadioButton appearance="subtle" name="tool" value={operation} icon={<Icon />} disabled={disabled}>
+							<ToolbarRadioButton appearance="subtle" name="tool" value={operation} icon={<Icon />}>
 								{toolLabel(operation)}
 							</ToolbarRadioButton>
 						</Tooltip>

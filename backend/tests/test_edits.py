@@ -220,26 +220,28 @@ def test_outpaint_extends_the_canvas_and_records_the_edit(env: SimpleNamespace) 
     }
 
 
-def test_inpaint_repaints_the_brushed_area_at_the_native_budget(env: SimpleNamespace) -> None:
+def test_inpaint_repaints_the_brushed_area_in_the_whole_picture(env: SimpleNamespace) -> None:
     source = make_source(env.outputs)
     params = {"operation": "inpaint", "strokes": [stroke([(100, 100), (160, 100)], radius=60)], "strength": 0.6}
 
     record = env.service.create(edit_request(source.output_id, params))
 
     (call,) = env.generator.calls
-    assert call.edit is not None and call.edit.crop_to_mask and call.edit.strength == 0.6
+    # By default the whole picture is sampled at its own size: the prompt describes the whole scene.
+    assert call.edit is not None and not call.edit.crop_to_mask and call.edit.strength == 0.6
+    assert (call.request.width, call.request.height) == SOURCE_SIZE
     mask = call.edit.mask
     assert mask.size == SOURCE_SIZE and mask.getpixel((130, 100)) == 255 and mask.getpixel((300, 300)) == 0
-    assert (call.request.width, call.request.height) == NATIVE_BUDGET["sdxl"]
     picture = picture_of(env.paths, record.output_id)
     assert picture.size == SOURCE_SIZE
     assert picture.getpixel((130, 100)) == EDITED_COLOR
     assert picture.getpixel((400, 600)) == SOURCE_COLOR
 
-    # Without focus_region the whole picture is sampled at its own size.
-    env.service.create(edit_request(source.output_id, {**params, "focus_region": False}))
-    assert not env.generator.calls[1].edit.crop_to_mask
-    assert (env.generator.calls[1].request.width, env.generator.calls[1].request.height) == SOURCE_SIZE
+    # focus_region: only the box around the mask, at the native budget (a detailer).
+    env.service.create(edit_request(source.output_id, {**params, "focus_region": True}))
+    focused = env.generator.calls[1]
+    assert focused.edit.crop_to_mask
+    assert (focused.request.width, focused.request.height) == NATIVE_BUDGET["sdxl"]
 
 
 def test_expression_repaints_the_face_with_the_source_as_the_face_reference(env: SimpleNamespace) -> None:
