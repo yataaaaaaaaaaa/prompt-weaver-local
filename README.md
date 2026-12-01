@@ -257,7 +257,7 @@ The operations (the defaults are `EditDefaults` in `backend/app/schemas.py`, tun
 | **Variation** | how much changes (0.55) | img2img of the whole picture with a new seed |
 | **Upscale** | 1.25x, 1.5x or 2x, added detail (0.3) | the picture enlarged, then a light img2img pass (hires fix); large samples decode the VAE in tiles |
 
-**What an edit uses** (the backend's rule, `GET /api/edits/requirements`, the same `POST /api/edits` applies): per operation, each auxiliary model with whether it is required (ControlNet OpenPose for Pose) or optional (the pose estimator and the face detector: without them, pose a default figure or brush the face; the IP-Adapter: without it the edit runs and records why). Each shows "ready", "downloading" with its progress and Cancel, or "not installed" with **Install (<size>)**: nothing downloads without the user's click; the files go through the download manager into the ComfyUI folders, files already there are reused.
+**What an edit uses** (the backend's rule, `GET /api/edits/requirements`, the same `POST /api/edits` applies): per operation, each auxiliary model with whether it is required (ControlNet OpenPose for Pose) or optional (the pose estimator and the face detector: without them, pose a default figure or brush the face; the IP-Adapter: without it the edit runs and records why). Each shows "ready", "found on disk, verifying" with the progress of the check, "downloading" with its progress and Cancel, or "not installed" with **Install (<size>)**: nothing downloads without the user's click; the files go through the download manager into the ComfyUI folders, files already there are reused.
 
 **Auxiliary models** (one catalog, `GET /api/aux-models`, the IP-Adapters included; `backend/app/services/aux_models.py` owns the files, `edit_models.py` the edit entries, all pinned on Hugging Face with their sizes and SHA-256):
 
@@ -268,6 +268,8 @@ The operations (the defaults are `EditDefaults` in `backend/app/schemas.py`, tun
 | DWPose pose estimator | yzd-v/DWPose `yolox_l.onnx` + `dw-ll_ucoco_384.onnx` | 351 MB | `onnx` | |
 | Anime face detector | deepghs/anime_face_detection `face_detect_v1.4_s/model.onnx`, saved as `anime_face_detect_v1.4_s.onnx` | 45 MB | `onnx` | |
 | IP-Adapters (4 variants) | h94/IP-Adapter (see Characters) | | `ipadapter`, `clip_vision` | |
+
+Files already on disk are found in the role's folder and its sub-folders (ComfyUI users sort them: `controlnet/xl/pose.safetensors`, `controlnet/1.5/control_openpose-fp16.safetensors`): by the same name and size, or by a cached hash. A file of the right size under another name is **found, verifying**: its SHA-256 is computed once in the background (`services/file_verification.py` `FileVerifier`, one file at a time, with progress as a `DownloadTaskEvent` of stage `verifying`, listed by the rail's Downloads indicator), cached in the file hash cache, and the status then shows it on disk (a file that turns out to be another one is never checked again). The status never hashes (one stat-only walk per folder); Install waits for a running check instead of hashing the file twice. Measured on the user's 5 GB `pose.safetensors`: about 4 s.
 
 The annotators run with ONNX Runtime on the CPU (well under a second per picture).
 
@@ -541,7 +543,9 @@ prompt-weaver-local/
         image_library.py   image search (feed, keyword -> models -> galleries, opaque cursor), resource resolution
         image_favorites.py favorite images (image_favorites.json)
         downloads.py       generic DownloadManager (.part, SHA-256, retry/resume, cancel, dedupe, progress)
-        file_hashes.py     streamed SHA-256, persistent hash cache, the one SHA-256 normalization
+        file_hashes.py     streamed SHA-256 (with progress), persistent hash cache, the one SHA-256 normalization
+        file_verification.py  FileVerifier: files found on disk by their size, hashed once in the background (progress
+                           on /ws/tasks, stage "verifying")
         local_models.py    download targets and "already on disk" detection (by path and by hash), per kind or folder
         characters.py      CharacterStore: characters.json, image imports (output, file, URL), active character
         aux_models.py      auxiliary model files (HubFileSpec: pinned Hugging Face files, accepted local equivalents),

@@ -1372,9 +1372,14 @@ export interface components {
             size_bytes: number;
             /**
              * Task Id
-             * @description Running download of this file (DownloadTaskEvent on /ws/tasks).
+             * @description Running download of this file, or the verification of verifying_path (DownloadTaskEvent on /ws/tasks, stage 'verifying').
              */
             task_id: string | null;
+            /**
+             * Verifying Path
+             * @description A file of the right size found on disk (renamed, or in a sub-folder) whose SHA-256 is being checked once in the background (task_id); it becomes local_path when it matches. Null otherwise.
+             */
+            verifying_path: string | null;
         };
         /**
          * AuxModelInstallResponse
@@ -3119,7 +3124,7 @@ export interface components {
              * Stage
              * @enum {string}
              */
-            stage: "queued" | "downloading" | "complete" | "error" | "cancelled";
+            stage: "queued" | "downloading" | "verifying" | "complete" | "error" | "cancelled";
             /** Task Id */
             task_id: string;
             /**
@@ -3293,6 +3298,11 @@ export interface components {
              * @description The operation cannot run without it (else it only improves the result).
              */
             required: boolean;
+            /**
+             * Verifying
+             * @description Every missing file has a candidate on disk being checked (AuxModelFile.verifying_path): nothing to download until the check ends.
+             */
+            verifying: boolean;
         };
         /** EditOperationSupport */
         EditOperationSupport: {

@@ -1,8 +1,9 @@
 // What the current edit uses with the source's model ('What this edit uses'), from the backend's rule
 // (EditRequirements): each auxiliary model (ControlNet OpenPose, the pose estimator, the face detector, the IP-Adapter
 // that keeps the identity), whether it is required or only improves the result, and its state: a quiet status line
-// when it is on disk; otherwise 'Not installed' with Install (its download size: the user decides; the download manager
-// fetches it, progress and Cancel while it runs), or why none fits the model (nothing to install). Thin view over the edit, aux
+// when it is on disk; 'found on disk, verifying' with the progress of the check while a file of the right size found on
+// disk is checked once (nothing to download); otherwise 'Not installed' with Install (its download size: the user
+// decides; the download manager fetches it, progress and Cancel while it runs), or why none fits the model. Thin view over the edit, aux
 // models and tasks stores.
 import { Button, Caption1, makeStyles, ProgressBar, tokens } from '@fluentui/react-components';
 import { useEffect } from 'react';
@@ -10,7 +11,8 @@ import type { EditNeed } from '../../api/types';
 import { selectAuxModelFailure, selectAuxModelTaskIds, selectIsAuxModelInstalling, useAuxModelsStore } from '../../stores/auxModelsStore';
 import { selectOperationSupport, useEditStore } from '../../stores/editStore';
 import { useDownloadProgress } from '../../stores/tasksStore';
-import { formatBytes, formatTransfer } from '../models/format';
+import { formatBytes } from '../models/format';
+import { downloadProgressText, downloadProgressValue, transferLabel } from '../models/TransferProgress';
 import { GroupHeader } from '../../ui/GroupHeader';
 import { StatusLine } from '../../ui/StatusLine';
 import { useActionClasses } from '../../ui/stateStyles';
@@ -49,7 +51,8 @@ export function needTitle(need: Pick<EditNeed, 'label' | 'required'>): string {
 	return need.required ? need.label : `${need.label} (optional)`;
 }
 
-function NeedDownload({ taskId }: { taskId: string }): JSX.Element | null {
+/** The progress of a download or of the check of a file found on disk. */
+function NeedTask({ taskId, title }: { taskId: string; title: string }): JSX.Element | null {
 	const styles = useStyles();
 	const progress = useDownloadProgress(taskId);
 	if (!progress) {
@@ -57,8 +60,8 @@ function NeedDownload({ taskId }: { taskId: string }): JSX.Element | null {
 	}
 	return (
 		<div className={styles.progress}>
-			<ProgressBar value={progress.ratio ?? undefined} thickness="medium" aria-label="Download progress" />
-			<Caption1 className={styles.meta}>{formatTransfer(progress.current, progress.total)}</Caption1>
+			<ProgressBar value={downloadProgressValue(progress)} thickness="medium" aria-label={transferLabel(progress, title)} />
+			<Caption1 className={styles.meta}>{downloadProgressText(progress)}</Caption1>
 		</div>
 	);
 }
@@ -72,10 +75,22 @@ function Need({ need }: { need: EditNeed }): JSX.Element {
 	const taskIds = useAuxModelsStore(selectAuxModelTaskIds(need.aux_model_id));
 	const failure = useAuxModelsStore(selectAuxModelFailure(need.aux_model_id));
 	const title = needTitle(need);
+	const tasks = taskIds
+		.split(' ')
+		.filter(Boolean)
+		.map((taskId) => <NeedTask key={taskId} taskId={taskId} title={need.label} />);
 	if (need.ready) {
 		return (
 			<li>
 				<StatusLine intent="success">{`${title}: ready`}</StatusLine>
+			</li>
+		);
+	}
+	if (need.verifying) {
+		return (
+			<li className={styles.progress}>
+				<StatusLine intent="info">{`${title}: found on disk, verifying`}</StatusLine>
+				{tasks}
 			</li>
 		);
 	}
@@ -101,12 +116,7 @@ function Need({ need }: { need: EditNeed }): JSX.Element {
 			>
 				{downloading ? `${title}: downloading` : canInstall ? `${title}: not installed` : `${title}: ${need.reason ?? 'not available'}`}
 			</StatusLine>
-			{taskIds
-				.split(' ')
-				.filter(Boolean)
-				.map((taskId) => (
-					<NeedDownload key={taskId} taskId={taskId} />
-				))}
+			{tasks}
 			{failure ? <Caption1 className={styles.error}>{failure}</Caption1> : null}
 		</li>
 	);

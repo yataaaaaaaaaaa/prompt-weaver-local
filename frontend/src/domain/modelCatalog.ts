@@ -155,8 +155,10 @@ export function installOutcomeEntry(outcome: InstallOutcome): { entryId: string 
  *  - 'failed': its last install failed (error kept until dismissed or retried);
  *  - 'in_library': a library entry has this provenance (findEntryBySource in src/domain/library.ts);
  *  - 'on_disk': the install file has a local_path (backend-known local copy, not registered yet);
- *  - 'remote': nothing local. */
-export type VersionStatusKind = 'unavailable' | 'installing' | 'failed' | 'in_library' | 'on_disk' | 'remote';
+ *  - 'remote': nothing local.
+ *  'verifying' is a file of the right size found on disk whose hash the backend checks once (auxiliary files:
+ *  AuxModelFile.verifying_path; src/stores/auxInstalls.ts auxFileStatus). */
+export type VersionStatusKind = 'unavailable' | 'installing' | 'verifying' | 'failed' | 'in_library' | 'on_disk' | 'remote';
 
 /** The VersionStatusKind of `version` (precedence above) from the phase of its install (null = none) and
  *  whether a library entry has its provenance. */

@@ -209,6 +209,10 @@ class E2EBackend:
             data_dir = self.root / f"data-{self.resets}"
             models_root = self.root / f"models-{self.resets}"
             await asyncio.to_thread(seed, data_dir, models_root, request)
+            for file_id, relative in request.edit_models_on_disk.items():
+                target = models_root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(file_content(f"edit-model:{file_id}", EDIT_MODEL_SIZE))
             running = build_app(AppPaths.for_root(data_dir, models_root=models_root), request, self.root / f"codex-{self.resets}")
             await running.stack.enter_async_context(running.app.router.lifespan_context(running.app))
             previous, self._running = self._running, running

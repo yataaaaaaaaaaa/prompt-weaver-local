@@ -10,6 +10,7 @@ import {
 	selectIsAuxModelInstalling,
 	useAuxModelsStore,
 } from './auxModelsStore';
+import { auxFileStatus } from './auxInstalls';
 import { useNotificationsStore } from './notificationsStore';
 import { useTasksStore } from './tasksStore';
 
@@ -26,6 +27,23 @@ describe('auxModelsStore', () => {
 		expect(store()).toMatchObject({ status: READY, loadStatus: 'ready' });
 		expect(selectAuxModel('face-detector-anime')(store())?.ready).toBe(true);
 		expect(selectAuxModel('unknown')(store())).toBeNull();
+	});
+
+	it('follows the check of a file found on disk and reads the status again when it ends', async () => {
+		const VERIFYING = auxStatus([auxModel({ files: [auxFile({ task_id: 'verify-1', verifying_path: 'D:/models/onnx/face.onnx' })] })]);
+		const status = vi.spyOn(api, 'auxModelStatus').mockResolvedValue(VERIFYING);
+		await store().refresh();
+		await store().refresh(); // read twice: the check is followed once
+		expect(selectAuxModelTaskIds('face-detector-anime')(store())).toBe('verify-1');
+		expect(auxFileStatus(store().status!.models[0].files[0])).toBe('verifying');
+		status.mockResolvedValue(READY);
+		useTasksStore.getState().applyEvent(downloadEvent('verify-1', { stage: 'verifying', current: 5, total: 10 }));
+		expect(status).toHaveBeenCalledTimes(2);
+		useTasksStore.getState().applyEvent(downloadEvent('verify-1', { stage: 'complete', message: 'Found on disk' }));
+		await settle();
+		await settle();
+		expect(status).toHaveBeenCalledTimes(3);
+		expect(selectAuxModel('face-detector-anime')(store())?.ready).toBe(true);
 	});
 
 	it('reports a failed read on the store only', async () => {

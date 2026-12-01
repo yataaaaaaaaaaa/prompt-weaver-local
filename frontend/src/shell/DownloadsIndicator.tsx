@@ -21,7 +21,7 @@ import { ArrowDownloadRegular, LibraryRegular } from '@fluentui/react-icons';
 import { useState } from 'react';
 import type { DownloadTaskEvent } from '../api/types';
 import { SECTION_LABELS } from '../app/sections';
-import { downloadProgressText, downloadProgressValue, TransferProgress } from '../features/models/TransferProgress';
+import { downloadProgressText, downloadProgressValue, TransferProgress, transferLabel } from '../features/models/TransferProgress';
 import { useNavigationStore } from '../stores/navigationStore';
 import { downloadProgressOf, selectActiveDownloadRatio, selectActiveDownloads, useTasksStore } from '../stores/tasksStore';
 import { useRailStyles } from './railStyles';
@@ -85,7 +85,7 @@ function DownloadItem({ event }: { event: DownloadTaskEvent }): JSX.Element {
 			<Body1Strong id={titleId} className={styles.title}>
 				{event.title}
 			</Body1Strong>
-			<TransferProgress label={`Downloading ${event.title}`} text={downloadProgressText(progress)} value={downloadProgressValue(progress)} />
+			<TransferProgress label={transferLabel(progress, event.title)} text={downloadProgressText(progress)} value={downloadProgressValue(progress)} />
 		</li>
 	);
 }

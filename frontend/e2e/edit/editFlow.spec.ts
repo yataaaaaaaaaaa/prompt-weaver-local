@@ -122,7 +122,7 @@ test('Expression: the face detector installed from the needs, the face found, a 
 	await saveScreenshot(page, testInfo, 'expression-needs');
 
 	await edit.installButton('Anime face detector').click();
-	await expect(edit.settings().getByRole('progressbar', { name: 'Download progress' })).toBeVisible();
+	await expect(edit.settings().getByRole('progressbar', { name: 'Downloading Anime face detector' })).toBeVisible();
 	await expect(edit.settings().getByText('Anime face detector (optional): ready')).toBeVisible({ timeout: 20_000 });
 	await expect(edit.settings().getByText('Face found.')).toBeVisible();
 	await expect(edit.canvas().locator('[data-face="0"]')).toBeVisible();
@@ -178,6 +178,23 @@ test('Pose: the ControlNet and the pose estimator installed, a joint dragged and
 	}
 	await app.parkPointer({ blur: true });
 	await saveScreenshot(page, testInfo, 'pose-done');
+});
+
+test.describe('with the ControlNet already on disk under another name', () => {
+	// The user's ComfyUI keeps the SDXL OpenPose ControlNet as models/controlnet/xl/pose.safetensors: found by its size,
+	// verified once in the background, then used: never offered for download.
+	test.use({ e2eOptions: { edit_models_on_disk: { 'controlnet-openpose-sdxl-xinsir': 'controlnet/xl/pose.safetensors' } } });
+
+	test('Pose: a renamed ControlNet in a sub-folder is found and verified, nothing to install', async ({ app, page }, testInfo) => {
+		const edit = new EditDriver(app);
+		await app.open();
+		await edit.openFromCreate(SOURCE);
+		await edit.tool('pose').click();
+		await expect(edit.settings().getByText('ControlNet OpenPose (SDXL): ready')).toBeVisible({ timeout: 20_000 });
+		await expect(edit.settings().getByText('ControlNet OpenPose (SDXL): not installed')).toHaveCount(0);
+		await app.parkPointer({ blur: true });
+		await saveScreenshot(page, testInfo, 'pose-controlnet-found-on-disk');
+	});
 });
 
 test('Angle, Variation and Upscale', async ({ app, backend }) => {

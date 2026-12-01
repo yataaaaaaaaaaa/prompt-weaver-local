@@ -7,8 +7,12 @@ Single owner of, for every such file:
   the same purpose (``accepted``: e.g. thibaud's OpenPoseXL2 for the SDXL OpenPose ControlNet);
 - its folder: AppPaths' ComfyUI model folders by role (models/ipadapter, models/clip_vision, models/controlnet,
   models/onnx);
-- "is it on disk": found through services/local_models.py (same name and size, or a cached hash match; the full check
-  before installing hashes same-size candidates once), the pinned file first, then the accepted ones;
+- "is it on disk": found through services/local_models.py, the pinned file first, then the accepted ones, in the
+  role's folder and its sub-folders: same name and size, or a cached hash match. A file of the right size under
+  another name (thibaud's OpenPoseXL2 renamed models/controlnet/xl/pose.safetensors) is "found, verifying": its
+  SHA-256 is computed once in the background with progress (services/file_verification.py FileVerifier, a task
+  on /ws/tasks), cached, and the next status shows it on disk (or, when it is another file, never offers it again).
+  The status never hashes (one stat-only walk per folder and call); installing waits for a running verification;
 - installs: missing files are downloaded through services/downloads.py DownloadManager (expected size and SHA-256,
   on_complete records the hash), a running download of the same file is joined, across models too (one download of
   the image encoder serves every IP-Adapter). Hugging Face is public: no header nor token is sent.
@@ -39,7 +43,8 @@ from ..schemas import (
 )
 from ..settings import AppPaths
 from .downloads import DownloadManager, DownloadSpec
-from .local_models import LocalModelFiles
+from .file_verification import FileVerifier
+from .local_models import FolderScan, LocalModelFiles
 
 
 @dataclass(frozen=True)
@@ -121,7 +126,8 @@ class UnknownAuxModel(LookupError):
 @dataclass(frozen=True)
 class FileState:
     local_path: Path | None  # cheap on-disk check (LocalModelFiles.known_path_in, the pinned file then the accepted)
-    task_id: str | None  # running download
+    task_id: str | None  # running download, or the verification of verifying_path
+    verifying_path: Path | None = None  # a same-size candidate being hashed in the background
 
 
 @dataclass(frozen=True)
@@ -141,10 +147,20 @@ ROLE_FOLDERS: dict[AuxFileRole, str] = {
 class AuxModelFiles:
     """On-disk state and installs of auxiliary files (module docstring). Thread-safe; performs no IO when built."""
 
-    def __init__(self, *, paths: AppPaths, local_files: LocalModelFiles, downloads: DownloadManager) -> None:
+    def __init__(
+        self,
+        *,
+        paths: AppPaths,
+        local_files: LocalModelFiles,
+        downloads: DownloadManager,
+        verifier: FileVerifier | None = None,
+    ) -> None:
+        """`verifier`: verifies same-size candidates in the background (services/container.py shares one); without
+        it (narrow unit tests) such candidates are only found by install()."""
         self._paths = paths
         self._local_files = local_files
         self._downloads = downloads
+        self._verifier = verifier
         self._lock = threading.Lock()
         # Downloads started by install(), by HubFileSpec.id; ended ones are dropped by _prune_locked().
         self._running: dict[str, _RunningDownload] = {}
@@ -156,13 +172,24 @@ class AuxModelFiles:
         return {role: self.folder(role) for role in ROLE_FOLDERS}
 
     def states(self, files: Iterable[HubFileSpec]) -> dict[str, FileState]:
-        """On-disk path (cheap check, never hashes) and running download of every file, by file id."""
+        """On-disk path (cheap check, never hashes: one stat-only walk per folder), running download, or the running
+        verification of a same-size candidate (started here when there is one to check), of every file, by file id."""
         with self._lock:
             task_ids = {file_id: running.task_id for file_id, running in self._prune_locked().items()}
+        scans: dict[AuxFileRole, FolderScan] = {}
         states: dict[str, FileState] = {}
         for file in files:
-            if file.id not in states:
-                states[file.id] = FileState(local_path=self._known_path(file), task_id=task_ids.get(file.id))
+            if file.id in states:
+                continue
+            scan = scans.get(file.role)
+            if scan is None:
+                scan = scans[file.role] = self._local_files.scan_in(self.folder(file.role))
+            local_path = self._known_path(file, scan)
+            task_id = task_ids.get(file.id)
+            if local_path is not None or task_id is not None:
+                states[file.id] = FileState(local_path=local_path, task_id=task_id)
+            else:
+                states[file.id] = self._verification(file, scan)
         return states
 
     def install(self, files: Iterable[HubFileSpec]) -> AuxModelInstallResponse:
@@ -170,6 +197,12 @@ class AuxModelFiles:
         file then the accepted ones; a running download of the same file is joined): 'installed' with no task when
         every file is local, else 'downloading' with the task ids, in file order."""
         unique = list({file.id: file for file in files}.values())
+        if self._verifier is not None:
+            # A running verification hashes the same candidates: wait for it rather than hash them twice.
+            for file in unique:
+                running = self._verifier.running(file.id)
+                if running is not None:
+                    self._verifier.wait(running.task_id)
         # Slow (may hash multi-GB same-size candidates, cached by the file hash cache): outside the lock.
         missing = [file for file in unique if self._located_path(file) is None]
         if not missing:
@@ -181,13 +214,35 @@ class AuxModelFiles:
 
     # -- internals --------------------------------------------------------------------------------------
 
-    def _known_path(self, file: HubFileSpec) -> Path | None:
+    def _known_path(self, file: HubFileSpec, scan: FolderScan | None = None) -> Path | None:
         folder = self.folder(file.role)
         for candidate in (file, *file.accepted):
-            path = self._local_files.known_path_in(folder, candidate)
+            path = self._local_files.known_path_in(folder, candidate, scan=scan)
             if path is not None:
                 return path
         return None
+
+    def _verification(self, file: HubFileSpec, scan: FolderScan) -> FileState:
+        """Not on disk by the cheap check: the running verification of a same-size candidate (the pinned file's,
+        then the accepted ones'), else a new one when there is a candidate to check, else nothing."""
+        if self._verifier is None:
+            return FileState(local_path=None, task_id=None)
+        running = self._verifier.running(file.id)
+        if running is None:
+            candidates = [
+                (path, spec.sha256)
+                for spec in (file, *file.accepted)
+                for path in self._local_files.unverified_in(scan, spec)
+                if not self._verifier.is_unreadable(path)
+            ]
+            if not candidates:
+                return FileState(local_path=None, task_id=None)
+            task_id = self._verifier.verify(file.id, candidates, f"{file.kind_label} {candidates[0][0].name}")
+            running = self._verifier.running(file.id)
+            if running is None:  # already ended (a tiny file): the next status reads the cached hash
+                return FileState(local_path=self._known_path(file, scan), task_id=None)
+            assert running.task_id == task_id
+        return FileState(local_path=None, task_id=running.task_id, verifying_path=running.path)
 
     def _located_path(self, file: HubFileSpec) -> Path | None:
         folder = self.folder(file.role)
@@ -238,6 +293,7 @@ def file_status(file: HubFileSpec, state: FileState) -> AuxModelFile:
         size_bytes=file.size_bytes,
         local_path=str(state.local_path) if state.local_path is not None else None,
         task_id=state.task_id,
+        verifying_path=str(state.verifying_path) if state.verifying_path is not None else None,
     )
 
 
@@ -250,6 +306,7 @@ class AuxModelResolution:
     downloading: bool
     paths: dict[str, Path] = field(default_factory=dict)
     missing_bytes: int = 0
+    verifying: bool = False  # every missing file has a candidate on disk being checked
 
     def path(self, file_id: str) -> Path:
         return self.paths[file_id]
@@ -298,11 +355,15 @@ class AuxModelService:
         states = self._files.states(model.files)
         missing = [file for file in model.files if states[file.id].local_path is None]
         if missing:
+            verifying = all(states[file.id].verifying_path is not None for file in missing)
             return AuxModelResolution(
                 model=model,
                 ready=False,
-                downloading=all(states[file.id].task_id is not None for file in missing),
-                missing_bytes=sum(file.size_bytes for file in missing),
+                downloading=not verifying and all(states[file.id].task_id is not None for file in missing),
+                verifying=verifying,
+                missing_bytes=sum(
+                    file.size_bytes for file in missing if states[file.id].verifying_path is None
+                ),
             )
         return AuxModelResolution(
             model=model,

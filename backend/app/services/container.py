@@ -14,6 +14,7 @@ from .downloads import DownloadManager
 from .edit_models import AUX_MODEL_CATALOG
 from .edits import AnnotatorFactory, AnnotatorPort, EditService
 from .file_hashes import FileHashCache
+from .file_verification import FileVerifier
 from .generation import GenerationService, GeneratorFactory
 from .http import HttpClientFactory
 from .image_favorites import ImageFavoritesStore
@@ -44,6 +45,7 @@ class AppServices:
     generation: GenerationService
     settings: BackendSettingsStore
     downloads: DownloadManager
+    verifier: FileVerifier
     catalog: ModelCatalogService
     installs: ModelInstallService
     images: ImageLibraryService
@@ -79,11 +81,13 @@ def build_services(
     civitai = CivitaiProvider(client_factory=http_client_factory, settings=settings)
     providers = ModelProviderRegistry([civitai])
     image_providers = ImageProviderRegistry([CivitaiImageProvider(api=civitai)])
-    local_files = LocalModelFiles(paths=paths, hashes=FileHashCache(paths.cache_dir / FILE_HASH_CACHE_NAME))
+    hashes = FileHashCache(paths.cache_dir / FILE_HASH_CACHE_NAME)
+    local_files = LocalModelFiles(paths=paths, hashes=hashes)
     downloads = DownloadManager(tasks=tasks, client_factory=http_client_factory)
+    verifier = FileVerifier(hashes=hashes, tasks=tasks)
     catalog = ModelCatalogService(paths=paths, providers=providers, local_files=local_files, settings=settings)
     characters = CharacterStore(paths=paths, outputs=outputs, http_client_factory=http_client_factory)
-    aux_files = AuxModelFiles(paths=paths, local_files=local_files, downloads=downloads)
+    aux_files = AuxModelFiles(paths=paths, local_files=local_files, downloads=downloads, verifier=verifier)
     ip_adapters = IpAdapterService(paths=paths, local_files=local_files, downloads=downloads, files=aux_files)
     aux_models = AuxModelService(files=aux_files, catalog=aux_catalog or AUX_MODEL_CATALOG)
     stories = StoryStore(paths=paths, outputs=outputs)
@@ -105,6 +109,7 @@ def build_services(
         generation=generation,
         settings=settings,
         downloads=downloads,
+        verifier=verifier,
         catalog=catalog,
         installs=ModelInstallService(providers=providers, local_files=local_files, downloads=downloads),
         images=ImageLibraryService(

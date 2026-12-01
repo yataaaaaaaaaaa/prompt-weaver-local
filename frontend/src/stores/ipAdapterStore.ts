@@ -17,7 +17,7 @@
 import { create } from 'zustand';
 import { ApiError, api } from '../api/client';
 import type { IpAdapterStatus, IpAdapterVariant, ReferenceFocus, ReferenceSupport } from '../api/types';
-import { auxFileStatus, fileFailure, followInstall, itemFailureText, runningTaskIds, withInstallFailures, type InstallFailures } from './auxInstalls';
+import { auxFileStatus, fileFailure, followInstall, followVerifications, itemFailureText, runningTaskIds, withInstallFailures, type InstallFailures } from './auxInstalls';
 import { withFlag } from './flags';
 import { selectSelectedModel, useLibraryStore } from './libraryStore';
 import { describeError, reportError, useNotificationsStore } from './notificationsStore';
@@ -61,6 +61,7 @@ export const useIpAdapterStore = create<IpAdapterStore>()((set, get) => {
 	/** Identifies the latest status request (an older answer is ignored); its abort controller. */
 	let requestToken = 0;
 	let runningRequest: AbortController | null = null;
+	const verifications = new Set<string>();
 
 	const setInstalling = (variantId: string, on: boolean) => set((state) => ({ installing: withFlag(state.installing, variantId, on) }));
 
@@ -88,6 +89,12 @@ export const useIpAdapterStore = create<IpAdapterStore>()((set, get) => {
 				const status = await api.ipAdapterStatus(modelPath, controller.signal);
 				if (token === requestToken) {
 					set({ status, loadStatus: 'ready' });
+					// A file found on disk is being checked: read the support again once the check ends.
+					followVerifications(
+						status.variants.flatMap((variant) => variant.files),
+						verifications,
+						() => void get().refresh({ force: true }),
+					);
 				}
 			} catch (error) {
 				if (token === requestToken) {

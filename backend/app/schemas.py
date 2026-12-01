@@ -659,7 +659,8 @@ GenerationStage = Literal[
     "error",
     "cancelled",
 ]
-DownloadStage = Literal["queued", "downloading", "complete", "error", "cancelled"]
+# "verifying": a file already on disk is checked (its SHA-256 computed once, services/file_verification.py).
+DownloadStage = Literal["queued", "downloading", "verifying", "complete", "error", "cancelled"]
 
 GENERATION_TASK_ID = "generation"
 
@@ -1170,7 +1171,14 @@ class AuxModelFile(ApiModel):
         description="Local copy (same name and size, or a cached hash match in its folder, or an accepted equivalent "
         "file); null when it must be downloaded."
     )
-    task_id: str | None = Field(description="Running download of this file (DownloadTaskEvent on /ws/tasks).")
+    task_id: str | None = Field(
+        description="Running download of this file, or the verification of verifying_path (DownloadTaskEvent on "
+        "/ws/tasks, stage 'verifying')."
+    )
+    verifying_path: str | None = Field(
+        description="A file of the right size found on disk (renamed, or in a sub-folder) whose SHA-256 is being "
+        "checked once in the background (task_id); it becomes local_path when it matches. Null otherwise.",
+    )
 
 
 class IpAdapterVariant(ApiModel):
@@ -1306,6 +1314,10 @@ class EditNeed(ApiModel):
     required: bool = Field(description="The operation cannot run without it (else it only improves the result).")
     ready: bool
     downloading: bool
+    verifying: bool = Field(
+        description="Every missing file has a candidate on disk being checked (AuxModelFile.verifying_path): nothing "
+        "to download until the check ends.",
+    )
     download_bytes: int = Field(description="Bytes still to download (0 when ready).")
     reason: str | None = Field(description="Why it cannot be used now; null when ready.")
 

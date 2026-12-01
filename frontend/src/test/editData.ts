@@ -76,6 +76,7 @@ export function editNeed(overrides: Partial<EditNeed> = {}): EditNeed {
 		required: false,
 		ready: false,
 		downloading: false,
+		verifying: false,
 		download_bytes: 44583229,
 		reason: 'Install the Anime face detector to use it.',
 		...overrides,
@@ -101,6 +102,7 @@ export function auxFile(overrides: Partial<AuxModelFile> = {}): AuxModelFile {
 		size_bytes: 44583229,
 		local_path: null,
 		task_id: null,
+		verifying_path: null,
 		...overrides,
 	};
 }

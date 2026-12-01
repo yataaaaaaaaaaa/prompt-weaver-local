@@ -178,11 +178,11 @@ export type DownloadProgress = {
 	total: number;
 	/** 0..1, null while the size is unknown. */
 	ratio: number | null;
-	/** queued | downloading */
+	/** queued | downloading | verifying (a file found on disk is checked) */
 	active: boolean;
 };
 
-const ACTIVE_DOWNLOAD_STAGES: ReadonlySet<DownloadStage> = new Set<DownloadStage>(['queued', 'downloading']);
+const ACTIVE_DOWNLOAD_STAGES: ReadonlySet<DownloadStage> = new Set<DownloadStage>(['queued', 'downloading', 'verifying']);
 
 /** Progress view model of a download event (null = no event). */
 export function downloadProgressOf(event: DownloadTaskEvent | null): DownloadProgress | null {
@@ -221,8 +221,8 @@ export function useDownloadProgress(taskId: string | null): DownloadProgress | n
 const NO_DOWNLOADS: DownloadTaskEvent[] = [];
 let activeDownloadsMemo: { events: Record<string, TaskEvent>; active: DownloadTaskEvent[] } | null = null;
 
-/** Every download still running (queued or downloading), whatever started it (model library installs, "Use these
- *  LoRAs", IP-Adapter files), in task order. Memoized on the events record: referentially stable between events. */
+/** Every download still running (queued, downloading, or verifying a file found on disk), whatever started it (model
+ *  library installs, "Use these LoRAs", IP-Adapter files, auxiliary models), in task order. Memoized on the events record: referentially stable between events. */
 export const selectActiveDownloads = (state: TasksState): DownloadTaskEvent[] => {
 	if (activeDownloadsMemo?.events !== state.events) {
 		const active = Object.values(state.events).filter(

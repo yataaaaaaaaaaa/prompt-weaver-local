@@ -8,7 +8,7 @@
 import { create } from 'zustand';
 import { ApiError, api } from '../api/client';
 import type { AuxModel, AuxModelStatus } from '../api/types';
-import { fileFailure, followInstall, itemFailureText, runningTaskIds, withInstallFailures, type InstallFailures } from './auxInstalls';
+import { fileFailure, followInstall, followVerifications, itemFailureText, runningTaskIds, withInstallFailures, type InstallFailures } from './auxInstalls';
 import { withFlag } from './flags';
 import { describeError, reportError, useNotificationsStore } from './notificationsStore';
 import type { LoadStatus } from './pagedSearch';
@@ -24,8 +24,9 @@ export type AuxModelsState = {
 };
 
 export type AuxModelsActions = {
-	/** Reads the status (api.auxModelStatus); the answer of an older request is ignored. Failures: loadStatus 'failed'
-	 *  + loadError, no notification. Never rejects. */
+	/** Reads the status (api.auxModelStatus); the answer of an older request is ignored. A file found on disk and
+	 *  being checked (verifying_path) is followed: the status is read again when its check ends. Failures: loadStatus
+	 *  'failed' + loadError, no notification. Never rejects. */
 	refresh: () => Promise<void>;
 	/** api.installAuxModel (the model's previous failures are removed first), then: 'installed' -> refresh + success
 	 *  notification; 'downloading' -> refresh (files show their task_id), waits for every download, keeps the failed
@@ -41,6 +42,7 @@ export type AuxModelsStore = AuxModelsState & AuxModelsActions;
 
 export const useAuxModelsStore = create<AuxModelsStore>()((set, get) => {
 	let requestToken = 0;
+	const verifications = new Set<string>();
 	const setInstalling = (modelId: string, on: boolean) => set((state) => ({ installing: withFlag(state.installing, modelId, on) }));
 
 	return {
@@ -57,6 +59,11 @@ export const useAuxModelsStore = create<AuxModelsStore>()((set, get) => {
 				const status = await api.auxModelStatus();
 				if (token === requestToken) {
 					set({ status, loadStatus: 'ready' });
+					followVerifications(
+						status.models.flatMap((model) => model.files),
+						verifications,
+						() => void get().refresh(),
+					);
 				}
 			} catch (error) {
 				if (token === requestToken) {

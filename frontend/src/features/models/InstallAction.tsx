@@ -87,6 +87,7 @@ export function InstallAction({ model, version, status, onPicture = false, tile 
 			);
 		}
 		case 'installing':
+		case 'verifying':
 			return status.install ? <InstallProgress install={status.install} progress={status.progress} title={status.progress?.title || model.name} /> : null;
 		case 'failed':
 			return (

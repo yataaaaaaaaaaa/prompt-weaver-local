@@ -82,6 +82,7 @@ export const IMAGE_ENCODER_FILE: AuxModelFile = {
 	size_bytes: 2528373448,
 	local_path: null,
 	task_id: null,
+	verifying_path: null,
 };
 
 export function ipAdapterFile(overrides: Partial<AuxModelFile> = {}): AuxModelFile {
@@ -92,6 +93,7 @@ export function ipAdapterFile(overrides: Partial<AuxModelFile> = {}): AuxModelFi
 		size_bytes: 847517512,
 		local_path: null,
 		task_id: null,
+		verifying_path: null,
 		...overrides,
 	};
 }

@@ -5,7 +5,9 @@ import { useEditStore } from '../../stores/editStore';
 import { useLibraryStore } from '../../stores/libraryStore';
 import { useNavigationStore } from '../../stores/navigationStore';
 import { useOutputsStore } from '../../stores/outputsStore';
-import { auxStatus, EDIT_MODEL, editNeed, editRequirements, editSource, poseDetection } from '../../test/editData';
+import { useTasksStore } from '../../stores/tasksStore';
+import { auxFile, auxModel, auxStatus, EDIT_MODEL, editNeed, editRequirements, editSource, poseDetection } from '../../test/editData';
+import { downloadEvent } from '../../test/modelLibraryData';
 import { renderWithProviders } from '../../test/render';
 import { EDIT_LABELS, jointName, versionName } from './editLabels';
 import { EditSection } from './EditSection';
@@ -103,6 +105,21 @@ describe('EditSection', () => {
 		await user.click(within(item).getByRole('button', { name: 'Install (2.3 GB)' }));
 		expect(installNeed).toHaveBeenCalledWith('controlnet-openpose-sdxl');
 		expect(within(settings()).getByRole('button', { name: EDIT_LABELS.generate })).toBeDisabled();
+	});
+
+	it('shows a model found on disk as verifying, with the progress of its check and nothing to install', async () => {
+		const need = editNeed({ aux_model_id: 'controlnet-openpose-sdxl', label: 'ControlNet OpenPose (SDXL)', purpose: 'pose_control', required: true, verifying: true, download_bytes: 0 });
+		const file = auxFile({ id: 'controlnet-openpose-sdxl-xinsir', task_id: 'verify-1', verifying_path: 'D:/models/controlnet/xl/pose.safetensors' });
+		vi.spyOn(api, 'auxModelStatus').mockResolvedValue(auxStatus([auxModel({ id: 'controlnet-openpose-sdxl', label: 'ControlNet OpenPose (SDXL)', files: [file] })]));
+		await openSource(editRequirements({ pose: [need] }));
+		useEditStore.getState().setTool('pose');
+		useTasksStore.getState().applyEvent(downloadEvent('verify-1', { stage: 'verifying', title: 'ControlNet pose.safetensors', current: 1_000_000_000, total: 5_004_167_829 }));
+		renderWithProviders(<EditSection />);
+
+		const item = (await within(settings()).findByText('ControlNet OpenPose (SDXL): found on disk, verifying')).closest('li')!;
+		expect(await within(item).findByRole('progressbar', { name: 'Verifying ControlNet OpenPose (SDXL)' })).toBeInTheDocument();
+		expect(within(item).getByText(/^Checked /)).toBeInTheDocument();
+		expect(within(item).queryByRole('button', { name: /Install/ })).not.toBeInTheDocument();
 	});
 
 	it('shows the skeleton joints, which move with the arrow keys', async () => {

@@ -363,6 +363,8 @@ describe('ipAdapterFileStatus', () => {
 		// A failure does not hide a running retry or a file found on disk since.
 		expect(ipAdapterFileStatus(ipAdapterFile({ task_id: 'task-1' }), 'Size mismatch.')).toBe('installing');
 		expect(ipAdapterFileStatus(ipAdapterFile({ local_path: 'D:/models/ipadapter/a.safetensors' }), 'Size mismatch.')).toBe('on_disk');
+		// A file of the right size found on disk is being checked (nothing to download meanwhile).
+		expect(ipAdapterFileStatus(ipAdapterFile({ task_id: 'verify-1', verifying_path: 'D:/models/ipadapter/sub/a.safetensors' }))).toBe('verifying');
 	});
 });
 

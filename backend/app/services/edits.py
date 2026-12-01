@@ -81,7 +81,7 @@ from ..schemas import (
     UpscaleParams,
     VariationParams,
 )
-from .aux_models import AuxModelService, AuxModelSpec
+from .aux_models import AuxModelResolution, AuxModelService, AuxModelSpec
 from .generation import GenerationFailed, GenerationService, IpAdapterResolver, ReferenceInput
 from .outputs import OutputNotFound, OutputRepository
 from .pictures import save_picture_atomic
@@ -234,6 +234,7 @@ class EditService:
                 required=rule.required,
                 ready=support.ready,
                 downloading=state.downloading if state is not None else False,
+                verifying=state.verifying if state is not None else False,
                 download_bytes=state.missing_bytes if state is not None else 0,
                 reason=support.reason,
             )
@@ -247,6 +248,7 @@ class EditService:
                 required=rule.required,
                 ready=False,
                 downloading=False,
+                verifying=False,
                 download_bytes=0,
                 reason=reason,
             )
@@ -258,8 +260,9 @@ class EditService:
             required=rule.required,
             ready=state.ready,
             downloading=state.downloading,
+            verifying=state.verifying,
             download_bytes=state.missing_bytes,
-            reason=None if state.ready else _missing_reason(model, state.downloading),
+            reason=None if state.ready else _missing_reason(model, state),
         )
 
     # -- detections -----------------------------------------------------------------------------------------------
@@ -545,7 +548,7 @@ class EditService:
     def _ready_files(self, model: AuxModelSpec, action: str) -> dict[str, Path]:
         state = self._aux.resolve(model)
         if not state.ready:
-            raise EditNotReady(f"{_missing_reason(model, state.downloading)} ({action})")
+            raise EditNotReady(f"{_missing_reason(model, state)} ({action})")
         return state.paths
 
     # -- pictures and annotators ----------------------------------------------------------------------------------
@@ -581,8 +584,10 @@ class EditService:
             return self._annotators
 
 
-def _missing_reason(model: AuxModelSpec, downloading: bool) -> str:
-    if downloading:
+def _missing_reason(model: AuxModelSpec, state: AuxModelResolution) -> str:
+    if state.verifying:
+        return f"The {model.label} found on disk is being checked."
+    if state.downloading:
         return f"The {model.label} is downloading."
     return f"Install the {model.label} to use it."
 

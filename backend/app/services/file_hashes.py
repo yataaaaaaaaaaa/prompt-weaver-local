@@ -22,6 +22,7 @@ import os
 import re
 import stat
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -61,12 +62,20 @@ def normalize_file_hash(value: str | None) -> str | None:
     return normalized if len(normalized) in FILE_HASH_LENGTHS and _HEX_RE.fullmatch(normalized) else None
 
 
-def sha256_file(path: Path, *, chunk_size: int = HASH_CHUNK_SIZE) -> str:
-    """Lowercase hex SHA-256 of the file's content (streamed; never loads the file in memory)."""
+ProgressCallback = Callable[[int], None]
+
+
+def sha256_file(path: Path, *, chunk_size: int = HASH_CHUNK_SIZE, on_progress: ProgressCallback | None = None) -> str:
+    """Lowercase hex SHA-256 of the file's content (streamed; never loads the file in memory). `on_progress` gets the
+    bytes hashed so far after every chunk; an exception it raises stops the hashing (and propagates)."""
     digest = hashlib.sha256()
+    done = 0
     with open(path, "rb") as handle:
         while chunk := handle.read(chunk_size):
             digest.update(chunk)
+            if on_progress is not None:
+                done += len(chunk)
+                on_progress(done)
     return digest.hexdigest()
 
 
@@ -128,14 +137,14 @@ class FileHashCache:
         # path_key -> entry; None until loaded (first use).
         self._entries: dict[str, _Entry] | None = None
 
-    def sha256(self, path: Path) -> str:
-        """Cached hash when still valid, else computed with sha256_file and cached."""
+    def sha256(self, path: Path, *, on_progress: ProgressCallback | None = None) -> str:
+        """Cached hash when still valid, else computed with sha256_file (`on_progress`: see there) and cached."""
         cached = self.cached_sha256(path)
         if cached is not None:
             return cached
         # Hash outside the lock (seconds for a checkpoint); cache it only if the file did not change meanwhile.
         before = file_signature(path)
-        digest = sha256_file(path)
+        digest = sha256_file(path, on_progress=on_progress)
         if before is not None and file_signature(path) == before:
             self._store(path, before, digest)
         return digest

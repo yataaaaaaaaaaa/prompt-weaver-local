@@ -68,9 +68,16 @@ export async function followInstall(response: AuxModelInstallResponse, files: re
 }
 
 /** The status of an auxiliary file in the shared file status terms (VersionStatusKind, labelled by
- *  features/models/VersionStatusBadge), first match wins: downloading (a task_id), on disk (a local_path), failed (its
- *  last download failed: `failure`), or to download. */
-export function auxFileStatus(file: AuxModelFile, failure: string | null = null): Extract<VersionStatusKind, 'installing' | 'on_disk' | 'failed' | 'remote'> {
+ *  features/models/VersionStatusBadge), first match wins: verifying (a file found on disk being checked:
+ *  verifying_path), downloading (a task_id), on disk (a local_path), failed (its last download failed: `failure`), or to
+ *  download. */
+export function auxFileStatus(
+	file: AuxModelFile,
+	failure: string | null = null,
+): Extract<VersionStatusKind, 'verifying' | 'installing' | 'on_disk' | 'failed' | 'remote'> {
+	if (file.verifying_path !== null && file.task_id !== null) {
+		return 'verifying';
+	}
 	if (file.task_id !== null) {
 		return 'installing';
 	}
@@ -78,6 +85,21 @@ export function auxFileStatus(file: AuxModelFile, failure: string | null = null)
 		return 'on_disk';
 	}
 	return failure !== null ? 'failed' : 'remote';
+}
+
+/** Follows the background checks of files found on disk (AuxModelFile.verifying_path + task_id): once each one ends,
+ *  `onEnded` runs (the owner reads its status again: the file is then on disk, or to download). `followed` (owned by
+ *  the calling store) remembers the checks followed, so each check is followed once, however often a status names it. */
+export function followVerifications(files: readonly AuxModelFile[], followed: Set<string>, onEnded: () => void): void {
+	const { waitForTask } = useTasksStore.getState();
+	for (const file of files) {
+		const taskId = file.task_id;
+		if (file.verifying_path === null || taskId === null || followed.has(taskId)) {
+			continue;
+		}
+		followed.add(taskId); // kept: a status still naming an ended check never loops
+		void waitForTask(taskId).then(onEnded);
+	}
 }
 
 /** Why the last failed download of the file failed (in the failures of any item); null when none did. */

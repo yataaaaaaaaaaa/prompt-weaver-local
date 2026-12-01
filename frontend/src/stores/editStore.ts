@@ -61,6 +61,7 @@ import {
 	type ImageSize,
 	type SeedChoice,
 } from '../domain/edits';
+import { followVerifications } from './auxInstalls';
 import { useAuxModelsStore } from './auxModelsStore';
 import { isAbortError, useGenerationStore } from './generationStore';
 import { selectSelectedModel, useLibraryStore } from './libraryStore';
@@ -70,6 +71,9 @@ import { useOutputsStore } from './outputsStore';
 import type { LoadStatus } from './pagedSearch';
 import { useStoryStore } from './storyStore';
 
+
+/** How soon the requirements are read again when a check of a model found on disk ended before it could be followed. */
+const VERIFIED_REREAD_MS = 300;
 export type EditOrigin = { kind: 'create' } | { kind: 'scene'; storyId: string; sceneId: string; sceneTitle: string };
 
 export type EditSession = {
@@ -213,6 +217,7 @@ const RESET_CANVAS = {
 export const useEditStore = create<EditStore>()((set, get) => {
 	let openToken = 0;
 	let requirementsToken = 0;
+	const verifications = new Set<string>();
 
 	/** Detects what the tool needs on the source when its annotator is ready and nothing was detected yet. */
 	const autoDetect = () => {
@@ -527,6 +532,19 @@ export const useEditStore = create<EditStore>()((set, get) => {
 				const requirements = await api.editRequirements(modelPath);
 				if (token === requirementsToken) {
 					set({ requirements, requirementsStatus: 'ready' });
+					const verifying = new Set(requirements.operations.flatMap((support) => support.needs.flatMap((need) => (need.verifying && need.aux_model_id ? [need.aux_model_id] : []))));
+					if (verifying.size > 0) {
+						// A model found on disk is being checked: follow its check (the aux models store shows its
+						// progress) and read the requirements again when it ends.
+						await useAuxModelsStore.getState().refresh();
+						const files = (useAuxModelsStore.getState().status?.models ?? []).filter((model) => verifying.has(model.id)).flatMap((model) => model.files);
+						if (files.some((file) => file.verifying_path !== null && file.task_id !== null)) {
+							followVerifications(files, verifications, () => void get().refreshRequirements());
+						} else {
+							// The check ended between the two answers: read the requirements again (soon, never in a loop).
+							setTimeout(() => void get().refreshRequirements(), VERIFIED_REREAD_MS);
+						}
+					}
 				}
 			} catch (error) {
 				if (token === requirementsToken) {

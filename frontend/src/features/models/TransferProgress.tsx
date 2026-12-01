@@ -27,13 +27,20 @@ const useStyles = makeStyles({
 	},
 });
 
-/** Text of a running download (tasks store DownloadProgress): the transferred bytes when the size is known, else the
- *  task message, else 'Starting the download…' (no event yet). */
+/** Text of a running download (tasks store DownloadProgress): the transferred bytes when the size is known ('Checked'
+ *  first while a file found on disk is verified), else the task message, else 'Starting the download…' (no event
+ *  yet). */
 export function downloadProgressText(progress: DownloadProgress | null): string {
 	if (progress && progress.total > 0) {
-		return formatTransfer(progress.current, progress.total);
+		const transfer = formatTransfer(progress.current, progress.total);
+		return progress.stage === 'verifying' ? `Checked ${transfer}` : transfer;
 	}
 	return progress?.message || 'Starting the download…';
+}
+
+/** Accessible name of a transfer's progress bar: 'Downloading <title>', or 'Verifying <title>' (a file found on disk). */
+export function transferLabel(progress: DownloadProgress | null, title: string): string {
+	return `${progress?.stage === 'verifying' ? 'Verifying' : 'Downloading'} ${title}`;
 }
 
 /** The bar value of a running download: its ratio, or undefined (indeterminate) while the size is unknown. */

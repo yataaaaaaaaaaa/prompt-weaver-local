@@ -79,6 +79,7 @@ def test_status_without_a_model(client: TestClient, app_paths: AppPaths) -> None
                 "size_bytes": 847517512,
                 "local_path": None,
                 "task_id": None,
+                "verifying_path": None,
             },
             {
                 "id": "image-encoder-vit-h",
@@ -87,6 +88,7 @@ def test_status_without_a_model(client: TestClient, app_paths: AppPaths) -> None
                 "size_bytes": 2528373448,
                 "local_path": None,
                 "task_id": None,
+                "verifying_path": None,
             },
         ],
         "ready": False,

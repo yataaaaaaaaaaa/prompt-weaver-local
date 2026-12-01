@@ -302,11 +302,12 @@ class IpAdapterService:
             states = self._files.states(variant.files)
         missing = [states[file.id] for file in variant.files if states[file.id].local_path is None]
         if missing:
-            reason = (
-                f"The IP-Adapter '{variant.label}' is downloading."
-                if all(state.task_id is not None for state in missing)
-                else f"Download the IP-Adapter '{variant.label}' to use reference images."
-            )
+            if all(state.verifying_path is not None for state in missing):
+                reason = f"The IP-Adapter '{variant.label}' found on disk is being checked."
+            elif all(state.task_id is not None for state in missing):
+                reason = f"The IP-Adapter '{variant.label}' is downloading."
+            else:
+                reason = f"Download the IP-Adapter '{variant.label}' to use reference images."
             return _unavailable(focus, architecture, variant.id, reason)
         return IpAdapterResolution(
             support=ReferenceSupport(focus=focus, variant_id=variant.id, ready=True, reason=None),

@@ -11,7 +11,9 @@ Folders are searched recursively (users keep LoRAs in sub-folders). "Already dow
 - by hash: any file of the folder with the expected size whose SHA-256 (FileHashCache) matches,
 so a file renamed by the user (Civitai's Content-Disposition names differ from the API file names, ComfyUI
 users rename IP-Adapter files) is found too. Sizes are exact (size_bytes), so only same-size files are ever
-hashed.
+hashed. The cheap check (known_path_in) never hashes; given the folder's scan (scan_in: one stat-only walk) it also
+finds a same-named file in a sub-folder, and unverified_in lists the same-size files whose hash is not known yet (the
+auxiliary files verify them in the background: services/file_verification.py).
 
 File names (single owner: safe_file_name / target_path_in below): the provider file name reduced to its basename
 and made safe for Windows; when that name already holds a different file, "<stem>-<version_id><suffix>", then
@@ -25,6 +27,7 @@ from __future__ import annotations
 import os
 import re
 from collections.abc import Collection, Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
@@ -111,6 +114,31 @@ def _regular_file_size(path: Path) -> int | None:
     return signature.size if signature is not None else None
 
 
+@dataclass(frozen=True)
+class FolderScan:
+    """The regular files of a folder by size: recursive, sorted (top-level first, then sub-folders, case-insensitive),
+    without the '.part' files of running downloads; unreadable entries skipped. Only stats (never reads)."""
+
+    by_size: dict[int, tuple[Path, ...]]
+
+    @classmethod
+    def of(cls, folder: Path) -> FolderScan:
+        found: dict[int, list[Path]] = {}
+        for root, dirnames, filenames in os.walk(folder):
+            dirnames.sort(key=str.casefold)
+            for name in sorted(filenames, key=str.casefold):
+                if name.casefold().endswith(PART_SUFFIX):
+                    continue
+                path = Path(root, name)
+                size = _regular_file_size(path)
+                if size is not None:
+                    found.setdefault(size, []).append(path)
+        return cls(by_size={size: tuple(paths) for size, paths in found.items()})
+
+    def files_of_size(self, size: int) -> tuple[Path, ...]:
+        return self.by_size.get(size, ())
+
+
 class LocalModelFiles:
     def __init__(self, *, paths: AppPaths, hashes: FileHashCache) -> None:
         self._paths = paths
@@ -150,21 +178,38 @@ class LocalModelFiles:
                 return candidate
         raise FileExistsError(f"No free file name for '{file.name}' in {folder}.")
 
-    def known_path_in(self, folder: Path, file: LocalFileSpec) -> Path | None:
+    def known_path_in(self, folder: Path, file: LocalFileSpec, *, scan: FolderScan | None = None) -> Path | None:
         """Cheap check (never hashes): a file of `folder` named like the target with file.size_bytes (unless
         its cached hash differs from file.sha256), or a cached hash match (FileHashCache.paths_with_hash)
-        inside `folder`."""
+        inside `folder`. With the folder's `scan` (scan_in), a same-named same-size file in a sub-folder counts too
+        (ComfyUI users sort models into sub-folders: models/controlnet/1.5/...)."""
         expected = _expected_sha256(file)
         named = folder / download_file_name(file)
-        if _regular_file_size(named) == file.size_bytes:
-            cached = self._hashes.cached_sha256(named) if expected is not None else None
-            if cached is None or cached == expected:
-                return named
+        if _regular_file_size(named) == file.size_bytes and self._may_be(named, expected):
+            return named
         if expected is not None:
             for path in self._hashes.paths_with_hash(expected):
                 if _is_inside(path, folder):
                     return path
+        if scan is not None:
+            name_key = download_file_name(file).casefold()
+            for path in scan.files_of_size(file.size_bytes):
+                if path.name.casefold() == name_key and self._may_be(path, expected):
+                    return path
         return None
+
+    def unverified_in(self, scan: FolderScan, file: LocalFileSpec) -> list[Path]:
+        """The files of a folder `scan` that may be `file` and need hashing to know: its size, no cached hash yet
+        (a cached one already said yes or no), target-named files first. Empty without file.sha256. Never hashes."""
+        if _expected_sha256(file) is None:
+            return []
+        name_key = download_file_name(file).casefold()
+        candidates = [path for path in scan.files_of_size(file.size_bytes) if self._hashes.cached_sha256(path) is None]
+        return sorted(candidates, key=lambda path: path.name.casefold() != name_key)
+
+    def scan_in(self, folder: Path) -> FolderScan:
+        """Every regular file of `folder` by size (FolderScan): one walk that several checks of the folder share."""
+        return FolderScan.of(folder)
 
     def locate_in(self, folder: Path, file: LocalFileSpec, *, version_id: str | None = None) -> Path | None:
         """Full check used before downloading: known_path_in() verified by hash when file.sha256 is set, else
@@ -176,6 +221,7 @@ class LocalModelFiles:
             return None
         name_key = download_file_name(file).casefold()
         expected = _expected_sha256(file)
+        scan = self.scan_in(folder)
         if expected is None:
             target = (
                 self.target_path_in(folder, file, version_id=version_id)
@@ -185,16 +231,14 @@ class LocalModelFiles:
             if _regular_file_size(target) == file.size_bytes:
                 return target
             return next(
-                (path for path in self._same_size_files(folder, file.size_bytes) if path.name.casefold() == name_key),
+                (path for path in scan.files_of_size(file.size_bytes) if path.name.casefold() == name_key),
                 None,
             )
 
         known = self.known_path_in(folder, file)
         if known is not None and self._has_hash(known, expected):
             return known
-        candidates = sorted(
-            self._same_size_files(folder, file.size_bytes), key=lambda path: path.name.casefold() != name_key
-        )
+        candidates = sorted(scan.files_of_size(file.size_bytes), key=lambda path: path.name.casefold() != name_key)
         return next(
             (path for path in candidates if path != known and self._has_hash(path, expected)),
             None,
@@ -224,18 +268,8 @@ class LocalModelFiles:
         except OSError:
             return False
 
-    @staticmethod
-    def _same_size_files(folder: Path, size: int) -> list[Path]:
-        """Regular files of `folder` (recursive, sorted, top-level first) whose size is `size`, without the
-        '.part' files of running downloads. Unreadable entries are skipped."""
-        found: list[Path] = []
-        for root, dirnames, filenames in os.walk(folder):
-            dirnames.sort(key=str.casefold)
-            for name in sorted(filenames, key=str.casefold):
-                if name.casefold().endswith(PART_SUFFIX):
-                    continue
-                path = Path(root, name)
-                if _regular_file_size(path) == size:
-                    found.append(path)
-        return found
+    def _may_be(self, path: Path, expected: str | None) -> bool:
+        """A same-size file counts unless its cached hash says it is another file."""
+        cached = self._hashes.cached_sha256(path) if expected is not None else None
+        return cached is None or cached == expected
 

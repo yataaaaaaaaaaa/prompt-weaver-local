@@ -420,8 +420,20 @@
                 "type": "null"
               }
             ],
-            "description": "Running download of this file (DownloadTaskEvent on /ws/tasks).",
+            "description": "Running download of this file, or the verification of verifying_path (DownloadTaskEvent on /ws/tasks, stage 'verifying').",
             "title": "Task Id"
+          },
+          "verifying_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A file of the right size found on disk (renamed, or in a sub-folder) whose SHA-256 is being checked once in the background (task_id); it becomes local_path when it matches. Null otherwise.",
+            "title": "Verifying Path"
           }
         },
         "required": [
@@ -430,7 +442,8 @@
           "name",
           "size_bytes",
           "local_path",
-          "task_id"
+          "task_id",
+          "verifying_path"
         ],
         "title": "AuxModelFile",
         "type": "object"
@@ -4420,6 +4433,7 @@
             "enum": [
               "queued",
               "downloading",
+              "verifying",
               "complete",
               "error",
               "cancelled"
@@ -4674,6 +4688,11 @@
             "description": "The operation cannot run without it (else it only improves the result).",
             "title": "Required",
             "type": "boolean"
+          },
+          "verifying": {
+            "description": "Every missing file has a candidate on disk being checked (AuxModelFile.verifying_path): nothing to download until the check ends.",
+            "title": "Verifying",
+            "type": "boolean"
           }
         },
         "required": [
@@ -4683,6 +4702,7 @@
           "required",
           "ready",
           "downloading",
+          "verifying",
           "download_bytes",
           "reason"
         ],

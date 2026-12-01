@@ -121,6 +121,10 @@ def create_app(
             except Exception:
                 logger.exception("Shutting down the download manager failed")
             try:
+                await asyncio.to_thread(services.verifier.shutdown)
+            except Exception:
+                logger.exception("Shutting down the file verifier failed")
+            try:
                 await asyncio.to_thread(services.codex.shutdown)
             except Exception:
                 logger.exception("Shutting down the co-writer failed")

@@ -178,6 +178,7 @@ def file_status(
         size_bytes=file.size_bytes,
         local_path=str(local_path) if local_path is not None else None,
         task_id=task_id,
+        verifying_path=None,
     )
 
 
@@ -222,10 +223,8 @@ def test_status_finds_files_by_name_and_size_without_hashing(
 ) -> None:
     face = put_tiny(app_paths, TINY_FACE)
     encoder = put_tiny(app_paths, TINY_ENCODER)
-    # Not found by the cheap check: in the folder of the other role, in a sub-folder without a cached hash (only
-    # install's full check hashes it), or with the right name but another size.
+    # Not found by the cheap check: in the folder of the other role, or with the right name but another size.
     put_file(app_paths.image_encoder_dir / TINY_GENERAL.name, GENERAL_CONTENT)
-    put_file(app_paths.ip_adapter_dir / "sub" / TINY_GENERAL.name, GENERAL_CONTENT)
     put_file(app_paths.ip_adapter_dir / TINY_GENERAL.name, GENERAL_CONTENT + b"!")
 
     status = service.status(None)
@@ -233,6 +232,12 @@ def test_status_finds_files_by_name_and_size_without_hashing(
     assert files_of(status, "sdxl-face") == [file_status(TINY_FACE, face), file_status(TINY_ENCODER, encoder)]
     assert files_of(status, "sdxl-general") == [file_status(TINY_GENERAL), file_status(TINY_ENCODER, encoder)]
     assert [variant.ready for variant in status.variants] == [True, False]
+    assert hash_calls == []
+
+    # Found by the cheap check: the same name and size in a sub-folder (ComfyUI users sort their models).
+    nested = put_file(app_paths.ip_adapter_dir / "sdxl" / TINY_GENERAL.name, GENERAL_CONTENT)
+    status = service.status(None)
+    assert files_of(status, "sdxl-general") == [file_status(TINY_GENERAL, nested), file_status(TINY_ENCODER, encoder)]
     assert hash_calls == []
 
 

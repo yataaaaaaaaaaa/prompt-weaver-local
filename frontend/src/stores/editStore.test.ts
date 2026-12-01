@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
 import type { EditRequest, LoRASpec, OutputRecord } from '../api/types';
-import { auxStatus, EDIT_MODEL, editedOutput, editNeed, editRequirements, editSource, faceDetection, poseDetection, STANDING_FIGURE } from '../test/editData';
+import { auxFile, auxModel, auxStatus, EDIT_MODEL, editedOutput, editNeed, editRequirements, editSource, faceDetection, poseDetection, STANDING_FIGURE } from '../test/editData';
+import { downloadEvent } from '../test/modelLibraryData';
 import { useAuxModelsStore } from './auxModelsStore';
 import { selectCanRedo, selectCanUndo, selectEditBlocker, selectFace, useEditStore } from './editStore';
 import { useGenerationStore } from './generationStore';
@@ -10,6 +11,7 @@ import { useNavigationStore } from './navigationStore';
 import { useNotificationsStore } from './notificationsStore';
 import { useOutputsStore } from './outputsStore';
 import { useStoryStore } from './storyStore';
+import { useTasksStore } from './tasksStore';
 
 const STYLE: LoRASpec = { id: 'style', name: 'Style', path: 'D:/models/loras/style.safetensors', source: null };
 const store = () => useEditStore.getState();
@@ -271,5 +273,17 @@ describe('hand-offs', () => {
 		await store().installNeed('face-detector-anime');
 		expect(install).toHaveBeenCalledWith('face-detector-anime');
 		expect(editRequirementsCall).toHaveBeenCalledTimes(2);
+	});
+
+	it('follows a model found on disk while it is checked, then reads the requirements again', async () => {
+		const auxModelStatusCall = vi
+			.spyOn(api, 'auxModelStatus')
+			.mockResolvedValue(auxStatus([auxModel({ files: [auxFile({ task_id: 'verify-1', verifying_path: 'D:/models/onnx/face.onnx' })] })]));
+		const verifying = editNeed({ verifying: true, download_bytes: 0, reason: 'The Anime face detector found on disk is being checked.' });
+		const { editRequirementsCall } = await openSource(undefined, editRequirements({ expression: [verifying] }));
+		await vi.waitFor(() => expect(auxModelStatusCall).toHaveBeenCalled());
+		expect(editRequirementsCall).toHaveBeenCalledTimes(1);
+		useTasksStore.getState().applyEvent(downloadEvent('verify-1', { stage: 'complete', message: 'Found on disk' }));
+		await vi.waitFor(() => expect(editRequirementsCall).toHaveBeenCalledTimes(2));
 	});
 });

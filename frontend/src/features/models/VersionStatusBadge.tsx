@@ -6,6 +6,7 @@
 import { Badge, mergeClasses, type BadgeProps } from '@fluentui/react-components';
 import {
 	ArrowDownloadRegular,
+	ArrowSyncCircleRegular,
 	CheckmarkCircleRegular,
 	CloudArrowDownRegular,
 	ErrorCircleRegular,
@@ -25,6 +26,7 @@ export const VERSION_STATUS_BADGES: Readonly<Record<VersionStatusKind, StatusBad
 	on_disk: { label: 'On disk', color: 'success', icon: HardDriveRegular },
 	remote: { label: 'Available to download', color: 'informative', icon: CloudArrowDownRegular },
 	installing: { label: 'Downloading', color: 'brand', icon: ArrowDownloadRegular },
+	verifying: { label: 'Verifying', color: 'brand', icon: ArrowSyncCircleRegular },
 	failed: { label: 'Failed', color: 'danger', icon: ErrorCircleRegular },
 	unavailable: { label: 'Not supported', color: 'warning', icon: WarningRegular },
 };

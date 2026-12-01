@@ -26,6 +26,9 @@ export type E2EResetOptions = {
 	 *  history, 'output/0000000004.png' for an output whose picture is missing, 'characters' for no characters, 'stories'
 	 *  for no stories. */
 	remove?: string[];
+	/** Synthetic edit model files already on disk under another name or in a sub-folder (edit file id -> path relative
+	 *  to the models root), e.g. { 'controlnet-openpose-sdxl-xinsir': 'controlnet/xl/pose.safetensors' }. */
+	edit_models_on_disk?: Record<string, string>;
 };
 
 /** E2EState of backend/tests/e2e/options.py. */

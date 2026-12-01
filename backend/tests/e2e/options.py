@@ -57,6 +57,12 @@ class E2EResetRequest(_Options):
         "-> JSON value), e.g. 'stores/board-store/state.json'. Same placeholders as the fixture files. Output "
         "metadata files (output/<id>.json) get a generated PNG when they have none.",
     )
+    edit_models_on_disk: dict[str, str] = Field(
+        default_factory=dict,
+        description="Synthetic edit model files already on disk, under another name or in a sub-folder (edit file id "
+        "-> path relative to the models root), e.g. {'controlnet-openpose-sdxl-xinsir': 'controlnet/xl/pose.safetensors'}: "
+        "the app finds them by size and verifies them in the background.",
+    )
     remove: list[str] = Field(
         default_factory=list,
         description="Files or folders of the data dir to delete (relative paths), removed after everything else is "
