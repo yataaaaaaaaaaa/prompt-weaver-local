@@ -6,7 +6,7 @@ A local, Windows-first desktop tool for prompt-combinator diffusion generation.
 
 - Runs fully locally: a FastAPI backend drives the shared `diffusion-lora-runtime` package, and an Electron + React desktop UI built with Fluent UI 2 talks to it.
 - Looks calm, like Windows 11: the Mica backdrop and the app's own title bar in the desktop app, soft layered panes instead of boxes, one accent color, secondary actions shown on hover or focus, explanations on demand, and the room given to the pictures (see Calm design).
-- Organizes the work in five docked task sections on a navigation rail: **Create** (prompt board, current image, generation panel), **Models**, **Images**, **Characters** and **Story**, with one-click hand-offs between them.
+- Organizes the work in six docked task sections on a navigation rail: **Create** (prompt board, current image, generation panel), **Models**, **Images**, **Characters**, **Story** and **Edit**, with one-click hand-offs between them.
 - Keeps the current diffusion model and its loaded LoRAs in memory between generations.
 - Lets you pick:
   - one diffusion model
@@ -21,20 +21,21 @@ A local, Windows-first desktop tool for prompt-combinator diffusion generation.
 - Has characters, for character consistency: a character bundles identity tags (appearance), outfit tags (kept separate), negative tags, optional LoRAs with weights, an optional locked seed and up to 4 reference images. Activate one in one click and every generation keeps that person: its tags go through the prompt engine as pinned categories, and its reference images steer the image through an IP-Adapter when one is available for the model. Create one by hand, or from an output or an online image, prefilled.
 - Has story mode, an illustrated storyboard: a story is an ordered list of scenes, each with a title, its text and a picture generated through the same prompt engine and generation path (the prompt board, the story's characters, the LoRAs with their weights, the current model and settings) plus per-scene overrides (extra tags, locked sub-prompts, its own characters, a fixed seed, negative tags). Keep every variant of a scene and pick its picture, generate every missing scene in one click, read the story as a picture book and export it as one HTML file.
 - Has a co-writer in story mode: the user's own installed OpenAI Codex (their Codex app and its login, no API key) docked in the Story section as a chat panel. It can do everything story mode needs, from character consistency (create and edit characters, their LoRAs, seeds and reference images, check the scenes against them) to the story's flow (a logline, synopsis, style notes and the whole outline in one call; scenes added, reordered, rewritten) to per-frame tags (tags, negative tags, locked sub-prompts, LoRAs with weights, seeds and casts for many scenes at once), previews of the exact prompts, pictures, a look at the pictures and a consistency report: it acts on the app through the app's own tools, and the storyboard shows every change as it happens.
+- Has an Edit section for easy edits of a generated picture: extend the canvas (outpaint), repaint a brushed area (inpaint), change the expression (the face is found and repainted), move limbs (an editable OpenPose skeleton, regenerated with ControlNet OpenPose), change the camera angle, make a variation or upscale it. Edits run on the loaded model (no second copy in memory) with the same LoRAs and weights, keep the character's look through an IP-Adapter, and are saved as normal outputs linked to their source, with a before / after comparison and the versions of the edit chain.
 - Saves every generation as an image plus an adjacent JSON metadata file in `<data dir>/output`.
 - Keeps everything else in the data directory too: frontend state (`<data dir>/stores`), the app-managed trash (`<data dir>/trash`), backend settings such as the optional Civitai API token (`<data dir>/backend_settings.json`), the file hash cache (`<data dir>/cache/file_hashes.json`), the favorite online images (`<data dir>/image_favorites.json`), the characters and their images (`<data dir>/characters`), the stories (`<data dir>/stories`), the co-writer's conversations index and its empty working directory (`<data dir>/codex`) and the legacy `app_state.json` / `library.json`.
 
 The data directory is `D:\Anything\storage\prompt-weaver-local-storage` on Windows, or `<repo>/.prompt_weaver_local_data` on other systems. Set the `PROMPT_WEAVER_DATA_DIR` environment variable to use a different one. The backend owns this layout in `backend/app/settings.py`.
 
-Model files live in the ComfyUI models folder, `D:\Anything\ComfyUI\ComfyUI\models` (`DEFAULT_MODELS_ROOT` in `backend/app/settings.py`), in its `checkpoints`, `loras` and `embeddings` sub-folders (`MODEL_KIND_SUBDIRS`). Model library downloads go there, and inline LoRA tags and embeddings in prompts are resolved from there. The IP-Adapter files of character reference images use the ComfyUI folders too: adapters in `ipadapter` (`IP_ADAPTER_SUBDIR`), image encoders in `clip_vision` (`IMAGE_ENCODER_SUBDIR`).
+Model files live in the ComfyUI models folder, `D:\Anything\ComfyUI\ComfyUI\models` (`DEFAULT_MODELS_ROOT` in `backend/app/settings.py`), in its `checkpoints`, `loras` and `embeddings` sub-folders (`MODEL_KIND_SUBDIRS`). Model library downloads go there, and inline LoRA tags and embeddings in prompts are resolved from there. The auxiliary models use the ComfyUI folders too: IP-Adapters in `ipadapter` (`IP_ADAPTER_SUBDIR`), image encoders in `clip_vision` (`IMAGE_ENCODER_SUBDIR`), the Edit section's ControlNets in `controlnet` (`CONTROLNET_SUBDIR`, sub-folders included) and its ONNX annotators (pose estimator, face detector) in `onnx` (`ANNOTATOR_SUBDIR`).
 
 ## Current behavior
 
 ### Sections and layout
 
-The app follows the journey Discover -> Collect -> Compose -> Generate -> Review -> Reuse -> Tell in five task sections, all docked (nothing floats or overlaps):
+The app follows the journey Discover -> Collect -> Compose -> Generate -> Review -> Edit -> Reuse -> Tell in six task sections, all docked (nothing floats or overlaps):
 
-- **Navigation rail** on the left: **Create** (compose prompts, generate and review outputs), **Models** (find, download and pick checkpoints, LoRAs and embeddings), **Images** (find online images and reuse their LoRAs, tags and checkpoint) **Characters** (keep the same character across generations) and **Story** (illustrate a story scene by scene and read it as a picture book). `Ctrl+1`..`Ctrl+5` show them; each item's tooltip says what the section is for, with its shortcut. The Models item has a badge with the number of running downloads. A section loads on its first visit and keeps its state when you switch away.
+- **Navigation rail** on the left: **Create** (compose prompts, generate and review outputs), **Models** (find, download and pick checkpoints, LoRAs and embeddings), **Images** (find online images and reuse their LoRAs, tags and checkpoint) **Characters** (keep the same character across generations), **Story** (illustrate a story scene by scene and read it as a picture book) and **Edit** (edit a picture: extend it, repaint an area, change the expression, the pose or the angle). `Ctrl+1`..`Ctrl+6` show them; each item's tooltip says what the section is for, with its shortcut. The Models item has a badge with the number of running downloads. A section loads on its first visit and keeps its state when you switch away.
 - **Bottom of the rail** (two quiet icon buttons, named in their tooltips):
   - **Downloads**: the overall progress while files download (a bar under the icon). Its popover lists every running download, whatever started it (Models installs, "Use these LoRAs", IP-Adapter files), with its progress, and offers "Show in Models"; when idle it says "No downloads running."
   - **About**: the data directory ("Data directory: ...") and the backend address.
@@ -62,6 +63,7 @@ Each hand-off is one click and lands in context; nothing navigates by itself:
 - "Create character" on the current output (Create) or on an image's details (Images) opens the Characters editor prefilled; Cancel goes back to where it was opened, and saving offers "Go to <that section>". Activating a character outside Create offers "Go to Create".
 - New character (Character section of the generation panel, command bar menu) and Edit open the editor in Characters; "Manage characters" shows the section.
 - "Add to story" in the viewer's output actions (Create) adds the output shown as a new scene of the story you pick (or of a new story); the toast offers "Go to Story", which lands on the new scene. A run of "Generate missing" that completes while another section is shown offers "Go to Story" too.
+- "Edit" in the viewer's output actions (Create) and "Edit picture" in a scene's details (Story) open the picture in the Edit section. There, "Use as current output" shows the version in Create's viewer (with "Go to Create"), and a picture opened from a scene has "Use as scene picture" (it becomes a variant and the scene's picture, with "Go to Story").
 
 ### First run and empty states
 
@@ -235,6 +237,42 @@ Variants (THE rules, `backend/app/services/stories.py`): a picture made for a sc
 
 Storage: `<data dir>/stories/stories.json` (`{"version": 1, "items": [...]}`, creation order, each story's scenes in reading order). Invalid stories and scenes are skipped; a file that cannot be read, or has another version, is reported (HTTP 503) and never overwritten. The flow fields (`logline`, `synopsis`, `style_notes`; a scene's `beat`, `shot`, `setting`, `mood`) and a scene's `loras` were added without a new version: stories saved before read them as empty, and the next change of a story writes them.
 
+### Edit section
+
+The Edit section (rail item Edit, `Ctrl+6`) edits a generated picture. Open one with **Edit** in Create's output actions or **Edit picture** in a story scene's details; without a picture the section says how, and offers "Edit the current output".
+
+- **Header**: the tool palette (a toolbar of radio buttons; arrow keys move between them), then the version being edited (`#<id>`), **Use as current output** and, for a picture opened from a scene, **Use as scene picture**.
+- **Canvas** (the results region; an application element: `Picture to edit`): the picture on the stage, zoomed and panned (the wheel zooms around the pointer, a drag with the middle button, or the left one where the tool paints or moves nothing, pans; `+` / `-` / `0` zoom and fit, the arrows pan). Above it the **canvas tools**: zoom out / in / fit with the zoom level, the brush and the eraser with the brush size and Clear mask (mask tools), Undo / Redo (`Ctrl+Z` / `Ctrl+Y`: mask strokes, skeleton moves) and **Compare** (before / after: the version it was made from under it, revealed left of a slider that moves with the pointer or the arrows, `Home`, `End`). Under it the **versions** of the edit chain (the original, then every edit made from it or from its edits, in creation order; the one edited has the current frame; picking another makes it the source, edits branch from it).
+- **Settings** (the detail panel): the tool's name and what it does, its simple preset, what it uses (see below), the **prompt** (prefilled from the picture: the prompt it was requested with, inline LoRA tags kept; the presets put their tags in it), **Advanced** (collapsed: strength, edge softness, Focus on the area, Keep the identity and its strength, pose guidance, steps, CFG, the seed (the picture's, or a new one), the negative prompt, and "Use the picture's prompt and settings again"), and the sticky **Generate edit** (primary, `Ctrl+G` while Edit is shown) with Cancel and the generation's progress, or why it cannot run yet ("Paint the area to repaint.", a model to install...). The edit runs on the one generation path (Create's Generate waits for it, Cancel stops it); its result becomes the source, compared with what it was made from, and is listed in Create's filmstrip like every output. Toasts sit left of the panel, never over Generate edit.
+
+The operations (the defaults are `EditDefaults` in `backend/app/schemas.py`, tuned on the GPU):
+
+| Tool | Simple preset | How it runs |
+| --- | --- | --- |
+| **Outpaint** | Sides (pick the sides, how far: Small / Medium / Large, 12.5 / 25 / 50 % of the side) or Aspect ratio (1:1, 4:3, 3:2, 16:9, 3:4, 2:3, 9:16, the picture centered); the canvas shows the added area | the canvas padded, the new area (and 2 x the edge softness of the picture along each padded edge) repainted at strength 1 from a blurred stretch of the picture; sampled within the source's area |
+| **Inpaint** | brush the area (B brush, E eraser, `[` / `]` size), strength (0.8) | the brushed mask repainted with the whole picture as context; "Focus on the area" samples only the box around it at 1024 x 1024 (SDXL) for small areas (describe only that area then) |
+| **Expression** | Find the face (the anime face detector; several faces: pick one), an expression (Smile, Grin, Laughing, Angry, Sad, Surprised, Blush, Crying, Closed eyes, Wink, Smug, Pout, Scared, Neutral: Danbooru tags), strength (0.6) | the face (its box grown by 30 %, an ellipse, plus brushed strokes) repainted as a close-up at 1024 x 1024 and blended back; the preset replaces the expression tags of the prompt and takes its framing tags out; the face crop is the IP-Adapter face reference (identity 0.5) |
+| **Pose** | Detect pose (DWPose), then drag the joints (or focus one, Tab, and move it with the arrows, Shift: 4x), Add figure (a standing figure to pose by hand), Reset pose | a new picture of the source's size with the same prompt and seed, guided by ControlNet OpenPose (the skeleton drawn by the runtime's OpenPose renderer, scale 0.9) and the source as the IP-Adapter general reference; strength below 1 starts from the source |
+| **Angle** | a camera view (From above, From below, From side, From behind, Three-quarter view, Close-up, Upper body, Cowboy shot, Full body, Dutch angle, POV) | the view tags replace the prompt's view tags; regenerated with the source as the IP-Adapter general reference |
+| **Variation** | how much changes (0.55) | img2img of the whole picture with a new seed |
+| **Upscale** | 1.25x, 1.5x or 2x, added detail (0.3) | the picture enlarged, then a light img2img pass (hires fix); large samples decode the VAE in tiles |
+
+**What an edit uses** (the backend's rule, `GET /api/edits/requirements`, the same `POST /api/edits` applies): per operation, each auxiliary model with whether it is required (ControlNet OpenPose for Pose) or optional (the pose estimator and the face detector: without them, pose a default figure or brush the face; the IP-Adapter: without it the edit runs and records why). Each shows "ready", "downloading" with its progress and Cancel, or "not installed" with **Install (<size>)**: nothing downloads without the user's click; the files go through the download manager into the ComfyUI folders, files already there are reused.
+
+**Auxiliary models** (one catalog, `GET /api/aux-models`, the IP-Adapters included; `backend/app/services/aux_models.py` owns the files, `edit_models.py` the edit entries, all pinned on Hugging Face with their sizes and SHA-256):
+
+| Model | Files | Size | Folder | Accepted when already on disk |
+| --- | --- | --- | --- | --- |
+| ControlNet OpenPose (SDXL) | xinsir/controlnet-openpose-sdxl-1.0, saved as `xinsir-controlnet-openpose-sdxl-1.0.safetensors` | 2.5 GB | `controlnet` | thibaud's `OpenPoseXL2.safetensors` (5 GB), also renamed or in a sub-folder |
+| ControlNet OpenPose (SD 1.5) | comfyanonymous `control_v11p_sd15_openpose_fp16.safetensors` | 723 MB | `controlnet` | webui's `control_openpose-fp16.safetensors` |
+| DWPose pose estimator | yzd-v/DWPose `yolox_l.onnx` + `dw-ll_ucoco_384.onnx` | 351 MB | `onnx` | |
+| Anime face detector | deepghs/anime_face_detection `face_detect_v1.4_s/model.onnx`, saved as `anime_face_detect_v1.4_s.onnx` | 45 MB | `onnx` | |
+| IP-Adapters (4 variants) | h94/IP-Adapter (see Characters) | | `ipadapter`, `clip_vision` | |
+
+The annotators run with ONNX Runtime on the CPU (well under a second per picture).
+
+**Outputs of edits**: an edited output is a normal output (its picture at the canvas size, its metadata) with an `edit` key: `{"source_output_id", "root_output_id", "operation", "params", "prompt", "identity", "control_model"}` (`identity`: how the source was used as the IP-Adapter reference, or why not; `control_model`: the ControlNet file). It keeps its source's selections and character. The viewer's Details tab shows it as an 'Edit' row ("Outpaint of #0000000004").
+
 ### Co-writer
 
 The co-writer is the user's own Codex, embedded: the backend starts the installed Codex CLI (`codex app-server`) with the user's existing Codex login, and Codex works on the stories through tools the app exposes to it. Nothing needs an API key; nothing reads Codex's configuration files or credentials.
@@ -391,7 +429,7 @@ State colors (Fluent 2 tokens, light and dark themes; one table, `frontend/src/u
 - Every generation is saved in `<data dir>/output` under a fixed-width 10-digit number: `0000000001.png` + `0000000001.json`.
 - After a generation, the UI jumps to the newest output.
 - The Create section's **Current image** region (the viewer) shows, top to bottom: the output actions toolbar, the current picture, the filmstrip and the details panel. It works at its 320 px minimum width.
-- **Output actions** ("Output actions" toolbar): "#<id>" and "n / N" (always shown), then icon buttons with tooltips, shown while the viewer is hovered or focused (an open details panel keeps its pressed toggle shown): First / Previous / Next / Last output (their arrow keys in the tooltips), Copy prompt (the full prompt), Create character (prefilled from the output; see Characters), Add to story (a menu: New story and every story; see Story), Undo (`Ctrl+Z`; disabled when there is nothing to undo), Delete (the red danger action; "Move to the app trash (Undo restores it)") and the "Output details" toggle. In a narrow viewer the toolbar wraps to a second row; arrow keys move between its buttons.
+- **Output actions** ("Output actions" toolbar): "#<id>" and "n / N" (always shown), then icon buttons with tooltips, shown while the viewer is hovered or focused (an open details panel keeps its pressed toggle shown): First / Previous / Next / Last output (their arrow keys in the tooltips), Copy prompt (the full prompt), Edit (opens the output in the Edit section), Create character (prefilled from the output; see Characters), Add to story (a menu: New story and every story; see Story), Undo (`Ctrl+Z`; disabled when there is nothing to undo), Delete (the red danger action; "Move to the app trash (Undo restores it)") and the "Output details" toggle. In a narrow viewer the toolbar wraps to a second row; arrow keys move between its buttons.
 - The **picture** fits the remaining space without distortion, centered on a darker canvas; it is the only picture named "Output <id>". The viewer says when there are no outputs yet ("No outputs yet": press Generate, `Ctrl+G`), when no output is selected, and when the picture of an output cannot be loaded (moved or deleted outside the app). At startup, an output whose picture is missing is not listed.
 - The **filmstrip** ("Outputs") is a horizontal list of thumbnails, oldest on the left, loaded lazily from `GET /api/outputs/{id}/thumbnail` (WebP, at most 256 px, cached in `<data dir>/cache/output_thumbnails`). It renders a window of 31 outputs around the current one (`FILMSTRIP_RADIUS`, `src/domain/outputs.ts`), so thousands of outputs stay fast. Click a thumbnail to show its output; inside the list, `←` / `↑` and `→` / `↓` show the previous / next output and `Home` / `End` the first / last, the focus following. The current thumbnail has the "current" frame (the other thumbnails rest slightly dimmed) and is scrolled into view. "Jump to latest" appears while an older output is shown; a thumbnail whose file is missing shows an icon.
 - The **details panel** (about 38% of the viewer's height, opened and closed with "Output details") has two tabs, both remembered in `layout-store`:
@@ -401,6 +439,7 @@ State colors (Fluent 2 tokens, light and dark themes; one table, `frontend/src/u
 - The metadata JSON lists the LoRAs used as `active_loras: [{"id", "weight"}]`. Files written before LoRA weights existed (`active_lora_ids`) still load, with weight 1; they are not rewritten.
 - An output made with an active character has a `character` key: `{"id", "name", "reference": {"applied", "variant_id", "strength", "image_ids", "reason"}}`, where `reason` says why the reference images were not applied. Outputs made without a character have no such key (the API answers `character: null`), so older outputs load unchanged. The Details tab shows it as a 'Character' row.
 - An output made for a story scene has a `story` key: `{"story_id", "scene_id", "story_title", "scene_title"}` (the titles when it was made). Other outputs have no such key (the API answers `story: null`). The Details tab shows it as a 'Story' row ("The lighthouse · The storm").
+- An output made by an edit has an `edit` key (see Edit section). Other outputs have no such key (the API answers `edit: null`), so older outputs load unchanged. The Details tab shows it as an 'Edit' row.
 - Output ids come from file names only, so the list stays fast with thousands of outputs. Metadata, images and thumbnails are loaded by id through the backend API.
 
 ### Delete and undo
@@ -428,15 +467,17 @@ All bindings are defined once, in `frontend/src/app/keymap.json`. The Electron "
 
 | Shortcut | Command |
 | --- | --- |
-| `Ctrl+1` .. `Ctrl+5` | Show Create, Models, Images, Characters, Story (the focus moves to the section's first region) |
+| `Ctrl+1` .. `Ctrl+6` | Show Create, Models, Images, Characters, Story, Edit (the focus moves to the section's first region) |
 | `F6` / `Shift+F6` | Next / previous region (works from any control) |
 | `Ctrl+F` | Search in the shown section (in Create, the board's search) |
-| `Ctrl+G` | Generate |
+| `Ctrl+G` | Generate (in Edit: Generate edit) |
 | `Ctrl+T` | Toggle continuous generation |
 | `Ctrl+H` | Cycle the Create layout (everything / the board alone / image + generation panel); shows Create first |
 | `Ctrl+O` | Sort categories by priority |
-| `Ctrl+Z` | Undo |
+| `Ctrl+Z` | Undo (in Edit: the last mask stroke or skeleton move) |
+| `Ctrl+Y` | Redo (in Edit: a mask stroke or skeleton move undone) |
 | `←` / `↑`, `→` / `↓` | Previous / next output (in Create, when the focused control does not use them); previous / next page in the Story reader |
+| `B`, `E`, `[` / `]`, `+` / `-` / `0`, arrows | On the Edit canvas: brush, eraser, smaller / larger brush, zoom in / out / fit, pan (a focused joint: move it) |
 
 ### Calm design
 
@@ -461,6 +502,8 @@ The look is Fluent 2 as on Windows 11, calm: content and pictures first, the chr
 | Characters, a character open | 14 → 3 | 22 → 21 | 804 → 382 |
 | Story | 13 → 1 | 37 → 26 | 736 → 430 |
 | Story, a scene open | 21 → 3 | 44 → 35 | 730 → 430 |
+| Edit (no picture) | new: 0 | new: 10 | new: 188 |
+| Edit, a picture open (Outpaint) | new: 0 | new: 31 | new: 51 |
 
 ## Architecture
 
@@ -482,7 +525,7 @@ prompt-weaver-local/
       openapi_export.py    dumps the OpenAPI document without a server
       routers/             one APIRouter per area, registered in routers/__init__.py (ROUTERS)
         health, bootstrap, outputs, generation, tasks, stores,
-        models, model_installs, downloads, images, characters, ip_adapters, stories,
+        models, model_installs, downloads, images, characters, ip_adapters, aux_models, edits, stories,
         codex, provider_errors (provider error -> HTTP status)
       services/            domain logic and IO, constructed with injected paths
         container.py       build_services -> AppServices
@@ -501,7 +544,14 @@ prompt-weaver-local/
         file_hashes.py     streamed SHA-256, persistent hash cache, the one SHA-256 normalization
         local_models.py    download targets and "already on disk" detection (by path and by hash), per kind or folder
         characters.py      CharacterStore: characters.json, image imports (output, file, URL), active character
-        ip_adapters.py     IP-Adapter catalog (h94, pinned), on-disk status, the support rule, installs
+        aux_models.py      auxiliary model files (HubFileSpec: pinned Hugging Face files, accepted local equivalents),
+                           their folders, on-disk state and installs (AuxModelFiles), the whole catalog (AuxModelService)
+        ip_adapters.py     IP-Adapter catalog (h94, pinned), the support rule, installs (on aux_models)
+        edit_models.py     the Edit section's auxiliary models (ControlNet OpenPose, DWPose, the anime face detector) and
+                           AUX_MODEL_CATALOG
+        edits.py           EditService: how each edit runs (runtime edit, ControlNet, identity reference, budget), what
+                           each operation needs (requirements), pose / face detection, the edit chain (history)
+        annotators.py      AnnotatorPort over the runtime's ONNX annotators (imported on the first detection)
         stories.py         StoryStore: stories.json, scenes, scene order, the variant rules, the scene link of generations
         codex/             the co-writer: service.py (CodexService: the Codex process, status, turns, events), discovery.py
                            (finding Codex), rpc.py (JSON-RPC over stdio), mcp_server.py (the app's tools over MCP on
@@ -518,7 +568,8 @@ prompt-weaver-local/
         persisted_stores.py  frontend store files, legacy Electron formats included
         task_hub.py        latest event per task + WebSocket fan-out
         generation.py      generation orchestration, GeneratorPort, character references (ReferenceInput)
-        runtime_adapter.py the only importer of the diffusion_lora_runtime generator (loaded lazily)
+        runtime_adapter.py the only importer of the diffusion_lora_runtime generator (loaded lazily); passes edits and
+                           ControlNets on (torch-free runtime dataclasses)
         signals.py         Ctrl+C cancels, second Ctrl+C exits
     openapi.json           committed OpenAPI snapshot
     tests/                 pytest + TestClient on temp dirs with a fake generator and a fake network
@@ -540,7 +591,8 @@ prompt-weaver-local/
     e2e/                   Playwright suite (real Edge, dark + light): support/ (env, fixtures, app driver, backend
                            client and persisted stores, network, diagnostics, visibility and geometry checks, the docked
                            shell geometry, colors and contrast, screenshots, baselines, shared flows), smoke.spec.ts, one
-                           folder per area (shell, categories, generation, outputs, library, models, images, characters, story)
+                           folder per area (shell, categories, generation, outputs, library, models, images, characters, story,
+                           edit)
                            with its specs and area helpers, journeys/ (task flows across sections), electron/ (Electron
                            smoke test), __screenshots__/ (committed baselines)
     src/
@@ -552,6 +604,8 @@ prompt-weaver-local/
                            order, filters, moves, legacy order), layout (Create regions: fit, limits, collapse, Ctrl+H
                            cycle, legacy widths), legacyLayout (the floating-window stores, read only), legacyImport,
                            paths, modelCatalog, imageLibrary, characters (prompt injection, casts), characterDrafts (editor form),
+                           edits (operations, tag presets, outpaint geometry, drafts, blockers, edit requests), editCanvas (mask
+                           strokes and their history, the OpenPose skeleton, zoom and pan, before / after),
                            stories (scene prompt overrides, missing scenes, Add to story prefill, locks, moves, reader),
                            coWriter (conversations, tool activity and its links), coWriterViews (what the tools answer
                            Codex: stories, characters, board, LoRAs, setup, previews, the consistency report; resolving
@@ -561,7 +615,8 @@ prompt-weaver-local/
       features/            thin Fluent views per feature: categories (the prompt board), forbidden (Used sub-prompts),
                            outputs (the viewer: toolbar, picture, filmstrip, details tabs), generation (generation panel,
                            actions, command bar), library, models, images, characters, story (the section pages; the dock registry),
-                           coWriter (the co-writer panel)
+                           coWriter (the co-writer panel), edit (the Edit section: tools, canvas, settings, versions),
+                           auxModels (auxiliary file labels)
       shell/               TitleBar (the desktop app's own title bar), AppShell (rail + one lazily mounted <main> per
                            section, F6 / Ctrl+F focus), NavRail
                            (Downloads indicator, About), CreateSection (command bar, Layout toolbar, regions, splitters,
@@ -598,6 +653,8 @@ prompt-weaver-local/
 - **Characters.** The data shape is `schemas.py` (`Character`, `CharacterDraft`, image sources, `OutputCharacter`); storage, ids, image imports and the active character belong to `services/characters.py` (`CharacterStore`); the frontend mirrors them in one store, `charactersStore`. Their injection into prompt building and its precedence belong to `src/domain/characters.ts`; the editor form, its validation and the prefills from an output or an image to `src/domain/characterDrafts.ts`. An image's LoRAs as library entries with weights are collected once, by `imageLibraryStore.collectImageLoras`, for both "Use these LoRAs" and "Create character".
 - **Stories.** The data shape is `schemas.py` (`Story`, `Scene`, `SceneLock`, `SceneVariant`, the create / patch requests, `StoryLink` and `OutputStory`); storage, ids, the scene order and the variant rules belong to `services/stories.py` (`StoryStore`), the HTML export to `services/story_export.py`; the frontend mirrors them in one store, `storyStore`, which owns every story action. How a scene's picture is built (its prompt overrides as pinned categories, its characters, its seeds) belongs to `src/domain/stories.ts`, on top of the one prompt builder (`buildGenerationRequest`) and the one generate path (`generationStore`, `POST /api/generate`).
 - **Co-writer.** The shapes (status, settings, the tool names and their arguments with descriptions, defaults, enums and examples, the tool calls and results with their pictures, conversations, entries, the `CodexEvent` WebSocket messages) are `schemas.py`; the Codex process, its protocol, discovery, the conversations, the tool routing and reading the pictures belong to `services/codex/` (`CodexService`); what the tools say to Codex to `services/codex/tools.py`; what each tool does to `src/stores/coWriterTools.ts`, on top of the stores' actions (story, characters, IP-Adapter, outputs; no story or character rule twice); what each tool answers to `src/domain/coWriterViews.ts` (previews and the consistency report read the request of THE request builder, never a second prompt computation); the frontend mirrors the status and the conversations in one store, `codexStore`.
+- **Auxiliary models.** Every downloadable auxiliary file (Hugging Face repo, pinned revision, file name, size, SHA-256, its folder role, the local files accepted in its place), its on-disk state and its install belong to `services/aux_models.py` (`AuxModelFiles`, one instance shared by the IP-Adapters and the whole catalog, so downloads are joined); the edit entries to `services/edit_models.py`; the UI reads them through `auxModelsStore` and `ipAdapterStore`, which share the install follow-up of `src/stores/auxInstalls.ts`; file role labels are `features/auxModels/auxModelLabels.ts`.
+- **Edits.** The shapes (operations and their parameters, `OutputEdit`, requests, detections, requirements, history) and the defaults (`EditDefaults`, exported as `EDIT_DEFAULTS`) are `schemas.py`; the OpenPose skeleton is the runtime's (`diffusion_lora_runtime.openpose`), exported as `POSE_SKELETON_DEFAULTS` for the skeleton editor; how an operation runs and what it needs belong to `services/edits.py`; the canvas math (padding, masks, the detailer crop, the blend back) to the runtime's `canvas.py`; the edit runs through `GenerationService.generate_edit`, the generation path. In the frontend, `editStore` holds the session; the operations, tag presets (Danbooru tags), outpaint geometry and request building are `src/domain/edits.ts`, the mask, skeleton and view math `src/domain/editCanvas.ts`; the request goes through `generationStore.runEdit`.
 - **IP-Adapters.** The catalog (Hugging Face repo, pinned revision, file names, sizes, SHA-256, variants per family and focus) and the rule "can reference images apply with this model and focus, and why not" belong to `services/ip_adapters.py`; both the UI (`GET /api/ip-adapters`) and generation use that one rule, and `ipAdapterStore` never computes support itself. Which pipeline family the runtime loads a model as belongs to `diffusion_lora_runtime.pipeline_architecture` (torch-free; the runtime's own loader uses it too). The runtime request is `IPAdapterSpec`, built only in `services/runtime_adapter.py`.
 - **Host and ports.** `config/defaults.json` is read by the launcher, `backend/run_backend.py` and `config/appConfig.cjs` (Vite and Electron). The frontend builds every backend URL in `src/api/config.ts`.
 - **Frontend state.** Each domain has exactly one zustand store that owns its state and actions (see below).
@@ -622,7 +679,9 @@ The frontend is organized around zustand stores, one per domain. Each store is t
 | `charactersStore` | the frontend copy of the backend-owned characters (`/api/characters`) and the active character (`activeId`), the character editor (form, and the images a new character will import), busy flags, the gallery's search (`query`, `setQuery`, `useGalleryCharacters`) and selected character (`selectedId`, `select`), the section the editor was opened from (`returnSection`: Cancel goes back there); actions: load, setActive / toggleActive, startCreate / startCreateFromOutput / startCreateFromImage / startEdit (they show the Characters section), form and form-LoRA edits, saveEditor, remove, reference images (current output, file, remove, thumbnail), setReferenceStrength; the values API of the co-writer (createCharacter with its reference images, updateCharacter of any field, addReferenceImage), each answering the saved character | - (the backend saves characters and `active_id`) |
 | `ipAdapterStore` | the IP-Adapter status read for the selected model (variants, files on disk or downloading, reference support per focus), running installs and the failed downloads of each installed variant (`installFailures`, `selectFileFailure`, `selectVariantFailure`); actions: refresh (views call it when they show reference support and when the selected model changes), install (follows the downloads through the tasks store), cancelInstall | - |
 | `generationSettingsStore` | size, steps, CFG, negative prompt, seed inputs and behaviors | `settings-store` |
-| `generationStore` | single and continuous generations (with the active character), the generations of story scenes (`generateScene`: the same request building with the scene's input; the output is listed, the seeds, the viewer and undo are left alone), `previewScene` (that request, built and not sent), cancel; lists the output of a cancelled generation the backend still completed | - |
+| `generationStore` | single and continuous generations (with the active character), the generations of story scenes (`generateScene`: the same request building with the scene's input; the output is listed, the seeds, the viewer and undo are left alone), `previewScene` (that request, built and not sent), the edits of the Edit section (`runEdit`: the same busy flag, Cancel and progress; the output is listed), cancel; lists the output of a cancelled generation the backend still completed | - |
+| `editStore` | the Edit section's session: the version edited and where it was opened from (Create, a story scene), its size, the versions of its chain, the tool and the settings of each tool, the prompt / negative prompt / steps / CFG / seed of the next edit, the mask strokes with undo / redo and the brush, the skeleton figures with undo / redo, the faces found, the before / after comparison, what each operation needs with the picture's model; actions: `open`, `selectVersion`, `setTool`, `setDraft`, `setExpressionPreset`, `setViewPreset`, brush and mask actions, `undo` / `redo`, `detectPose`, `addFigure`, `beginJointMove` / `moveJoint` / `nudgeJoint`, `resetPose`, `detectFaces`, `selectFace`, `generate`, `cancel`, `useAsCurrentOutput`, `useAsScenePicture`, `refreshRequirements`, `installNeed`; `selectEditBlocker` (why Generate edit cannot run) | - |
+| `auxModelsStore` | the auxiliary models (`/api/aux-models`: files on disk or downloading), their installs (followed through the tasks store) and failed downloads; `install`, `cancelInstall`, `refresh` | - |
 | `outputsStore` | output ids, current output and its metadata, the filmstrip window (`selectFilmstripIds`, `selectLatestOutputId`), which outputs exist (`selectOutputIdSet`), outputs listed without being shown (`addGenerated`), any output's metadata without showing it (`readRecord`), delete/restore, copy | `current-image-store` |
 | `storyStore` | the frontend copy of the backend-owned stories (`/api/stories`), the selected story and scene, the reader (read mode and page), a running "generate scenes" run (current scene, queue, progress), exports in progress, the dock's collapse (`dockCollapsed`, `setDockCollapsed`); THE story action API (see Story); `useMissingSceneIds`, `useSceneStatus`, `useCanGenerateScenes` | `story-store` (version 0: `dockCollapsed`; the backend saves the stories) |
 | `codexStore` | the co-writer: the status of the user's Codex (`loadStatus`, Retry, `setCodexPath`, `setModel`), the conversations of the stories and the draft one (`openConversation`, `send`, `stop`, `newConversation`, `selectConversation`), the composer drafts, the events of `/ws/tasks` (`applyEvent`: snapshots and events ordered by the conversation's `revision`), the tool calls this window runs (`runCall` -> `coWriterTools.ts`; Stop cancels a generation they started; a story a call created shows with its conversation at once) | - (the backend saves the settings and the conversations index) |
@@ -740,6 +799,23 @@ Every scene change answers the whole story. A generation request names a scene w
 
 `/ws/tasks?client_id=<window>` streams `CodexEvent` messages (`type` "codex", by `kind`): `status`, `conversation` (a whole conversation), `entry` (an entry added or replaced), `delta` (streamed text), `tool_call` (for the window `client_id` to run), `tool_cancel` (abandoned). Conversations, entry and delta events carry the conversation's `revision`: the frontend drops anything older than what it shows (an HTTP answer can arrive after the events). The MCP server is not part of this API: it listens on its own 127.0.0.1 port for the Codex process only.
 
+### Edit API
+
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /api/edits` | `EditRequest` (`source_output_id`, `params`: one of the operations' parameters by `operation`, `model`, `loras` with weights, `prompt`, `negative_prompt`, `steps`, `guidance_scale`, `seed`): runs the edit and answers the new output (`OutputRecord` with `edit`). Blocks until done; progress is the generation task's on `/ws/tasks`, `POST /api/generate/cancel` cancels it. 404 for an unknown source, 409 when a required model is not on disk or the edit failed or was cancelled, 422 for invalid parameters (no side to extend, no stroke, no face, a figure without 18 keypoints, ...) |
+| `GET /api/edits/requirements?model_path=` | `EditRequirements`: the model's family and, per operation, what it uses (`EditNeed`: auxiliary model, required, ready, downloading, bytes to download, reason) |
+| `POST /api/edits/detect-pose` | `{"output_id"}`: `PoseDetection` (the picture's size and one 18-keypoint figure per person). 409 without the pose estimator |
+| `POST /api/edits/detect-faces` | `{"output_id"}`: `FaceDetection` (the picture's size and the faces, best first). 409 without the face detector |
+| `GET /api/edits/history/{output_id}` | `EditHistory`: the chain's root and every existing output of the chain, in creation order |
+
+### Auxiliary models API
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/aux-models` | every auxiliary model (IP-Adapters, ControlNets, annotators) with its files (`local_path`, `task_id`) and `ready`, and the folder of each file role |
+| `POST /api/aux-models/{model_id}/install` | `installed` when every file is on disk (or an accepted equivalent, found by name and size or by hash), else `downloading` with one task id per missing file; 404 for an unknown model |
+
 ### IP-Adapter API
 
 | Endpoint | Purpose |
@@ -749,7 +825,7 @@ Every scene change answers the whole story. A generation request names a scene w
 
 ## Stack
 
-- Backend: FastAPI, Pydantic v2, uvicorn, Pillow, httpx (outgoing HTTP), `diffusion-lora-runtime` (editable path dependency), managed with `uv`, tested with pytest. The co-writer needs the user's own Codex (the OpenAI Codex app or the Codex CLI, signed in); without it the panel says how to get it.
+- Backend: FastAPI, Pydantic v2, uvicorn, Pillow, httpx (outgoing HTTP), ONNX Runtime (the Edit section's annotators, CPU), `diffusion-lora-runtime` (editable path dependency), managed with `uv`, tested with pytest. The co-writer needs the user's own Codex (the OpenAI Codex app or the Codex CLI, signed in); without it the panel says how to get it.
 - Frontend: Electron, React 18, TypeScript, Vite 8, zustand, Fluent UI React v9 (`@fluentui/react-components`, `@fluentui/react-icons`), openapi-fetch + openapi-typescript, tested with Vitest, jsdom and Testing Library.
 
 ## Running on Windows
@@ -916,10 +992,11 @@ The specs, one folder per area (each spec runs in both projects, dark and light)
 | `models/`, `images/` | search and filters, the result grids and detail panels (selection, `Escape` and focus return, 1280 x 720), statuses, downloads with progress, Cancel, stalls, Failed + Retry / Dismiss, resumed downloads, embeddings, the token dialog, the Local library, the image grid, Load more and infinite scroll, Use these LoRAs, Use this checkpoint, favorites, Add to category, the hand-off toasts landing in Create |
 | `characters/` | the gallery (search, selection, details, activation), the editor (new, edit, validation, reference images, delete, focus), Create character from an output and from an image, the Character section of the generation panel (300 px), generation with an active character, the IP-Adapter section (download, stall + Cancel, failure), 1280 x 720 |
 | `story/` | the co-writer telling a whole story with the fake Codex scripted to call the app's tools (`coWriterJourney.spec.ts`: a character and the outline in one call, per-frame tags, locks, LoRAs and seeds in bulk, a preview of the prompt, every scene illustrated, a look at the pictures (MCP image content) and a consistency report, a fix with a new seed, picture and reference image; the storyboard, the scene details and the backend checked after each step; dock baseline), Markdown answers (formatted, no HTML, safe links; baselines), the co-writer with the fake Codex (a streamed answer, Enter / Shift+Enter, tool calls that add and edit a scene in the storyboard and illustrate one with the fake generator, Stop of an answer and of a generation, not found then the path set, not signed in then Retry, the conversation after a reload and New conversation, 1280 x 720 expanded and collapsed, F6 to the strip; panel baselines), the storyboard (stories, scene cards, scene details, docked; 1280 x 720 with the co-writer collapsed), create a story and add / edit / duplicate / delete scenes (saved), reorder by keyboard and by drag, generate a scene and every missing scene with the fake generator (progress, Cancel), character consistency (the story character's tags, LoRA and locked seed in every scene's output, a scene's own character), regenerate and pick a variant, a failing generation, Add to story from Create (an existing story, a new one, Go to Story), Use the current output, read mode (keys, buttons, Escape; 1280 x 720), Export (the downloaded HTML, opened on its own), the story's flow (logline, synopsis and style notes in their disclosure; baseline), a scene's flow notes and LoRAs with their weights (added, stepped, removed; saved), removing a variant at 1280 x 720 (the picture falls back, the output is kept) |
+| `edit/` | every edit end to end with the fake generator and annotators: Outpaint by sides (the added area on the canvas, the output's size and `edit` record, the before / after slider with the keyboard, Use as current output and the Details tab's 'Edit' row), Inpaint (brush, eraser, `[` / `]`, `Ctrl+Z` / `Ctrl+Y`, the strokes sent), Expression (the face detector installed from the needs with its progress, the face found, a preset rewriting the prompt, the identity not applied and why), Pose (the ControlNet and the pose estimator installed, a joint dragged and nudged, the figures and the ControlNet recorded), Angle, Variation (a new seed) and Upscale (2x), the versions and branching, Edit picture from a story scene and Use as scene picture, `Ctrl+6`, the tools by keyboard and `Ctrl+G`, 1280 x 720 (Generate edit never covered by a toast), baselines (no picture, a painted mask) |
 | `journeys/` | task flows across sections: the first run (empty app guidance, Browse models, Use a checkpoint, add a category, Generate), compose + generate + review, remix an online image (Use these LoRAs, tags to a new category, Generate), keep a character (create from an output, activate, two outputs with the same locked seed), download a model and use it, and a board of 42 categories (no overlap, search, collapse all, reorder) |
 
 - Servers: each run starts its own e2e backend and Vite dev server, on `E2E_BACKEND_PORT` / `E2E_FRONTEND_PORT` (default 18100 / 15200; set other ports to run several suites side by side, e.g. `E2E_BACKEND_PORT=18101 E2E_FRONTEND_PORT=15201 npx playwright test e2e/categories`). Vite runs with HMR off and its own dependency cache per port; Playwright's output goes to `test-results/e2e-<frontend port>`. `frontend/e2e/support/env.ts` owns the ports, URLs and shared Playwright settings.
-- The e2e backend (`backend/tests/e2e/server.py`, never imported by production code) runs the real `create_app` on a temp data dir and temp model folders seeded from synthetic fixture data (`backend/tests/e2e/fixtures`: every visual state of categories, prompts, forbidden rules, outputs, the library with LoRA weights, characters, stories), with a paced fake generator (a real picture, one progress event per step, cancellable) and a synthetic Civitai / Hugging Face (`fake_civitai.py`: search, versions, images, downloads with progress, stalls and cancel). The browser's requests to other hosts go to the same synthetic network. Before every test, `POST /__e2e__/reset` gives the test a fresh app on fresh data. Its options (`backend/tests/e2e/options.py`, set per test with `test.use({ e2eOptions })`):
+- The e2e backend (`backend/tests/e2e/server.py`, never imported by production code) runs the real `create_app` on a temp data dir and temp model folders seeded from synthetic fixture data (`backend/tests/e2e/fixtures`: every visual state of categories, prompts, forbidden rules, outputs, the library with LoRA weights, characters, stories), with a paced fake generator (a real picture, one progress event per step, cancellable; edits go through the runtime's own canvas math, so an edited picture keeps its source outside the mask and a ControlNet's skeleton is drawn over it), fake picture annotators (one standing figure, one face, scaled to the picture), the auxiliary catalog with synthetic edit models (the real ids, names and URLs, 2 MiB files whose installs complete) and a synthetic Civitai / Hugging Face (`fake_civitai.py`: search, versions, images, downloads with progress, stalls and cancel). The browser's requests to other hosts go to the same synthetic network. Before every test, `POST /__e2e__/reset` gives the test a fresh app on fresh data. Its options (`backend/tests/e2e/options.py`, set per test with `test.use({ e2eOptions })`):
   - `generator`: `step_delay_ms` (default 60 per step), `fail_message` (every generation fails with it);
   - `codex`: the user's Codex as the co-writer finds it, the fake app-server (`backend/tests/fake_codex.py`): `installed` (false: not found until the panel is given its path, `E2EState.codex_path`), `account` (null: not signed in), `delta_delay_ms` (default 25), `rules` (`{match, steps}`: what it says, which app tools it calls; a tool step's `as` names its result, and placeholders read the last or a named result, its JSON included: `{last.json.scenes.0.scene_id}`, `{lina.json.character_id}`, `{seen.images}`), `default_steps`, `fail_start`. `POST /__e2e__/codex` changes its scenario during a test (e.g. `{"account": "chatgpt"}`: signed in meanwhile);
   - `network`: `chunk_delay_ms` (default 150), `download_chunks` (MiB per file, default 6), `stall_at_percent` (downloads stop there until cancelled), `corrupt_downloads` (the first N Civitai downloads fail their SHA-256 check, later ones succeed), `civitai_error_status` (e.g. 503), `civitai_delay_ms`;
@@ -943,6 +1020,7 @@ The specs, one folder per area (each spec runs in both projects, dark and light)
 - New checkpoint entries, installed SD 1.5 checkpoints included, get the current generation size as their default size: set 512 x 512 (or 512 x 768) yourself for SD 1.5.
 - A LoRA entry can point to either a file or a directory.
 - Reference images need an SD 1.5 or SDXL model (Pony, Illustrious and NoobAI are SDXL). The first generation with reference images reads the 2.5 GB image encoder; later ones reuse it.
+- Edits need an SD 1.5 or SDXL model. Measured on the RTX 4060 Ti 16 GB with bubbleHentai_v20 (SDXL, fp16, model CPU offload, 15 steps, 768 x 1344), the whole GPU in use (about 1.4 GB of it by the desktop): a generation 9.0 GB, outpaint 9.0 GB, inpaint 8.8-9.1 GB, expression with the IP-Adapter 8.8 GB, pose with the ControlNet (thibaud's, fp16) and the IP-Adapter 11.2 GB, angle 8.6 GB, variation 9.0 GB, a 1.5x upscale to 1152 x 2016 9.3 GB (15.9 GB before large samples decoded the VAE in tiles). A cached ControlNet stays in RAM between pose edits.
 - The shared `diffusion-lora-runtime` package (0.4.0) handles runtime model loading, incremental LoRA loading (with per-LoRA weights), IP-Adapters (`IPAdapterSpec`, ComfyUI single-file or folder image encoders), inline prompt LoRA resolution, textual-inversion resolution and KSample mapping. The backend imports its generator on the first generation only, because that loads torch; its `prompt_lora` module (the inline LoRA syntax) is torch-free and used at any time.
 - Civitai rate-limits and sometimes slows down its public API; the image library shows such failures with a Retry button. With "Only locally usable models" on, Civitai is asked for images of loadable base models only, but it may still return images whose base model is unknown: they show "Not supported locally", and models the runtime cannot load are never installed.
 - Width, height, steps and CFG stay user-editable in the UI.
