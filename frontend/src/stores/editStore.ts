@@ -62,7 +62,7 @@ import {
 	type SeedChoice,
 } from '../domain/edits';
 import { followVerifications } from './auxInstalls';
-import { useAuxModelsStore } from './auxModelsStore';
+import { selectAuxModel, useAuxModelsStore } from './auxModelsStore';
 import { isAbortError, useGenerationStore } from './generationStore';
 import { selectSelectedModel, useLibraryStore } from './libraryStore';
 import { goToSectionAction, useNavigationStore } from './navigationStore';
@@ -560,9 +560,15 @@ export const useEditStore = create<EditStore>()((set, get) => {
 			if (!aux.status) {
 				await aux.refresh();
 			}
-			await useAuxModelsStore.getState().install(auxModelId);
+			// The requirements are read again before the user hears the model is ready, so the edit's controls never
+			// show it as missing after the "ready" notification (the face detection then starts at once).
+			const installed = await useAuxModelsStore.getState().install(auxModelId, { announce: false });
 			await get().refreshRequirements();
 			autoDetect();
+			if (installed) {
+				const label = selectAuxModel(auxModelId)(useAuxModelsStore.getState())?.label ?? auxModelId;
+				useNotificationsStore.getState().notify('success', `${label} is ready.`);
+			}
 		},
 		cancelNeed: async (auxModelId) => {
 			await useAuxModelsStore.getState().cancelInstall(auxModelId);

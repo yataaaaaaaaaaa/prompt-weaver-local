@@ -32,8 +32,9 @@ export type AuxModelsActions = {
 	 *  notification; 'downloading' -> refresh (files show their task_id), waits for every download, keeps the failed
 	 *  ones, refreshes again, then a success notification, an error one naming the failed downloads, or nothing when the
 	 *  downloads were only cancelled. Resolves true when the model ended installed. No-op (false) while it installs.
+	 *  `announce: false` leaves the success notification to the caller (it first updates what depends on the model).
 	 *  Never rejects. */
-	install: (modelId: string) => Promise<boolean>;
+	install: (modelId: string, options?: { announce?: boolean }) => Promise<boolean>;
 	/** Cancels the running downloads of the model's files. Never rejects. */
 	cancelInstall: (modelId: string) => Promise<void>;
 };
@@ -72,7 +73,7 @@ export const useAuxModelsStore = create<AuxModelsStore>()((set, get) => {
 			}
 		},
 
-		install: async (modelId) => {
+		install: async (modelId, { announce = true } = {}) => {
 			if (get().installing[modelId]) {
 				return false;
 			}
@@ -97,7 +98,9 @@ export const useAuxModelsStore = create<AuxModelsStore>()((set, get) => {
 						return false;
 					}
 				}
-				notify('success', `${labelOf()} is ready.`);
+				if (announce) {
+					notify('success', `${labelOf()} is ready.`);
+				}
 				return true;
 			} catch (error) {
 				reportError(error, `Could not install ${labelOf()}`);

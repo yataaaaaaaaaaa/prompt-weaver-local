@@ -266,13 +266,19 @@ describe('hand-offs', () => {
 		expect(notifications()).toContainEqual(expect.objectContaining({ intent: 'success', message: '#0000000004 is the picture of The storm.' }));
 	});
 
-	it('installs what an operation needs, then reads the requirements again', async () => {
+	it('installs what an operation needs, reads the requirements again, then says it is ready', async () => {
 		const { editRequirementsCall } = await openSource();
 		const install = vi.fn(async () => true);
 		useAuxModelsStore.setState({ status: auxStatus(), install });
+		// The "ready" notification comes after the requirements: the edit's controls never show it missing after it.
+		const requirementsWhenNotified: number[] = [];
+		const unsubscribe = useNotificationsStore.subscribe(() => requirementsWhenNotified.push(editRequirementsCall.mock.calls.length));
 		await store().installNeed('face-detector-anime');
-		expect(install).toHaveBeenCalledWith('face-detector-anime');
+		unsubscribe();
+		expect(install).toHaveBeenCalledWith('face-detector-anime', { announce: false });
 		expect(editRequirementsCall).toHaveBeenCalledTimes(2);
+		expect(notifications()).toEqual([{ intent: 'success', title: null, message: 'Anime face detector is ready.' }]);
+		expect(requirementsWhenNotified).toEqual([2]);
 	});
 
 	it('follows a model found on disk while it is checked, then reads the requirements again', async () => {

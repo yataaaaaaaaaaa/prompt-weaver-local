@@ -26,6 +26,7 @@ import {
 	Textarea,
 	tokens,
 	Tooltip,
+	Spinner,
 } from '@fluentui/react-components';
 import { AddRegular, ArrowResetRegular, DismissRegular, PersonWalkingRegular, ScanPersonRegular, SparkleRegular } from '@fluentui/react-icons';
 import { forwardRef, type CSSProperties, type ReactNode } from 'react';
@@ -332,7 +333,12 @@ function ExpressionSettings(): JSX.Element {
 		<>
 			<div className={styles.group}>
 				<div className={styles.row}>
-					<Button size="small" icon={<ScanPersonRegular />} disabled={!detectorReady || faces.status === 'detecting'} onClick={() => void detectFaces()}>
+					<Button
+						size="small"
+						icon={faces.status === 'detecting' ? <Spinner size="extra-tiny" /> : <ScanPersonRegular />}
+						disabled={!detectorReady || faces.status === 'detecting'}
+						onClick={() => void detectFaces()}
+					>
 						{EDIT_LABELS.findFace}
 					</Button>
 					{faces.items.length > 1
@@ -374,7 +380,12 @@ function PoseSettings(): JSX.Element {
 	return (
 		<div className={styles.group}>
 			<div className={styles.row}>
-				<Button size="small" icon={<PersonWalkingRegular />} disabled={!estimatorReady || detection.status === 'detecting'} onClick={() => void detectPose()}>
+				<Button
+					size="small"
+					icon={detection.status === 'detecting' ? <Spinner size="extra-tiny" /> : <PersonWalkingRegular />}
+					disabled={!estimatorReady || detection.status === 'detecting'}
+					onClick={() => void detectPose()}
+				>
 					{EDIT_LABELS.detectPose}
 				</Button>
 				<Button size="small" appearance="subtle" icon={<AddRegular />} onClick={addFigure}>
