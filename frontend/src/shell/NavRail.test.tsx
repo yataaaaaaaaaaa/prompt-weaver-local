@@ -160,3 +160,17 @@ describe('rail texts', () => {
 	});
 
 });
+
+describe('Back', () => {
+	it('shows Back once there is somewhere to go back to, named with the place and Alt+Left', async () => {
+		const { user } = renderWithProviders(<NavRail />);
+		expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+		act(() => useNavigationStore.getState().showSection('story'));
+		const back = screen.getByRole('button', { name: 'Back' });
+		expect(back).toHaveAttribute('aria-keyshortcuts', 'Alt+ArrowLeft');
+		expect(back).toHaveAccessibleDescription(/^Back to Create \(Alt\+/);
+		await user.click(back);
+		expect(useNavigationStore.getState().section).toBe('create');
+		expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+	});
+});

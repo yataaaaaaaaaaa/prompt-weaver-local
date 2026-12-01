@@ -89,6 +89,10 @@ describe('keyEventToCommand', () => {
 		[key('g'), false, null],
 		[key('g', { ctrlKey: true, altKey: true }), false, null],
 		[key('ArrowRight', { altKey: true }), false, null],
+		// Back: Alt+Left (never AltGr, which is Ctrl+Alt; never in a text field, where it moves the caret).
+		[key('ArrowLeft', { altKey: true }), false, 'back'],
+		[key('ArrowLeft', { altKey: true, ctrlKey: true }), false, null],
+		[key('ArrowLeft', { altKey: true }), true, null],
 		[key('x', { ctrlKey: true }), false, null],
 	];
 
@@ -218,6 +222,7 @@ describe('runCommand', () => {
 			showSection: vi.fn(),
 			cycleRegion: vi.fn(),
 			focusSearch: vi.fn(),
+			back: vi.fn(),
 			reorganize: vi.fn(),
 			undo: vi.fn(async () => undefined),
 			previous: vi.fn(async () => undefined),
@@ -225,7 +230,7 @@ describe('runCommand', () => {
 		};
 		useGenerationStore.setState({ generate: spies.generate, toggleContinuous: spies.toggleContinuous });
 		useLayoutStore.setState({ cycleFocusLayout: spies.cycleFocusLayout });
-		useNavigationStore.setState({ showSection: spies.showSection, cycleRegion: spies.cycleRegion, focusSearch: spies.focusSearch });
+		useNavigationStore.setState({ showSection: spies.showSection, cycleRegion: spies.cycleRegion, focusSearch: spies.focusSearch, back: spies.back });
 		useCategoriesStore.setState({ reorganize: spies.reorganize });
 		useUndoStore.setState({ undo: spies.undo });
 		useOutputsStore.setState({ previous: spies.previous, next: spies.next });
@@ -246,6 +251,7 @@ describe('runCommand', () => {
 			'next-region': [spies.cycleRegion, [1]],
 			'previous-region': [spies.cycleRegion, [-1]],
 			find: [spies.focusSearch, []],
+			back: [spies.back, []],
 			'cycle-create-layout': [spies.cycleFocusLayout, []],
 			'sort-categories': [spies.reorganize, []],
 			undo: [spies.undo, []],

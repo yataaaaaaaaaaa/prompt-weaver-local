@@ -24,6 +24,7 @@ export const APP_COMMANDS = [
 	'next-region',
 	'previous-region',
 	'find',
+	'back',
 	'cycle-create-layout',
 	'sort-categories',
 	'undo',
@@ -162,18 +163,18 @@ export function parseAccelerator(accelerator: string): ParsedAccelerator {
 
 const PARSED_BINDINGS = KEY_BINDINGS.map((binding) => ({ binding, accelerator: parseAccelerator(binding.accelerator) }));
 
-/** Matches KEY_BINDINGS (CommandOrControl = Ctrl or Meta; Alt never matches; letter keys are
- *  case-insensitive; Shift must match the binding). Bindings not allowed in editable targets are
+/** Matches KEY_BINDINGS (CommandOrControl = Ctrl or Meta; Alt must match the binding, and never with Ctrl: AltGr;
+ *  letter keys are case-insensitive; Shift must match the binding). Bindings not allowed in editable targets are
  *  skipped when `editableTarget` is true. */
 export function keyEventToCommand(event: KeyLike, editableTarget: boolean): AppCommand | null {
-	if (event.altKey) {
+	if (event.altKey && (event.ctrlKey || event.metaKey)) {
 		return null;
 	}
 	const key = normalizeKey(event.key);
 	const commandOrControl = event.ctrlKey || event.metaKey;
 	for (const { binding, accelerator } of PARSED_BINDINGS) {
 		if (
-			!accelerator.alt &&
+			accelerator.alt === event.altKey &&
 			accelerator.key === key &&
 			accelerator.commandOrControl === commandOrControl &&
 			accelerator.shift === event.shiftKey &&
@@ -223,6 +224,7 @@ const COMMAND_HANDLERS: Record<AppCommand, () => unknown> = {
 	'next-region': () => useNavigationStore.getState().cycleRegion(1),
 	'previous-region': () => useNavigationStore.getState().cycleRegion(-1),
 	find: () => useNavigationStore.getState().focusSearch(),
+	back: () => useNavigationStore.getState().back(),
 	// The Create layout: Create is shown first when another section is (the cycle then applies to what the user sees).
 	'cycle-create-layout': () => (isCreateShown() ? useLayoutStore.getState().cycleFocusLayout() : showSection('create')),
 	'sort-categories': () => useCategoriesStore.getState().reorganize(),

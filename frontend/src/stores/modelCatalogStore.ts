@@ -44,7 +44,7 @@ import {
 } from '../domain/modelCatalog';
 import { copyTextWithFeedback } from './clipboardActions';
 import { useLibraryStore } from './libraryStore';
-import { goToSectionAction } from './navigationStore';
+import { goToSectionAction, registerSectionLocation } from './navigationStore';
 import { describeError, reportError, useNotificationsStore } from './notificationsStore';
 import { createPagedSearch, type LoadStatus, type PagedSearchActions, type SearchStatus } from './pagedSearch';
 import { downloadTitleOf, useDownloadProgress, useTasksStore, type DownloadProgress } from './tasksStore';
@@ -446,6 +446,12 @@ export const useModelCatalogStore = create<ModelCatalogStore>()((set, get) => {
 		copyTriggerWords: (words) => copyTextWithFeedback(joinPromptTags(words), 'Trigger words'),
 		copyEmbeddingToken: (path) => copyTextWithFeedback(embeddingPromptToken(path), 'Embedding token'),
 	};
+});
+
+// Back (navigationStore): Models' item is the model in the detail panel.
+registerSectionLocation('models', {
+	capture: () => useModelCatalogStore.getState().selectedModelKey,
+	restore: (modelKey) => (modelKey === null ? useModelCatalogStore.getState().closeModel() : useModelCatalogStore.getState().selectModel(modelKey)),
 });
 
 // ---------------------------------------------------------------------------

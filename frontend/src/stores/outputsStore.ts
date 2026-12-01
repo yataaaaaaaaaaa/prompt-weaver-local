@@ -29,6 +29,7 @@ import { selectModelName, useLibraryStore } from './libraryStore';
 import { copyTextWithFeedback } from './clipboardActions';
 import { reportError, useNotificationsStore } from './notificationsStore';
 import { useUndoStore } from './undoStore';
+import { registerSectionLocation } from './navigationStore';
 
 export type { CurrentOutputDetails };
 
@@ -293,6 +294,16 @@ export const useOutputsStore = create<OutputsStore>()(
 		}),
 	),
 );
+
+// Back (navigationStore): Create's item is the output shown.
+registerSectionLocation('create', {
+	capture: () => useOutputsStore.getState().currentId,
+	restore: (outputId) => {
+		if (outputId !== null && outputId !== useOutputsStore.getState().currentId) {
+			void useOutputsStore.getState().select(outputId);
+		}
+	},
+});
 
 // ---------------------------------------------------------------------------
 // Selectors / hooks

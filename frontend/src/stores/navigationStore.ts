@@ -7,6 +7,11 @@
 //
 // Cross-store hand-offs go through here: "Create character" opens the Characters section
 // (charactersStore -> showSection('characters')), and success notifications offer `goToSectionAction('create')`.
+//
+// History: every section change remembers where the user was (the section and its selected item: the output shown in
+// Create, the story and scene, the character, the image, the model, the edited picture), so Back (Alt+Left, the rail's
+// Back button) returns there, the item selected again. The selection belongs to each section's store: the store
+// registers how to read and restore it (registerSectionLocation), so this store imports none of them.
 import { create } from 'zustand';
 import { DEFAULT_SECTION, SECTION_LABELS, type CreateRegionId, type SectionId } from '../app/sections';
 import { useLayoutStore } from './layoutStore';
@@ -29,7 +34,27 @@ export type NavigationState = {
 	/** The last section shown with `{ focus: true }` (Ctrl+1..5, the Electron menu); the shell focuses its first region
 	 *  (F6_REGION_ATTRIBUTE). */
 	sectionFocus: FocusRequest<SectionId> | null;
+	/** Where the user was before each section change, oldest first (at most HISTORY_LIMIT): Back returns to the last. */
+	history: readonly SectionLocation[];
 };
+
+/** A place in the app: a section and its selected item (the section store's own id, see registerSectionLocation). */
+export type SectionLocation = { section: SectionId; item: string | null };
+
+/** How a section's store reads and restores its selected item (the output shown, the scene, the character...). */
+export type SectionLocationProvider = {
+	capture: () => string | null;
+	restore: (item: string | null) => void;
+};
+
+export const HISTORY_LIMIT = 30;
+
+const LOCATION_PROVIDERS: Partial<Record<SectionId, SectionLocationProvider>> = {};
+
+/** Called once by a section's store at load: how its selected item is read and restored for Back. */
+export function registerSectionLocation(section: SectionId, provider: SectionLocationProvider): void {
+	LOCATION_PROVIDERS[section] = provider;
+}
 
 export type ShowSectionOptions = {
 	/** Also move the keyboard focus to the section's first region (keyboard and menu commands), even when the section is
@@ -40,6 +65,8 @@ export type ShowSectionOptions = {
 export type NavigationActions = {
 	/** Shows a section (and marks it visited). No-op when it is already shown, unless `focus` is asked. */
 	showSection: (section: SectionId, options?: ShowSectionOptions) => void;
+	/** Back (Alt+Left): shows the section the user came from, its item selected again. No-op without history. */
+	back: () => void;
 	/** F6 / Shift+F6: asks the shell to move the focus to the next / previous region. */
 	cycleRegion: (direction: RegionCycleDirection) => void;
 	/** Ctrl+F: asks the shell to focus the search box of the shown section. In Create that is the prompt board's
@@ -60,14 +87,34 @@ export const useNavigationStore = create<NavigationStore>()((set, get) => ({
 	regionCycle: null,
 	searchFocus: null,
 	sectionFocus: null,
+	history: [],
 
 	showSection: (section, { focus = false } = {}) => {
 		if (get().section !== section) {
-			set((state) => ({ section, visited: state.visited[section] ? state.visited : { ...state.visited, [section]: true } }));
+			const from = get().section;
+			const here: SectionLocation = { section: from, item: LOCATION_PROVIDERS[from]?.capture() ?? null };
+			set((state) => ({
+				section,
+				visited: state.visited[section] ? state.visited : { ...state.visited, [section]: true },
+				history: [...state.history, here].slice(-HISTORY_LIMIT),
+			}));
 		}
 		if (focus) {
 			set((state) => ({ sectionFocus: { value: section, serial: nextSerial(state.sectionFocus) } }));
 		}
+	},
+	back: () => {
+		const history = get().history;
+		const target = history[history.length - 1];
+		if (!target) {
+			return;
+		}
+		set((state) => ({
+			section: target.section,
+			visited: state.visited[target.section] ? state.visited : { ...state.visited, [target.section]: true },
+			history: history.slice(0, -1),
+		}));
+		LOCATION_PROVIDERS[target.section]?.restore(target.item);
 	},
 	cycleRegion: (direction) => set((state) => ({ regionCycle: { value: direction, serial: nextSerial(state.regionCycle) } })),
 	focusSearch: () => {
@@ -83,6 +130,9 @@ export const useNavigationStore = create<NavigationStore>()((set, get) => ({
 // ---------------------------------------------------------------------------
 
 export const selectSection = (state: NavigationState): SectionId => state.section;
+
+/** Where Back goes (null without history). */
+export const selectBackTarget = (state: NavigationState): SectionLocation | null => state.history[state.history.length - 1] ?? null;
 
 export function useIsSectionShown(section: SectionId): boolean {
 	return useNavigationStore((state) => state.section === section);

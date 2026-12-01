@@ -45,7 +45,7 @@ import { copyTextWithFeedback } from './clipboardActions';
 import { withFlag } from './flags';
 import { useLibraryStore } from './libraryStore';
 import { useModelCatalogStore } from './modelCatalogStore';
-import { goToSectionAction } from './navigationStore';
+import { goToSectionAction, registerSectionLocation } from './navigationStore';
 import { describeError, reportError, useNotificationsStore } from './notificationsStore';
 import { createPagedSearch, type LoadStatus, type PagedSearchActions, type SearchStatus } from './pagedSearch';
 
@@ -451,6 +451,12 @@ export const useImageLibraryStore = create<ImageLibraryStore>()((set, get) => {
 			}
 		},
 	};
+});
+
+// Back (navigationStore): Images' item is the image in the detail panel.
+registerSectionLocation('images', {
+	capture: () => useImageLibraryStore.getState().selectedImageKey,
+	restore: (imageKey) => (imageKey === null ? useImageLibraryStore.getState().closeImage() : useImageLibraryStore.getState().openImage(imageKey)),
 });
 
 // ---------------------------------------------------------------------------

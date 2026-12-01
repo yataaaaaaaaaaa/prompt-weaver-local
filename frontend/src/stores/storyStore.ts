@@ -72,7 +72,7 @@ import { selectActiveCharacter, useCharactersStore } from './charactersStore';
 import { withFlag } from './flags';
 import { GENERATION_BUSY_MESSAGE, isAbortError, useGenerationStore } from './generationStore';
 import { selectSelectedModel, useLibraryStore } from './libraryStore';
-import { goToSectionAction, useNavigationStore } from './navigationStore';
+import { goToSectionAction, useNavigationStore, registerSectionLocation } from './navigationStore';
 import { describeError, reportError, useNotificationsStore, type NotificationsActions } from './notificationsStore';
 import { selectOutputIdSet, useOutputsStore } from './outputsStore';
 import type { LoadStatus } from './pagedSearch';
@@ -733,6 +733,25 @@ export const useStoryStore = create<StoryStore>()(
 		}),
 	),
 );
+
+// Back (navigationStore): Story's item is the story and the scene shown ('<story id> <scene id>').
+registerSectionLocation('story', {
+	capture: () => {
+		const { selectedStoryId, selectedSceneId } = useStoryStore.getState();
+		return selectedStoryId === null ? null : `${selectedStoryId} ${selectedSceneId ?? ''}`.trim();
+	},
+	restore: (item) => {
+		if (item === null) {
+			return;
+		}
+		const [storyId, sceneId] = item.split(' ');
+		const store = useStoryStore.getState();
+		store.selectStory(storyId);
+		if (sceneId) {
+			useStoryStore.getState().selectScene(sceneId);
+		}
+	},
+});
 
 function isNotFound(error: unknown): boolean {
 	return error instanceof ApiError && error.status === 404;

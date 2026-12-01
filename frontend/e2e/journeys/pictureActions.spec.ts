@@ -1,6 +1,7 @@
 // THE picture actions in the real app: one menu, the same order and wording wherever a picture appears. Create's viewer
 // (its ⋯) remixes the output shown into Create; a filmstrip thumbnail's context menu uses its LoRAs; a story variant's
-// context menu shows it in Create, which lands there with the output shown. Screenshots of the open menus.
+// context menu shows it in Create, which lands there with the output shown; Back (Alt+Left, the rail's Back) returns to
+// the scene. Screenshots of the open menus.
 import { sceneVariantName } from '../../src/features/story/storyLabels';
 import { toast } from '../support/app';
 import { expect, test } from '../support/fixtures';
@@ -29,7 +30,7 @@ test("Create: the viewer's menu remixes the output shown; a thumbnail's context 
 	await expect(toast(page, /^The LoRA selection is the \d+ LoRAs? of #\d{10}\.$/)).toBeVisible();
 });
 
-test("Story: a variant's context menu shows it in Create", async ({ app, page }, testInfo) => {
+test("Story: a variant's context menu shows it in Create; Back returns to the scene", async ({ app, page }, testInfo) => {
 	const story = new StoryDriver(app);
 	await app.open();
 	await story.open();
@@ -42,4 +43,13 @@ test("Story: a variant's context menu shows it in Create", async ({ app, page },
 	await menu.getByRole('menuitem', { name: 'Show in Create', exact: true }).click();
 	await expect(app.section('create')).toBeVisible();
 	await expect(app.createRegion('viewer').getByRole('img', { name: 'Output 0000000003' })).toBeVisible();
+
+	// Back (Alt+Left, or the rail's Back): the Story section again, the same scene open.
+	await app.parkPointer({ blur: true });
+	await page.keyboard.press('Alt+ArrowLeft');
+	await expect(story.section()).toBeVisible();
+	await expect(story.details().getByRole('heading', { level: 2, name: LIGHTHOUSE.scenes[1], exact: true })).toBeVisible();
+	await app.goTo('characters');
+	await app.navigation().getByRole('button', { name: 'Back', exact: true }).click();
+	await expect(story.section()).toBeVisible();
 });

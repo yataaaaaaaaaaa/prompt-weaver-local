@@ -65,7 +65,7 @@ import { followVerifications } from './auxInstalls';
 import { selectAuxModel, useAuxModelsStore } from './auxModelsStore';
 import { isAbortError, useGenerationStore } from './generationStore';
 import { selectSelectedModel, useLibraryStore } from './libraryStore';
-import { goToSectionAction, useNavigationStore } from './navigationStore';
+import { goToSectionAction, useNavigationStore, registerSectionLocation } from './navigationStore';
 import { describeError, reportError, useNotificationsStore } from './notificationsStore';
 import { useOutputsStore } from './outputsStore';
 import type { LoadStatus } from './pagedSearch';
@@ -574,6 +574,16 @@ export const useEditStore = create<EditStore>()((set, get) => {
 			await useAuxModelsStore.getState().cancelInstall(auxModelId);
 		},
 	};
+});
+
+// Back (navigationStore): Edit's item is the picture edited.
+registerSectionLocation('edit', {
+	capture: () => useEditStore.getState().session?.sourceId ?? null,
+	restore: (outputId) => {
+		if (outputId !== null) {
+			void useEditStore.getState().selectVersion(outputId);
+		}
+	},
 });
 
 // ---------------------------------------------------------------------------

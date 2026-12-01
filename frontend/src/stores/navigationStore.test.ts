@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SECTION } from '../app/sections';
 import { useLayoutStore } from './layoutStore';
 import { useNotificationsStore } from './notificationsStore';
-import { goToSectionAction, isActionApplicable, useNavigationStore } from './navigationStore';
+import { goToSectionAction, HISTORY_LIMIT, isActionApplicable, selectBackTarget, useNavigationStore } from './navigationStore';
 
 const store = () => useNavigationStore.getState();
 
@@ -90,5 +90,49 @@ describe('navigationStore', () => {
 		expect(isActionApplicable(action, 'images')).toBe(true);
 		expect(isActionApplicable(action, 'create')).toBe(false);
 		expect(isActionApplicable({ label: 'Retry', run: () => undefined }, 'create')).toBe(true);
+	});
+});
+
+describe('history (Back)', () => {
+	it('remembers where the user came from, with its item, and goes back there', async () => {
+		const { useOutputsStore } = await import('./outputsStore');
+		const { useCharactersStore } = await import('./charactersStore');
+		const { useStoryStore } = await import('./storyStore');
+		const select = vi.fn(async () => undefined);
+		const selectCharacter = vi.fn();
+		const selectStory = vi.fn();
+		const selectScene = vi.fn();
+		useOutputsStore.setState({ currentId: '0000000004', select });
+		useCharactersStore.setState({ selectedId: 'chr-1', select: selectCharacter });
+		useStoryStore.setState({ selectedStoryId: 'sty-1', selectedSceneId: 'scn-2', selectStory, selectScene });
+		const navigation = () => useNavigationStore.getState();
+
+		navigation().showSection('story');
+		navigation().showSection('characters');
+		navigation().showSection('characters'); // already shown: no new place
+		expect(navigation().history).toEqual([
+			{ section: 'create', item: '0000000004' },
+			{ section: 'story', item: 'sty-1 scn-2' },
+		]);
+		expect(selectBackTarget(navigation())).toEqual({ section: 'story', item: 'sty-1 scn-2' });
+
+		useOutputsStore.setState({ currentId: '0000000001' });
+		navigation().back();
+		expect(navigation().section).toBe('story');
+		expect(selectStory).toHaveBeenCalledWith('sty-1');
+		expect(selectScene).toHaveBeenCalledWith('scn-2');
+		navigation().back();
+		expect(navigation().section).toBe('create');
+		expect(select).toHaveBeenCalledWith('0000000004');
+		expect(selectBackTarget(navigation())).toBeNull();
+		navigation().back(); // nothing left: no-op
+		expect(navigation().section).toBe('create');
+	});
+
+	it('keeps at most HISTORY_LIMIT places', () => {
+		for (let index = 0; index < HISTORY_LIMIT + 5; index++) {
+			useNavigationStore.getState().showSection(index % 2 ? 'create' : 'models');
+		}
+		expect(useNavigationStore.getState().history).toHaveLength(HISTORY_LIMIT);
 	});
 });

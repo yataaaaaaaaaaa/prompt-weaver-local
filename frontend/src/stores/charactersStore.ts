@@ -43,7 +43,7 @@ import { DESKTOP_DIALOGS_UNAVAILABLE, useLibraryStore } from './libraryStore';
 import { describeError, reportError, useNotificationsStore, type NotificationsActions } from './notificationsStore';
 import { useOutputsStore } from './outputsStore';
 import type { LoadStatus } from './pagedSearch';
-import { goToSectionAction, useNavigationStore } from './navigationStore';
+import { goToSectionAction, useNavigationStore, registerSectionLocation } from './navigationStore';
 
 export type CharacterEditorState = {
 	/** Identifies this opening of the editor (a new value each time it opens, also when it replaces an open editor):
@@ -515,6 +515,12 @@ export const useCharactersStore = create<CharactersStore>()((set, get) => {
 				return saved;
 			}),
 	};
+});
+
+// Back (navigationStore): Characters' item is the character shown.
+registerSectionLocation('characters', {
+	capture: () => useCharactersStore.getState().selectedId,
+	restore: (characterId) => useCharactersStore.getState().select(characterId),
 });
 
 // ---------------------------------------------------------------------------

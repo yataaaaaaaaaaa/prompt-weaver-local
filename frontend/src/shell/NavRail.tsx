@@ -3,7 +3,8 @@
 // landmark named SHELL_LABELS.navigation and an F6 region ('nav'). Each item's accessible name is exactly the section's
 // name; its tooltip says what the section is for and its shortcut (Ctrl+1..5), also exposed as aria-description and
 // aria-keyshortcuts. The Models item carries the running downloads count (a badge; the count is in its description,
-// never in its name). At the bottom: the downloads indicator and the About button (data directory). The rail owns its
+// never in its name). At the bottom: Back (while there is somewhere to go back to, Alt+Left), the downloads indicator
+// and the About button (data directory). The rail owns its
 // plain keys (the arrow keys move between its items), so they never browse outputs.
 import { CounterBadge, mergeClasses, NavDrawer, NavDrawerBody, NavDrawerFooter, NavItem, Tooltip } from '@fluentui/react-components';
 import { F6_REGION_ATTRIBUTE, SECTION_COMMANDS, SECTION_DESCRIPTIONS, SECTION_IDS, SECTION_LABELS, SHELL_LABELS, type SectionId } from '../app/sections';
@@ -11,6 +12,7 @@ import { useNavigationStore } from '../stores/navigationStore';
 import { useActiveDownloadCount } from '../stores/tasksStore';
 import { ariaKeyShortcuts, ownsKeysProps, withShortcut } from '../ui/keyboard';
 import { AboutButton } from './AboutButton';
+import { BackButton } from './BackButton';
 import { DownloadsIndicator, runningDownloadsText } from './DownloadsIndicator';
 import { useRailStyles } from './railStyles';
 import { SECTION_VIEWS } from './sectionViews';
@@ -77,6 +79,7 @@ export function NavRail(): JSX.Element {
 				))}
 			</NavDrawerBody>
 			<NavDrawerFooter className={styles.footer}>
+				<BackButton />
 				<DownloadsIndicator />
 				<AboutButton />
 			</NavDrawerFooter>
