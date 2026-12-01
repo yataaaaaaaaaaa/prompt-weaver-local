@@ -21,13 +21,14 @@ import {
 	Slider,
 	SpinButton,
 	Switch,
+	Tab,
+	TabList,
 	Textarea,
-	ToggleButton,
 	tokens,
 	Tooltip,
 } from '@fluentui/react-components';
 import { AddRegular, ArrowResetRegular, DismissRegular, PersonWalkingRegular, ScanPersonRegular, SparkleRegular } from '@fluentui/react-icons';
-import type { ReactNode } from 'react';
+import { forwardRef, type CSSProperties, type ReactNode } from 'react';
 import { EDIT_DEFAULTS } from '../../api/defaults.gen';
 import {
 	ASPECT_RATIOS,
@@ -196,6 +197,18 @@ function SliderField({
 
 const STRENGTH_INFO = 'How much of the picture is repainted: low keeps it close to the source, 1 paints the area anew.';
 
+/** A choice shown as a button: pressed, it is the brand primary (the selection); otherwise a quiet calm button (no
+ *  frame). Pressed state for assistive technology (aria-pressed). Forwards its ref (tooltips anchor on it). */
+type ChoiceButtonProps = { pressed: boolean; onClick: () => void; children: ReactNode; shape?: 'circular'; style?: CSSProperties };
+
+const ChoiceButton = forwardRef<HTMLButtonElement, ChoiceButtonProps>(function ChoiceButton({ pressed, onClick, children, shape, style }, ref) {
+	return (
+		<Button ref={ref} size="small" shape={shape} style={style} appearance={pressed ? 'primary' : 'secondary'} aria-pressed={pressed} onClick={onClick}>
+			{children}
+		</Button>
+	);
+});
+
 function PresetChips({ label, presets, selected, onSelect }: { label: string; presets: readonly TagPreset[]; selected: string | null; onSelect: (id: string | null) => void }): JSX.Element {
 	const styles = useStyles();
 	return (
@@ -206,15 +219,9 @@ function PresetChips({ label, presets, selected, onSelect }: { label: string; pr
 					const checked = preset.id === selected;
 					return (
 						<Tooltip key={preset.id} content={preset.tags.join(', ')} relationship="description">
-							<ToggleButton
-								size="small"
-								shape="circular"
-								appearance={checked ? 'primary' : 'secondary'}
-								checked={checked}
-								onClick={() => onSelect(checked ? null : preset.id)}
-							>
+							<ChoiceButton shape="circular" pressed={checked} onClick={() => onSelect(checked ? null : preset.id)}>
 								{preset.label}
-							</ToggleButton>
+							</ChoiceButton>
 						</Tooltip>
 					);
 				})}
@@ -231,39 +238,40 @@ function OutpaintSettings(): JSX.Element {
 	const result = paddedSize(size, outpaintPadding(size, draft));
 	return (
 		<div className={styles.group}>
-			<RadioGroup layout="horizontal" aria-label="Extend by" value={draft.mode} onChange={(_event, data) => setDraft('outpaint', { mode: data.value as 'sides' | 'aspect' })}>
-				<Radio value="sides" label="Sides" />
-				<Radio value="aspect" label="Aspect ratio" />
-			</RadioGroup>
+			<TabList size="small" aria-label="Extend by" selectedValue={draft.mode} onTabSelect={(_event, data) => setDraft('outpaint', { mode: data.value === 'aspect' ? 'aspect' : 'sides' })}>
+				<Tab value="sides">Sides</Tab>
+				<Tab value="aspect">Aspect ratio</Tab>
+			</TabList>
 			{draft.mode === 'sides' ? (
 				<>
 					<div className={styles.sides} role="group" aria-label="Sides to extend">
 						{OUTPAINT_SIDES.map((side) => (
-							<ToggleButton
+							<ChoiceButton
 								key={side}
-								size="small"
 								style={{ gridArea: side }}
-								appearance={draft.sides[side] ? 'primary' : 'secondary'}
-								checked={draft.sides[side]}
+								pressed={draft.sides[side]}
 								onClick={() => setDraft('outpaint', { sides: { ...draft.sides, [side]: !draft.sides[side] } })}
 							>
 								{SIDE_LABELS[side]}
-							</ToggleButton>
+							</ChoiceButton>
 						))}
 						<Caption1 className={styles.meta} style={{ gridArea: 'size', textAlign: 'center' }} aria-live="polite">
 							{result.width} × {result.height}
 						</Caption1>
 					</div>
-					<RadioGroup
-						layout="horizontal"
-						aria-label="How far"
-						value={String(draft.amount)}
-						onChange={(_event, data) => setDraft('outpaint', { amount: Number(data.value) })}
-					>
-						{OUTPAINT_AMOUNTS.map((amount) => (
-							<Radio key={amount.value} value={String(amount.value)} label={amount.label} />
-						))}
-					</RadioGroup>
+					<Field label="How far">
+						<Dropdown
+							value={OUTPAINT_AMOUNTS.find((amount) => amount.value === draft.amount)?.label ?? ''}
+							selectedOptions={[String(draft.amount)]}
+							onOptionSelect={(_event, data) => data.optionValue && setDraft('outpaint', { amount: Number(data.optionValue) })}
+						>
+							{OUTPAINT_AMOUNTS.map((amount) => (
+								<Option key={amount.value} value={String(amount.value)} text={amount.label}>
+									{`${amount.label} (${Math.round(amount.value * 100)}% of the side)`}
+								</Option>
+							))}
+						</Dropdown>
+					</Field>
 				</>
 			) : (
 				<Field label="Aspect ratio" hint={`${result.width} × ${result.height}, the picture centered`}>
@@ -329,15 +337,9 @@ function ExpressionSettings(): JSX.Element {
 					</Button>
 					{faces.items.length > 1
 						? faces.items.map((_face, index) => (
-								<ToggleButton
-									key={index}
-									size="small"
-									appearance={faceIndex === index ? 'primary' : 'secondary'}
-									checked={faceIndex === index}
-									onClick={() => selectFace(faceIndex === index ? null : index)}
-								>
+								<ChoiceButton key={index} pressed={faceIndex === index} onClick={() => selectFace(faceIndex === index ? null : index)}>
 									{faceName(index)}
-								</ToggleButton>
+								</ChoiceButton>
 							))
 						: null}
 				</div>
@@ -416,11 +418,13 @@ function UpscaleSettings(): JSX.Element {
 	const setDraft = useEditStore((state) => state.setDraft);
 	return (
 		<div className={styles.group}>
-			<RadioGroup layout="horizontal" aria-label="Upscale by" value={String(draft.scale)} onChange={(_event, data) => setDraft('upscale', { scale: Number(data.value) })}>
+			<div className={styles.chips} role="group" aria-label="Upscale by">
 				{UPSCALE_FACTORS.map((factor) => (
-					<Radio key={factor} value={String(factor)} label={`${factor}×`} />
+					<ChoiceButton key={factor} pressed={draft.scale === factor} onClick={() => setDraft('upscale', { scale: factor })}>
+						{`${factor}×`}
+					</ChoiceButton>
 				))}
-			</RadioGroup>
+			</div>
 			{size ? (
 				<Caption1 className={styles.meta}>
 					{Math.round(size.width * draft.scale)} × {Math.round(size.height * draft.scale)}

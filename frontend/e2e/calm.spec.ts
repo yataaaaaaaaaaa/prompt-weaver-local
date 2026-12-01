@@ -6,6 +6,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type { Locator } from '@playwright/test';
 import type { SectionId } from '../src/app/sections';
+import { EDIT_LABELS } from '../src/features/edit/editLabels';
 import type { AppDriver } from './support/app';
 import { measureClutter, type ClutterMetrics } from './support/clutter';
 import { SCREENS_DIR } from './support/env';
@@ -62,6 +63,16 @@ const SCREENS: readonly Screen[] = [
 		open: async (section) => {
 			await section.getByRole('button', { name: 'The storm', exact: true }).click();
 			await expect(section.getByRole('heading', { level: 2, name: 'The storm', exact: true })).toBeVisible();
+		},
+	},
+	{ id: 'edit', section: 'edit', budget: { boxes: 1, buttons: 12, helperChars: 210 } },
+	{
+		id: 'edit-session',
+		budget: { boxes: 2, buttons: 34, helperChars: 80 },
+		section: 'edit',
+		open: async (section) => {
+			await section.getByRole('button', { name: /^Edit the current output/ }).click();
+			await expect(section.getByRole('application', { name: EDIT_LABELS.canvas, exact: true })).toBeVisible();
 		},
 	},
 ];

@@ -200,7 +200,7 @@ test('Angle, Variation and Upscale', async ({ app, backend }) => {
 	expect(variation.seed).not.toBe(1234566); // a new seed
 
 	await edit.tool('upscale').click();
-	await edit.settings().getByRole('radio', { name: '2×', exact: true }).click();
+	await edit.settings().getByRole('button', { name: '2×', exact: true }).click();
 	const upscale = await backendOutput(backend, await edit.generate(backend));
 	expect([upscale.width, upscale.height]).toEqual([2 * variation.width, 2 * variation.height]);
 	// The chain: the original, the angle, the variation, then its upscale (made from the variation).
