@@ -1,6 +1,8 @@
 // The LoRAs of the generation panel: the LoRA library list (default selection checkboxes, the weight of each selected
-// LoRA, the prompt-linked mark, removal from the library) with Clear, plus what the panel's advanced options show: adding
-// LoRA files and folders (LoraFileActions) and the prompt link details (PromptLinkedLoras: the summary and unlinking).
+// LoRA, the prompt-linked mark, the File missing mark, removal from the library) with Clear, and the LoRA picker under it
+// (a LoRA of the LoRA folders picked is put into the library and selected at the default weight), plus what the panel's
+// advanced options show: adding LoRA files and folders (LoraFileActions) and the prompt link details
+// (PromptLinkedLoras: the summary and unlinking).
 // Rows and summary are derived by the library store (useLoraRows / useLoraSummary / usePromptLinkedLoras).
 //
 // Layout: one grid for the whole list (rows are subgrids), so the weight fields and the delete buttons line up in
@@ -8,6 +10,7 @@
 // a warning action (src/ui/stateColors.ts: it changes what generation uses without deleting anything).
 import { Body1, Button, Caption1, Checkbox, makeStyles, mergeClasses, tokens, Tooltip } from '@fluentui/react-components';
 import { Delete20Regular, DocumentAdd20Regular, Eraser20Regular, FolderAdd20Regular, Link12Regular, LinkDismiss20Regular } from '@fluentui/react-icons';
+import { useMemo } from 'react';
 import { useCategoriesStore } from '../../stores/categoriesStore';
 import { selectSelectedLoras, useLibraryStore } from '../../stores/libraryStore';
 import { removeLora, useLoraRows, useLoraSummary, usePromptLinkedLoras, type LoraRow } from '../../stores/loraLinks';
@@ -15,12 +18,20 @@ import { surfaces } from '../../ui/design';
 import { HoverActions, revealHostProps } from '../../ui/HoverActions';
 import { PaneSection } from '../../ui/PaneLayout';
 import { useActionClasses } from '../../ui/stateStyles';
+import { LoraFileMissingMark } from './LoraFileMissingMark';
+import { LoraPicker } from './LoraPicker';
 import { LoraWeightField } from './LoraWeightField';
 
 /** DOM id of the LoRA list's container ("Edit LoRAs" of the Create command bar scrolls it into view). */
 export const LORA_LIST_ID = 'generation-lora-list';
 
 const useStyles = makeStyles({
+	listArea: {
+		display: 'flex',
+		flexDirection: 'column',
+		gap: tokens.spacingVerticalS,
+		minWidth: 0,
+	},
 	list: {
 		display: 'grid',
 		// name (+ prompt link) | weight | delete
@@ -139,6 +150,7 @@ function LoraListRow({ row }: { row: LoraRow }): JSX.Element {
 						Prompt-linked
 					</span>
 				) : null}
+				<LoraFileMissingMark loraId={lora.id} />
 			</div>
 			{weight !== null ? <LoraWeightField value={weight} name={lora.name} onCommit={(next) => setLoraWeight(lora.id, next)} /> : null}
 			<HoverActions scope="row">
@@ -154,8 +166,10 @@ export function LoraSection(): JSX.Element {
 	const styles = useStyles();
 	const actions = useActionClasses();
 	const rows = useLoraRows();
-	const hasSelection = useLibraryStore((state) => selectSelectedLoras(state).length > 0);
+	const selectedLoras = useLibraryStore(selectSelectedLoras);
+	const selectedIds = useMemo(() => selectedLoras.map((item) => item.id), [selectedLoras]);
 	const clearSelectedLoras = useLibraryStore((state) => state.clearSelectedLoras);
+	const setLoraSelected = useLibraryStore((state) => state.setLoraSelected);
 
 	return (
 		<PaneSection
@@ -167,7 +181,7 @@ export function LoraSection(): JSX.Element {
 						size="small"
 						className={actions.subtle.warning}
 						icon={<Eraser20Regular />}
-						disabled={!hasSelection}
+						disabled={selectedIds.length === 0}
 						onClick={() => clearSelectedLoras()}
 					>
 						Clear
@@ -175,7 +189,7 @@ export function LoraSection(): JSX.Element {
 				</Tooltip>
 			}
 		>
-			<div id={LORA_LIST_ID}>
+			<div id={LORA_LIST_ID} className={styles.listArea}>
 				{rows.length > 0 ? (
 					<ul className={styles.list} aria-label="LoRA library">
 						{rows.map((row) => (
@@ -183,8 +197,9 @@ export function LoraSection(): JSX.Element {
 						))}
 					</ul>
 				) : (
-					<Body1 className={styles.muted}>No LoRAs yet: add files in More options, or find some in Models.</Body1>
+					<Body1 className={styles.muted}>No LoRAs yet: pick one from your LoRA folders, or find some in Models.</Body1>
 				)}
+				<LoraPicker pickedIds={selectedIds} onPick={(loraId) => setLoraSelected(loraId, true)} />
 			</div>
 		</PaneSection>
 	);

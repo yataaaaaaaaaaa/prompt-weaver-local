@@ -408,7 +408,7 @@ describe('scene details', () => {
 		expect(within(within(loras).getByRole('list', { name: STORY_LABELS.sceneLoras })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Ink lines']);
 		expect(within(loras).getByRole('spinbutton', { name: 'Weight of Ink lines' })).toHaveValue('0.5');
 		await user.click(within(loras).getByRole('combobox', { name: 'Add a LoRA' }));
-		await user.click(await screen.findByRole('option', { name: 'Oil paint' }));
+		await user.click(await screen.findByRole('option', { name: /^Oil paint/ }));
 		expect(actions.setSceneLora).toHaveBeenCalledWith(STORY_ID, SCENE_IDS[0], 'oil');
 		fireEvent.keyDown(within(loras).getByRole('spinbutton', { name: 'Weight of Ink lines' }), { key: 'ArrowUp' });
 		expect(actions.setSceneLora).toHaveBeenLastCalledWith(STORY_ID, SCENE_IDS[0], 'ink', 0.55);

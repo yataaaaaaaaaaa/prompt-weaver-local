@@ -119,7 +119,8 @@ describe('LoraSection', () => {
 		seedLibraryActions();
 		renderWithProviders(<LoraSection />);
 
-		expect(screen.getByText('No LoRAs yet: add files in More options, or find some in Models.')).toBeInTheDocument();
+		expect(screen.getByText('No LoRAs yet: pick one from your LoRA folders, or find some in Models.')).toBeInTheDocument();
+		expect(screen.getByRole('combobox', { name: 'Add a LoRA' })).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Clear' })).toBeDisabled();
 	});
 

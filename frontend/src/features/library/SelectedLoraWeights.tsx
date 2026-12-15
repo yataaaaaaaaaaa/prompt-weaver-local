@@ -1,8 +1,10 @@
 // The LoRAs selected for generation with their weights (the Create command bar's LoRA popover): one line per LoRA, the
-// name truncated (full name in a tooltip) and the shared weight field (LoraWeightField). Rows come from the library
+// name truncated (full name in a tooltip), the File missing mark when its file is gone, and the shared weight field
+// (LoraWeightField). Rows come from the library
 // store (useSelectedLoraRows), weights are set through setLoraWeight.
 import { Body1, Caption1, makeStyles, tokens, Tooltip } from '@fluentui/react-components';
 import { useLibraryStore, useSelectedLoraRows } from '../../stores/libraryStore';
+import { LoraFileMissingMark } from './LoraFileMissingMark';
 import { LoraWeightField } from './LoraWeightField';
 
 const useStyles = makeStyles({
@@ -21,6 +23,12 @@ const useStyles = makeStyles({
 		gridColumn: '1 / -1',
 		gridTemplateColumns: 'subgrid',
 		alignItems: 'center',
+		minWidth: 0,
+	},
+	main: {
+		display: 'flex',
+		alignItems: 'center',
+		gap: tokens.spacingHorizontalS,
 		minWidth: 0,
 	},
 	name: {
@@ -45,9 +53,12 @@ export function SelectedLoraWeights(): JSX.Element {
 		<ul className={styles.list} aria-label="Selected LoRAs">
 			{rows.map(({ lora, weight }) => (
 				<li key={lora.id} className={styles.row}>
-					<Tooltip content={lora.name} relationship="inaccessible">
-						<Body1 className={styles.name}>{lora.name}</Body1>
-					</Tooltip>
+					<span className={styles.main}>
+						<Tooltip content={lora.name} relationship="inaccessible">
+							<Body1 className={styles.name}>{lora.name}</Body1>
+						</Tooltip>
+						<LoraFileMissingMark loraId={lora.id} />
+					</span>
 					<LoraWeightField value={weight} name={lora.name} onCommit={(next) => setLoraWeight(lora.id, next)} />
 				</li>
 			))}

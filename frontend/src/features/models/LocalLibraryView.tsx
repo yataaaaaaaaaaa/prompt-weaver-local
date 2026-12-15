@@ -2,8 +2,9 @@
 // provenance (preview, base model, version, trigger words) or a 'Local file' badge, their file path (wrapping between
 // folder names), 'Use' of a checkpoint over its preview, revealed on hover or focus (catalog store
 // applyLibraryCheckpoint: the current model, with 'Go to Create'), 'Use by default' and Remove (danger action, revealed
-// on hover or focus) of a LoRA; and the model folders reported by the backend (catalog
-// store info), shown in the detail panel next to the grids (ModelFolders).
+// on hover or focus) of a LoRA, with the File missing mark when its file is gone; and the model folders reported by the
+// backend (catalog store info) and the LoRA folders the LoRA index scans (LoraFoldersField), shown in the detail panel
+// next to the grids (ModelFolders).
 import { Body1, Button, Checkbox, makeStyles, tokens, Tooltip } from '@fluentui/react-components';
 import { CheckmarkRegular, DeleteRegular } from '@fluentui/react-icons';
 import type { ModelDirs, ModelKind, ModelSource, ModelSpec } from '../../api/types';
@@ -16,6 +17,9 @@ import { GroupHeader } from '../../ui/GroupHeader';
 import { HoverActions } from '../../ui/HoverActions';
 import { PaneSection } from '../../ui/PaneLayout';
 import { useActionClasses } from '../../ui/stateStyles';
+import { LoraFileMissingMark } from '../library/LoraFileMissingMark';
+import { LoraFoldersField } from '../library/LoraFoldersField';
+import { LORA_PICKER_LABELS } from '../library/loraPickerLabels';
 import { BaseModelBadge, LocalFileBadge, SelectedBadge, VersionNameBadge } from './ModelBadges';
 import { ModelEntryCard } from './ModelEntryCard';
 import { RESULT_CARD_MIN_WIDTH } from './ModelResultsGrid';
@@ -74,13 +78,15 @@ function SourceBadges({ source }: { source: ModelSource | null }): JSX.Element {
 
 type LibraryEntryProps = {
 	entry: { name: string; path: string; source: ModelSource | null };
+	/** More badges after the provenance ones. */
+	badges?: JSX.Element;
 	/** The entry's state and actions, in its body. */
 	actions: JSX.Element | null;
 	/** Its everyday action, over the preview (revealed on hover or focus). */
 	previewActions?: JSX.Element;
 };
 
-function LibraryEntry({ entry, actions, previewActions }: LibraryEntryProps): JSX.Element {
+function LibraryEntry({ entry, badges, actions, previewActions }: LibraryEntryProps): JSX.Element {
 	const styles = useStyles();
 	return (
 		<li className={styles.item}>
@@ -88,7 +94,12 @@ function LibraryEntry({ entry, actions, previewActions }: LibraryEntryProps): JS
 				name={entry.name}
 				description={<PathText path={entry.path} />}
 				previewUrl={entry.source?.preview_url ?? null}
-				badges={<SourceBadges source={entry.source} />}
+				badges={
+					<>
+						<SourceBadges source={entry.source} />
+						{badges}
+					</>
+				}
 				previewActions={previewActions}
 			>
 				{entry.source ? <TriggerWords words={entry.source.trigger_words} /> : null}
@@ -124,6 +135,7 @@ function LoraEntry({ row }: { row: LoraRow }): JSX.Element {
 	return (
 		<LibraryEntry
 			entry={lora}
+			badges={<LoraFileMissingMark loraId={lora.id} />}
 			actions={
 				<>
 					<Checkbox label="Use by default" checked={selected} onChange={(_event, data) => setLoraSelected(lora.id, data.checked === true)} />
@@ -146,6 +158,9 @@ function LoraEntry({ row }: { row: LoraRow }): JSX.Element {
 
 /** What the model folders are (behind the info button of their heading). */
 export const MODEL_FOLDERS_INFO = 'Downloads are saved in these folders, and files already there are found and used instead of being downloaded again.';
+/** What the LoRA folders are (behind the info button of their heading). */
+const LORA_FOLDERS_INFO =
+	'The LoRA picker proposes every LoRA file of these folders and their sub-folders, scanned again whenever it opens. Add the folder where you keep your LoRAs.';
 
 /** The model folders of the backend (detail panel of the local library): where the files are looked for and where
  *  downloads go. */
@@ -156,6 +171,8 @@ export function ModelFolders(): JSX.Element {
 		<div className={styles.folderPanel}>
 			<GroupHeader title="Model folders" level={2} info={MODEL_FOLDERS_INFO} />
 			<FolderList modelDirs={modelDirs} />
+			<GroupHeader title={LORA_PICKER_LABELS.folders} level={2} info={LORA_FOLDERS_INFO} />
+			<LoraFoldersField />
 		</div>
 	);
 }

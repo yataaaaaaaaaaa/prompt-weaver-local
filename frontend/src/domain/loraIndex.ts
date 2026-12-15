@@ -2,7 +2,7 @@
 // backend/app/services/lora_index.py) and the library LoRAs outside them, as one list of options, ranked for what is
 // typed and for the selected model; and which library LoRAs name a file that is no longer on disk. Pure; the index
 // lives in src/stores/loraIndexStore.ts, the library in src/stores/libraryStore.ts.
-import type { LoraIndex, LoraIndexEntry, LoRASpec, ModelArchitecture } from '../api/types';
+import type { LoraFolder, LoraIndex, LoraIndexEntry, LoRASpec, ModelArchitecture } from '../api/types';
 import { pathKey } from './paths';
 import { normalizeTextForMatch, rankTextMatch } from './text';
 
@@ -140,4 +140,15 @@ export function rankLoraOptions(
 			left.option.name.localeCompare(right.option.name, undefined, { sensitivity: 'base' }),
 	);
 	return { shown: ranked.slice(0, limit).map((item) => item.option), total: ranked.length };
+}
+
+/** The detail line of an option: its sub-folder ('' at the top of its LoRA folder), 'Library' outside the folders. */
+export function loraOptionDetail(option: Pick<LoraPickerOption, 'subFolder' | 'outsideFolders'>): string {
+	return option.outsideFolders ? 'Library' : option.subFolder;
+}
+
+/** What a LoRA folder holds: how many LoRAs, or that it was not found; the app's own folder says so. */
+export function loraFolderSummary(folder: Pick<LoraFolder, 'builtin' | 'exists' | 'file_count'>): string {
+	const content = folder.exists ? `${folder.file_count} ${folder.file_count === 1 ? 'LoRA' : 'LoRAs'}` : 'Not found';
+	return folder.builtin ? `App folder (downloads land here) · ${content}` : content;
 }

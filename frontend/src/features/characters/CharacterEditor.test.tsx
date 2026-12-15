@@ -1,5 +1,6 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { api } from '../../api/client';
 import { characterImageUrl, outputImageUrl } from '../../api/config';
 import { REFERENCE_DEFAULTS } from '../../api/defaults.gen';
 import type { LoRASpec } from '../../api/types';
@@ -9,6 +10,7 @@ import { useIpAdapterStore } from '../../stores/ipAdapterStore';
 import { useLibraryStore } from '../../stores/libraryStore';
 import { useOutputsStore } from '../../stores/outputsStore';
 import { ALICE_ID, character, characterImage, ipAdapterStatus, READY_SDXL_FACE, REFERENCE_IMAGE_ID, referenceSupport } from '../../test/characterData';
+import { loraIndex, loraIndexEntry } from '../../test/modelLibraryData';
 import { renderWithProviders } from '../../test/render';
 import { CharacterEditor } from './CharacterEditor';
 import { CHARACTER_FOCUS_ATTRIBUTE } from './useCharactersSectionFocus';
@@ -199,31 +201,28 @@ describe('CharacterEditor LoRAs', () => {
 		expect(await openFieldInfo(user, 'LoRAs', group)).toHaveTextContent(/^Character LoRAs apply first/);
 	});
 
-	it('adds a library LoRA from the combobox (filtered by the typed text; present ones not pickable)', async () => {
+	it('adds a LoRA of the LoRA folders or of the library with the LoRA picker (present ones not pickable)', async () => {
+		vi.spyOn(api, 'scanLoras').mockResolvedValue(loraIndex([loraIndexEntry('lina_portrait', { sub_folder: 'characters', architecture: 'sdxl' })]));
 		const { user } = renderEditor(editorState({ form: characterForm({ loras: [{ id: 'a', weight: 1 }] }) }));
 
 		const combobox = screen.getByRole('combobox', { name: 'Add a LoRA' });
 		await user.click(combobox);
 		const listbox = screen.getByRole('listbox');
-		expect(within(listbox).getAllByRole('option').map((option) => option.textContent)).toEqual(['Lora A', 'Lora B']);
-		expect(within(listbox).getByRole('option', { name: 'Lora A' })).toHaveAttribute('aria-disabled', 'true');
+		await waitFor(() => expect(within(listbox).getAllByRole('option')).toHaveLength(3));
+		expect(within(listbox).getAllByRole('option').map((option) => option.textContent)).toEqual(['Lora ALibrary', 'Lora BLibrary', 'lina_portraitcharactersSDXL']);
+		expect(within(listbox).getByRole('option', { name: /^Lora A/ })).toHaveAttribute('aria-disabled', 'true');
 
 		await user.type(combobox, 'b');
-		expect(within(screen.getByRole('listbox')).getAllByRole('option').map((option) => option.textContent)).toEqual(['Lora B']);
-		await user.click(screen.getByRole('option', { name: 'Lora B' }));
-
+		expect(within(screen.getByRole('listbox')).getAllByRole('option').map((option) => option.textContent)).toEqual(['Lora BLibrary']);
+		await user.click(screen.getByRole('option', { name: /^Lora B/ }));
 		expect(actions.addFormLora).toHaveBeenCalledWith('b');
 		expect(combobox).toHaveValue('');
-	});
 
-	it('disables the combobox without library LoRAs', () => {
-		useLibraryStore.setState({ loras: [] });
-		renderEditor();
-
-		const combobox = screen.getByRole('combobox', { name: 'Add a LoRA' });
-		expect(combobox).toBeDisabled();
-		expect(combobox).toHaveAttribute('placeholder', 'No LoRAs in the library');
-		expect(screen.queryByRole('list', { name: 'Character LoRAs' })).not.toBeInTheDocument();
+		// A file of the LoRA folders is put into the library, then added: no file dialog.
+		await user.type(combobox, 'lina');
+		await user.click(screen.getByRole('option', { name: /^lina_portrait/ }));
+		expect(actions.addFormLora).toHaveBeenLastCalledWith('lina-portrait');
+		expect(useLibraryStore.getState().loras.map((lora) => lora.id)).toContain('lina-portrait');
 	});
 });
 
