@@ -91,9 +91,8 @@ describe('LoraPicker', () => {
 
 		await waitFor(() => expect(optionTexts()).toHaveLength(51));
 		expect(optionTexts().at(-1)).toBe('20 more: type to narrow the list');
-		// The ten names holding it first, then the fuzzy matches (pack-06, pack-16...).
 		await user.type(combobox, 'pack-6');
-		expect(optionTexts().slice(0, 10)).toEqual(Array.from({ length: 10 }, (_, index) => `pack-6${index}`));
+		expect(optionTexts()).toEqual(Array.from({ length: 10 }, (_, index) => `pack-6${index}`));
 	});
 
 	it('rescans with Rescan and opens the LoRA folders', async () => {

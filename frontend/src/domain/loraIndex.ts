@@ -4,7 +4,7 @@
 // lives in src/stores/loraIndexStore.ts, the library in src/stores/libraryStore.ts.
 import type { LoraFolder, LoraIndex, LoraIndexEntry, LoRASpec, ModelArchitecture } from '../api/types';
 import { pathKey } from './paths';
-import { normalizeTextForMatch, rankTextMatch } from './text';
+import { FUZZY_MATCH_RANK, normalizeTextForMatch, rankTextMatch } from './text';
 
 /** At most this many options are shown: typing narrows the rest (thousands of LoRAs stay fast). */
 export const LORA_PICKER_LIMIT = 50;
@@ -117,19 +117,22 @@ export type RankedLoraOptions = {
 	total: number;
 };
 
-/** The options matching `query` (its words, in any order, in the name or the sub-folder; fuzzy as a last resort), best
- *  first: the best match, then the LoRAs made for the model's family (unknown ones next, another family's last), then
- *  the recently used, the most used, then by sub-folder and name. An empty query proposes every option in that order. */
+/** The options matching `query` (its words, in any order, in the name or the sub-folder; fuzzy matches only when no
+ *  option matches the words themselves), best first: the best match, then the LoRAs made for the model's family (unknown
+ *  ones next, another family's last), then the recently used, the most used, then by sub-folder and name. An empty query
+ *  proposes every option in that order. */
 export function rankLoraOptions(
 	options: readonly LoraPickerOption[],
 	query: string,
 	{ modelArchitecture, limit = LORA_PICKER_LIMIT }: { modelArchitecture: ModelArchitecture | null; limit?: number },
 ): RankedLoraOptions {
 	const words = normalizeTextForMatch(query).split(' ').filter(Boolean);
-	const ranked = options.flatMap((option) => {
+	const matches = options.flatMap((option) => {
 		const rank = matchRank(option, words);
 		return rank === null ? [] : [{ option, rank, fit: FIT_ORDER[loraFit(option.architecture, modelArchitecture)] }];
 	});
+	const exact = matches.filter((item) => item.rank < FUZZY_MATCH_RANK);
+	const ranked = exact.length > 0 ? exact : matches;
 	ranked.sort(
 		(left, right) =>
 			left.rank - right.rank ||

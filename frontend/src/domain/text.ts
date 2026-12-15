@@ -116,10 +116,13 @@ function isSubsequence(needle: string, text: string): boolean {
 	return false;
 }
 
+/** The rank of a fuzzy match (rankTextMatch): its characters in order only. */
+export const FUZZY_MATCH_RANK = 4;
+
 /** How well a search `needle` (normalizeTextForMatch, not empty) matches a label and its detail, best first: 0 the label
  *  starts with it, 1 a word of the label does (words split at punctuation and case changes), 2 it is in the label, 3 it
- *  is in the detail; with `fuzzy`, 4 its characters appear in order in the label. null: no match. The one search rank of
- *  the app (the command palette, the LoRA picker). */
+ *  is in the detail; with `fuzzy`, FUZZY_MATCH_RANK its characters appear in order in the label. null: no match. The one
+ *  search rank of the app (the command palette, the LoRA picker). */
 export function rankTextMatch(label: string, detail: string, needle: string, { fuzzy = false }: { fuzzy?: boolean } = {}): number | null {
 	const text = normalizeTextForMatch(label);
 	if (text.startsWith(needle)) {
@@ -134,7 +137,7 @@ export function rankTextMatch(label: string, detail: string, needle: string, { f
 	if (normalizeTextForMatch(detail).includes(needle)) {
 		return 3;
 	}
-	return fuzzy && isSubsequence(needle, text) ? 4 : null;
+	return fuzzy && isSubsequence(needle, text) ? FUZZY_MATCH_RANK : null;
 }
 
 /** Case/whitespace-insensitive substring test; an empty needle never matches. */

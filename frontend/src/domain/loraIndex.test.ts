@@ -69,16 +69,20 @@ describe('rankLoraOptions', () => {
 	it('matches the name, its words and the sub-folder, best match first', () => {
 		expect(rank('lina')).toEqual(['lina_portrait']);
 		expect(rank('portrait')).toEqual(['lina_portrait']); // a word of the name
-		expect(rank('art')).toEqual(['pixelArt', 'lina_portrait']); // a word (a case change) before a substring
+		expect(rank('art')).toEqual(['pixelArt']); // a word after a case change
+		expect(rank('trait')).toEqual(['lina_portrait']); // anywhere in the name
 		expect(rank('styles')).toEqual(['pixelArt', 'watercolor_wash']); // the sub-folder
 		expect(rank('anime lina')).toEqual(['lina_portrait']); // every word, in any order
 		expect(rank('anime pixel')).toEqual([]);
 		expect(rank('  LINA  ')).toEqual(['lina_portrait']);
 	});
 
-	it('falls back to a fuzzy match of the name', () => {
+	it('falls back to a fuzzy match of the name when nothing matches the words', () => {
 		expect(rank('wtrclr')).toEqual(['watercolor_wash']);
 		expect(rank('zzz')).toEqual([]);
+		// 'water' is also in order in 'local_detail_tweaker.safetensors' (t-w-e-a-k-e-r . s-a-f-e-t-...): not proposed.
+		const library = loraPickerOptions(loraIndex([WATERCOLOR]), [lora('detail', 'D:\\detail.safetensors', 'local_detail_tweaker.safetensors')]);
+		expect(names(rankLoraOptions(library, 'water', { modelArchitecture: null }).shown)).toEqual(['watercolor_wash']);
 	});
 
 	it('proposes the recently used, then the most used, among equal matches', () => {
@@ -103,10 +107,10 @@ describe('rankLoraOptions', () => {
 		expect(ranked.total).toBe(120);
 		expect(ranked.shown).toHaveLength(LORA_PICKER_LIMIT);
 		expect(ranked.shown[0].name).toBe('lora-000');
-		// The ten names holding it, then the two fuzzy matches.
+		// The ten names holding it (lora-011 and lora-101 only match fuzzily: not proposed).
 		const narrowed = rankLoraOptions(many, 'lora-11', { modelArchitecture: null });
-		expect(names(narrowed.shown)).toEqual([...Array.from({ length: 10 }, (_, index) => `lora-11${index}`), 'lora-011', 'lora-101']);
-		expect(narrowed.total).toBe(12);
+		expect(names(narrowed.shown)).toEqual(Array.from({ length: 10 }, (_, index) => `lora-11${index}`));
+		expect(narrowed.total).toBe(10);
 	});
 });
 
