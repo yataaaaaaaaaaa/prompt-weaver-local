@@ -77,9 +77,10 @@ export function SubPromptRow({ categoryKey, promptKey }: SubPromptRowProps): JSX
 	const textClasses = useStateTextClasses();
 	const accent = useStateAccentClasses();
 	const actions = useActionClasses();
-	const fade = useRevealFade('row', ROW_ACTIONS_WIDTH);
-	// Ephemeral: while the text is edited, the actions step aside (they would cover the end of the editor).
+	// Ephemeral: while the text is edited, the actions step aside (they would cover the end of the editor) and the
+	// editor does not fade under them.
 	const [editing, setEditing] = useState(false);
+	const fade = useRevealFade('row', ROW_ACTIONS_WIDTH, { hidden: editing });
 	const subPrompt = useSubPrompt(categoryKey, promptKey);
 	const visualState = useSubPromptVisualState(categoryKey, promptKey);
 	const inCurrentOutput = useIsSubPromptInCurrentOutput(categoryKey, promptKey);

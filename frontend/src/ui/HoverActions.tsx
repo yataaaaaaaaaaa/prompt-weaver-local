@@ -19,6 +19,8 @@
 //   show, the content they cover fades out under them (the element with useRevealFade(scope, width)), so names and
 //   texts use the whole width at rest. Overlay actions hide every child at rest, pressed toggles included: the host
 //   shows such states itself (e.g. a row's state icon).
+// - Hidden: `hidden` actions are not there at all (whatever their own classes), and the content they would cover does
+//   not fade (useRevealFade's `hidden`): e.g. while that content is being edited, all of it shows.
 // - Without hover (touch screens) the actions are always shown.
 //
 // Atomic Griffel rules (makeStyles, so component tests compute them too): each scope's class hides the container's
@@ -122,10 +124,10 @@ export function revealHostProps(scope: RevealScope, always = false): Record<stri
 export type RevealFadeProps = { className: string; style: CSSProperties; [REVEAL_FADE_ATTRIBUTE]: RevealScope };
 
 /** Props of the content that overlay actions of `scope` cover: it fades out under the last `width` (CSS length) of
- *  its box while they show. Merge `className` with the element's own classes. */
-export function useRevealFade(scope: RevealScope, width: string): RevealFadeProps {
+ *  its box while they show, never while they are `hidden`. Merge `className` with the element's own classes. */
+export function useRevealFade(scope: RevealScope, width: string, { hidden = false }: { hidden?: boolean } = {}): RevealFadeProps {
 	const styles = useFadeStyles();
-	return { className: styles[scope], style: { [FADE_WIDTH_VARIABLE]: width } as CSSProperties, [REVEAL_FADE_ATTRIBUTE]: scope };
+	return { className: hidden ? '' : styles[scope], style: { [FADE_WIDTH_VARIABLE]: width } as CSSProperties, [REVEAL_FADE_ATTRIBUTE]: scope };
 }
 
 export type HoverActionsProps = HTMLAttributes<HTMLDivElement> & {
@@ -161,7 +163,7 @@ export const HoverActions = forwardRef<HTMLDivElement, HoverActionsProps>(functi
 			{...{ [REVEAL_ATTRIBUTE]: scope, [REVEAL_OVERLAY_ATTRIBUTE]: overlay ? '' : undefined }}
 			style={overlayStyle ? { ...overlayStyle, ...style } : style}
 			hidden={hidden}
-			className={mergeClasses(styles.root, styles[scope], overlay ? styles.overlay : styles.inline, hidden && styles.hidden, className)}
+			className={mergeClasses(styles.root, styles[scope], overlay ? styles.overlay : styles.inline, className, hidden && styles.hidden)}
 		>
 			{children}
 		</div>

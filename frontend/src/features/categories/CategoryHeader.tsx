@@ -69,9 +69,10 @@ export function CategoryHeader({ categoryKey, cardState, bodyId, nameRef, onEdit
 	const stateText = useStateTextClasses();
 	const text = useTextStyles();
 	const visuallyHidden = useVisuallyHiddenClass();
-	const fade = useRevealFade('card', CATEGORY_ACTIONS_WIDTH);
-	// Ephemeral: while the name is edited, the commands step aside (they would cover the end of the editor).
+	// Ephemeral: while the name is edited, the commands step aside (they would cover the end of the editor) and the
+	// editor does not fade under them.
 	const [editingName, setEditingName] = useState(false);
+	const fade = useRevealFade('card', CATEGORY_ACTIONS_WIDTH, { hidden: editingName });
 	const name = useCategoriesStore((state) => findCategory(state.categories, categoryKey)?.text);
 	const count = useCategoriesStore((state) => findCategory(state.categories, categoryKey)?.subPrompts.length ?? 0);
 	const renameCategory = useCategoriesStore((state) => state.renameCategory);

@@ -2,8 +2,8 @@
 // negative prompts, tags, story notes, the co-writer's message): a Fluent Textarea that
 // - grows with its text from `minRows` lines up to `maxRows` lines, then scrolls (CSS field-sizing: content between a
 //   minimum and a maximum height counted in lines of its own line height), and takes the whole width it is given;
-// - keeps its vertical grip: once dragged by hand, the height the user set wins and is no longer capped (the text stops
-//   resizing the field);
+// - keeps its vertical grip (shown while the field is hovered or focused: calm at rest): once dragged by hand, the
+//   height the user set wins and is no longer capped (the text stops resizing the field);
 // - opens a large editor on the same text (a Fluent Dialog, LargeTextEditor below): Alt+Enter in the field
 //   (aria-keyshortcuts), or its Expand button over the top end corner, in a strip of the field kept for it (revealed
 //   while the field is hovered or holds the focus: src/ui/HoverActions.tsx, scope 'field'; out of the tab order, so Tab
@@ -36,20 +36,7 @@ import {
 import { ArrowMaximizeRegular } from '@fluentui/react-icons';
 import { forwardRef, useCallback, useEffect, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent } from 'react';
 import { HoverActions, revealHostProps } from './HoverActions';
-
-/** The names and hints of the large editor (one place: the views, the tests and the README use them). */
-export const LARGE_EDITOR_LABELS = {
-	/** The Expand button of a field whose label is `label`. */
-	open: (label: string) => `Open ${label} in a large editor`,
-	tooltip: 'Large editor (Alt+Enter)',
-	done: 'Done',
-	doneHint: 'Done (Ctrl+Enter)',
-	cancel: 'Cancel',
-	cancelHint: 'Cancel: put the text back (Esc)',
-} as const;
-
-/** The key that opens the large editor from the field (aria-keyshortcuts syntax). */
-export const LARGE_EDITOR_KEYS = 'Alt+Enter';
+import { LARGE_EDITOR_KEYS, LARGE_EDITOR_LABELS } from './largeEditorLabels';
 
 /** Alt+Enter alone (no Ctrl, Meta or Shift: AltGr and other shortcuts stay the caller's). */
 function isOpenKey(event: KeyboardEvent): boolean {
@@ -96,6 +83,9 @@ const useStyles = makeStyles({
 		minWidth: 0,
 		minHeight: linesHeight(MIN_ROWS_VARIABLE),
 		maxHeight: linesHeight(MAX_ROWS_VARIABLE),
+		resize: 'none',
+		':hover': { resize: 'vertical' },
+		':focus': { resize: 'vertical' },
 	},
 	// The text wraps before the strip of the Expand button (the field's fill goes on under it).
 	expandable: {
@@ -283,7 +273,7 @@ export const ExpandableTextarea = forwardRef<HTMLTextAreaElement, ExpandableText
 				aria-label={label}
 				aria-keyshortcuts={expandable ? LARGE_EDITOR_KEYS : undefined}
 				rows={minRows}
-				resize="vertical"
+				resize="none"
 				value={value}
 				onChange={change}
 				onKeyDown={handleKeyDown}

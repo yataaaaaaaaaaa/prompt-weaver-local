@@ -9,7 +9,8 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { currentDialog, waitForDialogClose } from '../test/dialogs';
 import { renderWithProviders } from '../test/render';
-import { ExpandableTextarea, LARGE_EDITOR_KEYS, LARGE_EDITOR_LABELS, type ExpandableTextareaProps } from './ExpandableTextarea';
+import { ExpandableTextarea, type ExpandableTextareaProps } from './ExpandableTextarea';
+import { LARGE_EDITOR_KEYS, LARGE_EDITOR_LABELS } from './largeEditorLabels';
 
 type HarnessProps = Partial<Omit<ExpandableTextareaProps, 'value'>> & { initial?: string; field?: boolean };
 

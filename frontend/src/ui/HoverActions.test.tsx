@@ -5,7 +5,7 @@
 // named, focusable and in the accessibility tree at rest. "Revealed" = a rule of the app's style sheets that shows
 // (opacity 1) matches the element (jsdom's computed styles do not follow :focus-within reliably; its selector matching
 // does).
-import { Button, ToggleButton } from '@fluentui/react-components';
+import { Button, makeStyles, ToggleButton } from '@fluentui/react-components';
 import { act, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderWithProviders } from '../test/render';
@@ -163,5 +163,31 @@ describe('HoverActions', () => {
 
 		expect(isRevealed(screen.getByRole('button', { name: 'Skip' }))).toBe(true);
 		expect(fades()).toBe(true);
+	});
+
+	it('hidden actions are not there whatever their own classes, and the content they would cover does not fade', () => {
+		const useOwnStyles = makeStyles({ actions: { display: 'flex' } });
+		function EditedRow(): JSX.Element {
+			const own = useOwnStyles();
+			const fade = useRevealFade('row', '84px', { hidden: true });
+			return (
+				<div {...revealHostProps('row')} style={{ position: 'relative' }}>
+					<input {...fade} aria-label="Sub-prompt" />
+					<HoverActions scope="row" overlay={{}} className={own.actions} hidden data-testid="actions">
+						<Button aria-label="Delete">x</Button>
+					</HoverActions>
+				</div>
+			);
+		}
+		renderWithProviders(<EditedRow />);
+		const editor = screen.getByRole('textbox', { name: 'Sub-prompt' });
+
+		act(() => editor.focus());
+
+		expect(getComputedStyle(screen.getByTestId('actions')).display).toBe('none');
+		const masks = Array.from(document.styleSheets)
+			.flatMap((sheet) => Array.from(sheet.cssRules))
+			.filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule && rule.style.getPropertyValue('mask-image') !== '');
+		expect(masks.some((rule) => editor.matches(rule.selectorText))).toBe(false);
 	});
 });
