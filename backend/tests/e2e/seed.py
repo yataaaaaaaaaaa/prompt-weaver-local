@@ -10,8 +10,9 @@ Civitai publishes for that file), replaced when copied. Then:
 - E2EResetRequest.remove is deleted last (so generated pictures can be removed too);
 - fixtures/models.json lists the model files to create under the model folders: "civitai_file_id" = the bytes of
   that synthetic Civitai file (fake_civitai.file_content: same size and SHA-256 as the catalog publishes, so the app
-  finds it "on disk"), "architecture" = a minimal safetensors header of that family ("sdxl" / "sd15", what
-  diffusion_lora_runtime.checkpoint_inspection reads), else "bytes" filler bytes.
+  finds it "on disk"), "architecture" = a minimal safetensors header of a checkpoint of that family ("sdxl" /
+  "sd15", what diffusion_lora_runtime.checkpoint_inspection reads), "lora_architecture" = a minimal header of a LoRA
+  made for that family (what services/lora_index.py lora_family reads), else "bytes" filler bytes.
 
 Nothing here ever reads or writes outside the given directories.
 """
@@ -66,8 +67,15 @@ def _inside(root: Path, relative: str) -> Path:
     return target
 
 
-def minimal_safetensors(architecture: str) -> bytes:
-    key = ARCHITECTURE_KEYS[architecture]
+# One tensor key per family of a LoRA (sd-scripts names): what services/lora_index.py lora_family looks for.
+LORA_ARCHITECTURE_KEYS = {
+    "sdxl": "lora_unet_input_blocks_4_1_transformer_blocks_0_attn2_to_k.lora_down.weight",
+    "sd15": "lora_unet_down_blocks_0_attentions_0_transformer_blocks_0_attn2_to_k.lora_down.weight",
+}
+
+
+def minimal_safetensors(architecture: str, *, lora: bool = False) -> bytes:
+    key = (LORA_ARCHITECTURE_KEYS if lora else ARCHITECTURE_KEYS)[architecture]
     header = json.dumps({key: {"dtype": "F16", "shape": [1], "data_offsets": [0, 2]}}).encode()
     return struct.pack("<Q", len(header)) + header + b"\x00\x00"
 
@@ -141,6 +149,8 @@ def _model_files(models_root: Path, file_size: int) -> None:
             target.write_bytes(file_content(str(entry["civitai_file_id"]), file_size))
         elif "architecture" in entry:
             target.write_bytes(minimal_safetensors(entry["architecture"]))
+        elif "lora_architecture" in entry:
+            target.write_bytes(minimal_safetensors(entry["lora_architecture"], lora=True))
         else:
             target.write_bytes(b"\x00" * int(entry.get("bytes", 1024)))
 

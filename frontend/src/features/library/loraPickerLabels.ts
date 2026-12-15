@@ -3,7 +3,7 @@
 export const LORA_PICKER_LABELS = {
 	/** The picker (a combobox). */
 	add: 'Add a LoRA',
-	placeholder: 'Add a LoRA: type to search your LoRA folders',
+	placeholder: 'Add a LoRA: type to search',
 	rescan: 'Rescan the LoRA folders',
 	/** The folders button, its popover and the folder list. */
 	folders: 'LoRA folders',

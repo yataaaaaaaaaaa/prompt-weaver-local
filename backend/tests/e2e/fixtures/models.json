@@ -26,5 +26,25 @@
  {
   "path": "loras/sharp_lineart.safetensors",
   "bytes": 4096
+ },
+ {
+  "path": "loras/characters/anime/lina_portrait.safetensors",
+  "lora_architecture": "sdxl"
+ },
+ {
+  "path": "loras/characters/anime/mira_hood.safetensors",
+  "lora_architecture": "sdxl"
+ },
+ {
+  "path": "loras/styles/ink_wash.safetensors",
+  "lora_architecture": "sd15"
+ },
+ {
+  "path": "loras/styles/pixel/pixel_art_xl.safetensors",
+  "lora_architecture": "sdxl"
+ },
+ {
+  "path": "loras/concepts/rainy_night.safetensors",
+  "lora_architecture": "sdxl"
  }
 ]
