@@ -9,8 +9,9 @@
 //   while the field is hovered or holds the focus: src/ui/HoverActions.tsx, scope 'field'; out of the tab order, so Tab
 //   still leaves the field at once).
 // The large editor edits the same value through the same onChange (the field follows every keystroke); Enter adds a
-// line there. Ctrl+Enter or Done closes it, Escape or Cancel closes it and puts back the text it had when it opened;
-// either way the focus goes back to the field, the caret (or the selection) where it was in the large editor.
+// line there. Ctrl+Enter or Done (or a click outside) closes it, Escape or Cancel closes it and puts back the text it had
+// when it opened; either way the focus goes back to the field, the caret (or the selection) where it was in the large
+// editor.
 // A `multiline={false}` field holds one line that wraps (tags, a logline, a flow note: what a text input held): a line
 // break typed or pasted becomes a space, and Enter in its large editor is Done (Enter commits such a field inline).
 // Keys and focus stay the caller's: every key but Alt+Enter reaches `onKeyDown` (the caller's Enter / Escape rules),
