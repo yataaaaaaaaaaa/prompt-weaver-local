@@ -181,3 +181,34 @@ def test_a_file_written_before_the_codex_settings_loads_unchanged(settings_file:
     assert (store.get_token("civitai"), store.codex().path) == (TOKEN, None)
     store.update_codex(path="D:/codex.exe")
     assert store.get_token("civitai") == TOKEN
+
+
+# ---------------------------------------------------------------------------
+# The user's own LoRA folders (same file)
+# ---------------------------------------------------------------------------
+
+
+def test_lora_folders_are_kept_next_to_the_other_settings(store: BackendSettingsStore, settings_file: Path) -> None:
+    assert store.lora_folders() == ()
+    store.set_token("civitai", TOKEN)
+
+    assert store.set_lora_folders([" E:/SD/loras ", "", "F:/more"]) == ("E:/SD/loras", "F:/more")
+    store.update_codex(model="gpt-x")
+
+    assert json.loads(settings_file.read_text(encoding="utf-8")) == {
+        "version": 1,
+        "provider_tokens": {"civitai": TOKEN},
+        "codex": {"model": "gpt-x"},
+        "lora_folders": ["E:/SD/loras", "F:/more"],
+    }
+    assert BackendSettingsStore(settings_file).lora_folders() == ("E:/SD/loras", "F:/more")
+    store.set_lora_folders([])
+    assert "lora_folders" not in json.loads(settings_file.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("value", ["E:/loras", [3, None, " "], {"a": "b"}])
+def test_unusable_lora_folders_read_as_none(settings_file: Path, value: object) -> None:
+    settings_file.parent.mkdir(parents=True, exist_ok=True)
+    settings_file.write_text(json.dumps({"version": 1, "lora_folders": value}), encoding="utf-8")
+
+    assert BackendSettingsStore(settings_file).lora_folders() == ()

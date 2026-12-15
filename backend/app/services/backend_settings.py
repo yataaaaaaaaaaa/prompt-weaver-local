@@ -1,7 +1,8 @@
 """Backend-only settings stored in <data dir>/backend_settings.json (AppPaths.settings_file).
 
-Today: provider API tokens (e.g. the optional Civitai token some downloads require) and the co-writer's Codex settings
-(the path of the codex executable the user set, the model chosen for the co-writer). Rules:
+Today: provider API tokens (e.g. the optional Civitai token some downloads require), the co-writer's Codex settings
+(the path of the codex executable the user set, the model chosen for the co-writer) and the user's own LoRA folders
+(scanned by the LoRA index, services/lora_index.py, besides the app's LoRA folder). Rules:
 - a token is stored once, here; providers read it with get_token(provider_id) when they build a request;
 - its value never leaves the backend: the API only reports token_set (has_token), it is never logged,
   never put in an exception message, and never included in a repr;
@@ -9,8 +10,10 @@ Today: provider API tokens (e.g. the optional Civitai token some downloads requi
   "no settings" (it is rewritten on the next change); a write keeps every other setting of the file;
 - thread-safe (routes run in the threadpool).
 
-File format (version 1; every key optional, files written before the Codex settings existed load unchanged):
-    {"version": 1, "provider_tokens": {"civitai": "<token>"}, "codex": {"path": "C:/.../codex.exe", "model": "gpt-..."}}
+File format (version 1; every key optional, files written before the Codex settings or the LoRA folders existed load
+unchanged):
+    {"version": 1, "provider_tokens": {"civitai": "<token>"}, "codex": {"path": "C:/.../codex.exe", "model": "gpt-..."},
+     "lora_folders": ["E:/SD/loras"]}
 """
 
 from __future__ import annotations
@@ -38,6 +41,7 @@ class CodexSettings:
 class _Settings:
     tokens: dict[str, str]
     codex: CodexSettings
+    lora_folders: tuple[str, ...] = ()
 
 
 def _clean_text(value: Any) -> str | None:
@@ -50,6 +54,7 @@ def _parse(payload: Any) -> _Settings:
         return _Settings(tokens={}, codex=CodexSettings())
     tokens = payload.get("provider_tokens")
     codex = payload.get("codex")
+    lora_folders = payload.get("lora_folders")
     return _Settings(
         tokens={
             provider_id: token.strip()
@@ -59,7 +64,15 @@ def _parse(payload: Any) -> _Settings:
         codex=CodexSettings(path=_clean_text(codex.get("path")), model=_clean_text(codex.get("model")))
         if isinstance(codex, dict)
         else CodexSettings(),
+        lora_folders=_clean_list(lora_folders),
     )
+
+
+def _clean_list(value: Any) -> tuple[str, ...]:
+    """The non-blank strings of a list, stripped, in order (anything else: none)."""
+    if not isinstance(value, list):
+        return ()
+    return tuple(text for text in (_clean_text(item) for item in value) if text)
 
 
 def _payload(settings: _Settings) -> dict[str, Any]:
@@ -67,6 +80,8 @@ def _payload(settings: _Settings) -> dict[str, Any]:
     codex = {key: value for key, value in (("path", settings.codex.path), ("model", settings.codex.model)) if value}
     if codex:
         payload["codex"] = codex
+    if settings.lora_folders:
+        payload["lora_folders"] = list(settings.lora_folders)
     return payload
 
 
@@ -134,3 +149,15 @@ class BackendSettingsStore:
                 codex = replace(codex, model=_clean_text(model))
             self._save(replace(settings, codex=codex))
             return codex
+
+    def lora_folders(self) -> tuple[str, ...]:
+        """The user's own LoRA folders, in order (as set: services/lora_index.py validates them)."""
+        with self._lock:
+            return self._loaded().lora_folders
+
+    def set_lora_folders(self, folders: list[str]) -> tuple[str, ...]:
+        """Replaces the user's LoRA folders (blank entries dropped, whitespace stripped)."""
+        with self._lock:
+            settings = replace(self._loaded(), lora_folders=_clean_list(folders))
+            self._save(settings)
+            return settings.lora_folders

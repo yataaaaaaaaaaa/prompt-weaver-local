@@ -22,6 +22,7 @@ from .image_library import ImageLibraryService
 from .ip_adapters import IpAdapterService
 from .legacy_state import LegacyStateService
 from .local_models import LocalModelFiles
+from .lora_index import LoraIndexService
 from .model_catalog import ModelCatalogService
 from .model_installs import ModelInstallService
 from .model_providers import ImageProviderRegistry, ModelProviderRegistry
@@ -46,6 +47,7 @@ class AppServices:
     settings: BackendSettingsStore
     downloads: DownloadManager
     verifier: FileVerifier
+    loras: LoraIndexService
     catalog: ModelCatalogService
     installs: ModelInstallService
     images: ImageLibraryService
@@ -85,7 +87,8 @@ def build_services(
     local_files = LocalModelFiles(paths=paths, hashes=hashes)
     downloads = DownloadManager(tasks=tasks, client_factory=http_client_factory)
     verifier = FileVerifier(hashes=hashes, tasks=tasks)
-    catalog = ModelCatalogService(paths=paths, providers=providers, local_files=local_files, settings=settings)
+    loras = LoraIndexService(paths=paths, settings=settings)
+    catalog = ModelCatalogService(paths=paths, providers=providers, local_files=local_files, settings=settings, loras=loras)
     characters = CharacterStore(paths=paths, outputs=outputs, http_client_factory=http_client_factory)
     aux_files = AuxModelFiles(paths=paths, local_files=local_files, downloads=downloads, verifier=verifier)
     ip_adapters = IpAdapterService(paths=paths, local_files=local_files, downloads=downloads, files=aux_files)
@@ -99,6 +102,7 @@ def build_services(
         characters=characters,
         ip_adapters=ip_adapters,
         stories=stories,
+        lora_usage=loras,
     )
     return AppServices(
         paths=paths,
@@ -110,6 +114,7 @@ def build_services(
         settings=settings,
         downloads=downloads,
         verifier=verifier,
+        loras=loras,
         catalog=catalog,
         installs=ModelInstallService(providers=providers, local_files=local_files, downloads=downloads),
         images=ImageLibraryService(

@@ -743,14 +743,17 @@ class ModelLibraryInfo(ApiModel):
 
 
 class LocalModelFile(ApiModel):
-    """A model file in the model folder of its kind (GET /api/models/local)."""
+    """A model file in the model folder of its kind, a LoRA in any LoRA folder (GET /api/models/local)."""
 
     kind: ModelKind
-    name: str = Field(description="Path inside the kind's folder, '/'-separated (e.g. 'sdxl/ponyRealism_V22.safetensors').")
+    name: str = Field(
+        description="Path inside the kind's folder (a LoRA's: inside its LoRA folder), '/'-separated (e.g. "
+        "'sdxl/ponyRealism_V22.safetensors')."
+    )
     path: str
     architecture: ModelArchitecture | None = Field(
         description="Pipeline family a checkpoint loads as (diffusion_lora_runtime pipeline_architecture, read from its "
-        "header); null for LoRAs and embeddings."
+        "header), the family a LoRA was made for (LoraIndexEntry.architecture); null for embeddings and when unknown."
     )
 
 
@@ -758,6 +761,75 @@ class LocalModelIndex(ApiModel):
     """The model files on disk, by kind (checkpoint, LoRA, embedding) then name."""
 
     models: list[LocalModelFile]
+
+
+# ---------------------------------------------------------------------------
+# LoRA index: the LoRA files of the LoRA folders (services/lora_index.py)
+# ---------------------------------------------------------------------------
+
+
+class LoraFolder(ApiModel):
+    """A folder the LoRA index scans (sub-folders included)."""
+
+    path: str
+    builtin: bool = Field(
+        description="The app's own LoRA folder (the model folder of LoRAs: downloads land there); always scanned, "
+        "never removed. The others are the user's (LoraFoldersUpdate)."
+    )
+    exists: bool
+    file_count: int = Field(description="LoRA files indexed in it (sub-folders included).")
+
+
+class LoraIndexEntry(ApiModel):
+    """A LoRA file found in a LoRA folder. What is read from the file (today its family) is re-read only when the file
+    or one of its companion files (same name, other extension: `x.civitai.info`, `x.json`, `x.txt`, ...) changed."""
+
+    path: str
+    name: str = Field(description="The file name without its extension ('lina_portrait').")
+    file_name: str
+    folder: str = Field(description="The LoraFolder.path it was found in.")
+    sub_folder: str = Field(
+        description="Its folder inside `folder`, '/'-separated ('' at the top, 'characters/anime'): the grouping hint."
+    )
+    size_bytes: int
+    modified_at: datetime
+    architecture: ModelArchitecture | None = Field(
+        description="The family the LoRA was made for, read from its tensor names (services/lora_index.py "
+        "lora_family); null when nothing tells (a pickle .pt / .bin, another family)."
+    )
+    use_count: int = Field(description="Generations that used it (since it was indexed).")
+    last_used_at: datetime | None
+
+
+class LoraIndex(ApiModel):
+    """The LoRA files of every LoRA folder (POST /api/loras/scan)."""
+
+    folders: list[LoraFolder]
+    entries: list[LoraIndexEntry] = Field(description="By sub-folder then name (case-insensitive), folder by folder.")
+    missing_paths: list[str] = Field(description="The LoraScanRequest.check_paths that are not on disk.")
+    model_architecture: ModelArchitecture | None = Field(
+        description="The family of LoraScanRequest.model_path (null without one, or when unknown)."
+    )
+    scanned_at: datetime
+    read_count: int = Field(description="Files read by this scan (new or changed since the last one); 0: only stats.")
+    duration_ms: int
+
+
+class LoraScanRequest(ApiModel):
+    """POST /api/loras/scan: scan the LoRA folders (stat-based: unchanged files are not read again) and answer what the
+    LoRA picker needs."""
+
+    check_paths: list[str] = Field(
+        default=[], description="Paths to check on disk (the library's LoRAs): the missing ones are answered."
+    )
+    model_path: str | None = Field(default=None, description="The selected checkpoint: its family is answered.")
+
+
+class LoraFoldersUpdate(ApiModel):
+    """PUT /api/loras/folders: the user's own LoRA folders (absolute paths of existing folders), in order. The app's
+    own LoRA folder is always scanned and needs no entry."""
+
+    folders: list[str]
 
 
 class ProviderTokenUpdate(ApiModel):

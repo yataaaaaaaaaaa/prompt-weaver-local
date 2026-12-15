@@ -16,6 +16,7 @@ from app.schemas import ModelKind, ModelProviderInfo, ModelSearchQuery, RemoteFi
 from app.services.backend_settings import BackendSettingsStore
 from app.services.file_hashes import FileHashCache
 from app.services.local_models import LocalModelFiles
+from app.services.lora_index import LoraIndexService
 from app.services.model_catalog import ModelCatalogService, TokenNotSupportedError
 from app.services.model_providers import ModelProviderRegistry, ProviderNotFoundError, UnknownProviderError
 from app.services.model_providers.civitai import CIVITAI_API_URL, CivitaiProvider
@@ -356,7 +357,8 @@ def catalog(app_paths: AppPaths, fake_http: FakeHttp) -> ModelCatalogService:
     settings = BackendSettingsStore(app_paths.settings_file)
     providers = ModelProviderRegistry([CivitaiProvider(client_factory=fake_http.client_factory, settings=settings)])
     local_files = LocalModelFiles(paths=app_paths, hashes=FileHashCache(app_paths.cache_dir / "file_hashes.json"))
-    return ModelCatalogService(paths=app_paths, providers=providers, local_files=local_files, settings=settings)
+    loras = LoraIndexService(paths=app_paths, settings=settings)
+    return ModelCatalogService(paths=app_paths, providers=providers, local_files=local_files, settings=settings, loras=loras)
 
 
 def test_service_annotates_every_version_and_file(

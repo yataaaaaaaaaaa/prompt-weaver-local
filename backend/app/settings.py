@@ -64,6 +64,9 @@ class AppPaths(BaseModel):
     cache_dir: Path
     # Downscaled copies of the output pictures (services/outputs.py thumbnail_path), derived data inside cache_dir.
     output_thumbnails_dir: Path
+    # The LoRA index (services/lora_index.py): what was read from each LoRA file and its use, derived data inside
+    # cache_dir.
+    lora_index_file: Path
     # Image library favorites (services/image_favorites.py).
     image_favorites_file: Path
     # Characters (services/characters.py): characters_file + one PNG per character image in character_images_dir.
@@ -111,6 +114,7 @@ class AppPaths(BaseModel):
             settings_file=root / "backend_settings.json",
             cache_dir=root / "cache",
             output_thumbnails_dir=root / "cache" / "output_thumbnails",
+            lora_index_file=root / "cache" / "lora_index.json",
             image_favorites_file=root / "image_favorites.json",
             characters_dir=root / "characters",
             characters_file=root / "characters" / "characters.json",

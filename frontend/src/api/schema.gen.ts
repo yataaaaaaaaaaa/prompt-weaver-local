@@ -652,6 +652,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/loras/folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Lora Folders
+         * @description Sets the user's own LoRA folders; answers every folder the index scans (the app's LoRA folder first).
+         */
+        put: operations["set_lora_folders_api_loras_folders_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/loras/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Scan Loras
+         * @description Scans the LoRA folders (only new or changed files are read) and answers every LoRA file, which of
+         *     `check_paths` are missing and the family of `model_path`.
+         */
+        post: operations["scan_loras_api_loras_scan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/models/info": {
         parameters: {
             query?: never;
@@ -4275,12 +4316,12 @@ export interface components {
         };
         /**
          * LocalModelFile
-         * @description A model file in the model folder of its kind (GET /api/models/local).
+         * @description A model file in the model folder of its kind, a LoRA in any LoRA folder (GET /api/models/local).
          */
         LocalModelFile: {
             /**
              * Architecture
-             * @description Pipeline family a checkpoint loads as (diffusion_lora_runtime pipeline_architecture, read from its header); null for LoRAs and embeddings.
+             * @description Pipeline family a checkpoint loads as (diffusion_lora_runtime pipeline_architecture, read from its header), the family a LoRA was made for (LoraIndexEntry.architecture); null for embeddings and when unknown.
              */
             architecture: ("sd15" | "sdxl") | null;
             /**
@@ -4290,7 +4331,7 @@ export interface components {
             kind: "checkpoint" | "lora" | "embedding";
             /**
              * Name
-             * @description Path inside the kind's folder, '/'-separated (e.g. 'sdxl/ponyRealism_V22.safetensors').
+             * @description Path inside the kind's folder (a LoRA's: inside its LoRA folder), '/'-separated (e.g. 'sdxl/ponyRealism_V22.safetensors').
              */
             name: string;
             /** Path */
@@ -4303,6 +4344,133 @@ export interface components {
         LocalModelIndex: {
             /** Models */
             models: components["schemas"]["LocalModelFile"][];
+        };
+        /**
+         * LoraFolder
+         * @description A folder the LoRA index scans (sub-folders included).
+         */
+        LoraFolder: {
+            /**
+             * Builtin
+             * @description The app's own LoRA folder (the model folder of LoRAs: downloads land there); always scanned, never removed. The others are the user's (LoraFoldersUpdate).
+             */
+            builtin: boolean;
+            /** Exists */
+            exists: boolean;
+            /**
+             * File Count
+             * @description LoRA files indexed in it (sub-folders included).
+             */
+            file_count: number;
+            /** Path */
+            path: string;
+        };
+        /**
+         * LoraFoldersUpdate
+         * @description PUT /api/loras/folders: the user's own LoRA folders (absolute paths of existing folders), in order. The app's
+         *     own LoRA folder is always scanned and needs no entry.
+         */
+        LoraFoldersUpdate: {
+            /** Folders */
+            folders: string[];
+        };
+        /**
+         * LoraIndex
+         * @description The LoRA files of every LoRA folder (POST /api/loras/scan).
+         */
+        LoraIndex: {
+            /** Duration Ms */
+            duration_ms: number;
+            /**
+             * Entries
+             * @description By sub-folder then name (case-insensitive), folder by folder.
+             */
+            entries: components["schemas"]["LoraIndexEntry"][];
+            /** Folders */
+            folders: components["schemas"]["LoraFolder"][];
+            /**
+             * Missing Paths
+             * @description The LoraScanRequest.check_paths that are not on disk.
+             */
+            missing_paths: string[];
+            /**
+             * Model Architecture
+             * @description The family of LoraScanRequest.model_path (null without one, or when unknown).
+             */
+            model_architecture: ("sd15" | "sdxl") | null;
+            /**
+             * Read Count
+             * @description Files read by this scan (new or changed since the last one); 0: only stats.
+             */
+            read_count: number;
+            /**
+             * Scanned At
+             * Format: date-time
+             */
+            scanned_at: string;
+        };
+        /**
+         * LoraIndexEntry
+         * @description A LoRA file found in a LoRA folder. What is read from the file (today its family) is re-read only when the file
+         *     or one of its companion files (same name, other extension: `x.civitai.info`, `x.json`, `x.txt`, ...) changed.
+         */
+        LoraIndexEntry: {
+            /**
+             * Architecture
+             * @description The family the LoRA was made for, read from its tensor names (services/lora_index.py lora_family); null when nothing tells (a pickle .pt / .bin, another family).
+             */
+            architecture: ("sd15" | "sdxl") | null;
+            /** File Name */
+            file_name: string;
+            /**
+             * Folder
+             * @description The LoraFolder.path it was found in.
+             */
+            folder: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+            /**
+             * Name
+             * @description The file name without its extension ('lina_portrait').
+             */
+            name: string;
+            /** Path */
+            path: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Sub Folder
+             * @description Its folder inside `folder`, '/'-separated ('' at the top, 'characters/anime'): the grouping hint.
+             */
+            sub_folder: string;
+            /**
+             * Use Count
+             * @description Generations that used it (since it was indexed).
+             */
+            use_count: number;
+        };
+        /**
+         * LoraScanRequest
+         * @description POST /api/loras/scan: scan the LoRA folders (stat-based: unchanged files are not read again) and answer what the
+         *     LoRA picker needs.
+         */
+        LoraScanRequest: {
+            /**
+             * Check Paths
+             * @description Paths to check on disk (the library's LoRAs): the missing ones are answered.
+             * @default []
+             */
+            check_paths: string[];
+            /**
+             * Model Path
+             * @description The selected checkpoint: its family is answered.
+             */
+            model_path?: string | null;
         };
         /**
          * LoraWeight
@@ -7376,6 +7544,70 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_lora_folders_api_loras_folders_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoraFoldersUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description A folder that is not a full path or does not exist */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    scan_loras_api_loras_scan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoraScanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoraIndex"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import logging
 import threading
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -106,6 +107,12 @@ class StoryScenes(Protocol):
     def add_variant(self, story_id: str, scene_id: str, output_id: str) -> Story: ...
 
 
+class LoraUsage(Protocol):
+    """Where the LoRA files of each generation are counted (services/lora_index.py LoraIndexService)."""
+
+    def record_use(self, paths: Iterable[str]) -> None: ...
+
+
 class GenerationFailed(RuntimeError):
     """Runtime/model/LoRA/prompt-resolution error (HTTP 409)."""
 
@@ -154,10 +161,12 @@ class GenerationService:
         characters: CharacterLookup | None = None,
         ip_adapters: IpAdapterResolver | None = None,
         stories: StoryScenes | None = None,
+        lora_usage: LoraUsage | None = None,
     ) -> None:
         """The generator is created lazily on first use (importing torch takes ~25 s). `characters` / `ip_adapters`
         (wired by services/container.py) serve GenerateRequest.character_id: without `characters` a request naming a
-        character fails, without `ip_adapters` its reference images are not applied (OutputReference.reason)."""
+        character fails, without `ip_adapters` its reference images are not applied (OutputReference.reason).
+        `lora_usage` counts the LoRA files of every saved output (edits included)."""
         self._paths = paths
         self._outputs = outputs
         self._tasks = tasks
@@ -165,6 +174,7 @@ class GenerationService:
         self._characters = characters
         self._ip_adapters = ip_adapters
         self._stories = stories
+        self._lora_usage = lora_usage
         self._generator: GeneratorPort | None = None
         self._generator_lock = threading.Lock()
         # Serializes output id allocation + save so concurrent requests never share an id.
@@ -299,12 +309,23 @@ class GenerationService:
         }
         try:
             with self._save_lock:
-                return self._outputs.save(result.image, {"output_id": self._outputs.next_id(), **metadata})
+                record = self._outputs.save(result.image, {"output_id": self._outputs.next_id(), **metadata})
         except Exception as exc:
             logger.exception("Saving the generated output failed")
             message = f"Saving the output failed: {exc}"
             self._publish("error", message)
             raise GenerationFailed(message) from exc
+        self._record_lora_use(request)
+        return record
+
+    def _record_lora_use(self, request: GenerateRequest) -> None:
+        """Counts the request's LoRA files (never fails the generation: the count only ranks the LoRA picker)."""
+        if self._lora_usage is None or not request.loras:
+            return
+        try:
+            self._lora_usage.record_use(spec.path for spec in request.loras)
+        except Exception:
+            logger.warning("Could not count the LoRAs of a generation", exc_info=True)
 
     def cancel(self) -> None:
         """Cancel the running generation (no-op when the generator was never created)."""

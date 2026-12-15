@@ -6749,7 +6749,7 @@
         "type": "object"
       },
       "LocalModelFile": {
-        "description": "A model file in the model folder of its kind (GET /api/models/local).",
+        "description": "A model file in the model folder of its kind, a LoRA in any LoRA folder (GET /api/models/local).",
         "properties": {
           "architecture": {
             "anyOf": [
@@ -6764,7 +6764,7 @@
                 "type": "null"
               }
             ],
-            "description": "Pipeline family a checkpoint loads as (diffusion_lora_runtime pipeline_architecture, read from its header); null for LoRAs and embeddings.",
+            "description": "Pipeline family a checkpoint loads as (diffusion_lora_runtime pipeline_architecture, read from its header), the family a LoRA was made for (LoraIndexEntry.architecture); null for embeddings and when unknown.",
             "title": "Architecture"
           },
           "kind": {
@@ -6777,7 +6777,7 @@
             "type": "string"
           },
           "name": {
-            "description": "Path inside the kind's folder, '/'-separated (e.g. 'sdxl/ponyRealism_V22.safetensors').",
+            "description": "Path inside the kind's folder (a LoRA's: inside its LoRA folder), '/'-separated (e.g. 'sdxl/ponyRealism_V22.safetensors').",
             "title": "Name",
             "type": "string"
           },
@@ -6810,6 +6810,235 @@
           "models"
         ],
         "title": "LocalModelIndex",
+        "type": "object"
+      },
+      "LoraFolder": {
+        "description": "A folder the LoRA index scans (sub-folders included).",
+        "properties": {
+          "builtin": {
+            "description": "The app's own LoRA folder (the model folder of LoRAs: downloads land there); always scanned, never removed. The others are the user's (LoraFoldersUpdate).",
+            "title": "Builtin",
+            "type": "boolean"
+          },
+          "exists": {
+            "title": "Exists",
+            "type": "boolean"
+          },
+          "file_count": {
+            "description": "LoRA files indexed in it (sub-folders included).",
+            "title": "File Count",
+            "type": "integer"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "builtin",
+          "exists",
+          "file_count"
+        ],
+        "title": "LoraFolder",
+        "type": "object"
+      },
+      "LoraFoldersUpdate": {
+        "description": "PUT /api/loras/folders: the user's own LoRA folders (absolute paths of existing folders), in order. The app's\nown LoRA folder is always scanned and needs no entry.",
+        "properties": {
+          "folders": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Folders",
+            "type": "array"
+          }
+        },
+        "required": [
+          "folders"
+        ],
+        "title": "LoraFoldersUpdate",
+        "type": "object"
+      },
+      "LoraIndex": {
+        "description": "The LoRA files of every LoRA folder (POST /api/loras/scan).",
+        "properties": {
+          "duration_ms": {
+            "title": "Duration Ms",
+            "type": "integer"
+          },
+          "entries": {
+            "description": "By sub-folder then name (case-insensitive), folder by folder.",
+            "items": {
+              "$ref": "#/components/schemas/LoraIndexEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "folders": {
+            "items": {
+              "$ref": "#/components/schemas/LoraFolder"
+            },
+            "title": "Folders",
+            "type": "array"
+          },
+          "missing_paths": {
+            "description": "The LoraScanRequest.check_paths that are not on disk.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Paths",
+            "type": "array"
+          },
+          "model_architecture": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sd15",
+                  "sdxl"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The family of LoraScanRequest.model_path (null without one, or when unknown).",
+            "title": "Model Architecture"
+          },
+          "read_count": {
+            "description": "Files read by this scan (new or changed since the last one); 0: only stats.",
+            "title": "Read Count",
+            "type": "integer"
+          },
+          "scanned_at": {
+            "format": "date-time",
+            "title": "Scanned At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "folders",
+          "entries",
+          "missing_paths",
+          "model_architecture",
+          "scanned_at",
+          "read_count",
+          "duration_ms"
+        ],
+        "title": "LoraIndex",
+        "type": "object"
+      },
+      "LoraIndexEntry": {
+        "description": "A LoRA file found in a LoRA folder. What is read from the file (today its family) is re-read only when the file\nor one of its companion files (same name, other extension: `x.civitai.info`, `x.json`, `x.txt`, ...) changed.",
+        "properties": {
+          "architecture": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sd15",
+                  "sdxl"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The family the LoRA was made for, read from its tensor names (services/lora_index.py lora_family); null when nothing tells (a pickle .pt / .bin, another family).",
+            "title": "Architecture"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "folder": {
+            "description": "The LoraFolder.path it was found in.",
+            "title": "Folder",
+            "type": "string"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "modified_at": {
+            "format": "date-time",
+            "title": "Modified At",
+            "type": "string"
+          },
+          "name": {
+            "description": "The file name without its extension ('lina_portrait').",
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "sub_folder": {
+            "description": "Its folder inside `folder`, '/'-separated ('' at the top, 'characters/anime'): the grouping hint.",
+            "title": "Sub Folder",
+            "type": "string"
+          },
+          "use_count": {
+            "description": "Generations that used it (since it was indexed).",
+            "title": "Use Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "name",
+          "file_name",
+          "folder",
+          "sub_folder",
+          "size_bytes",
+          "modified_at",
+          "architecture",
+          "use_count",
+          "last_used_at"
+        ],
+        "title": "LoraIndexEntry",
+        "type": "object"
+      },
+      "LoraScanRequest": {
+        "description": "POST /api/loras/scan: scan the LoRA folders (stat-based: unchanged files are not read again) and answer what the\nLoRA picker needs.",
+        "properties": {
+          "check_paths": {
+            "default": [],
+            "description": "Paths to check on disk (the library's LoRAs): the missing ones are answered.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Check Paths",
+            "type": "array"
+          },
+          "model_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The selected checkpoint: its family is answered.",
+            "title": "Model Path"
+          }
+        },
+        "title": "LoraScanRequest",
         "type": "object"
       },
       "LoraWeight-Input": {
@@ -11983,6 +12212,87 @@
         "summary": "Install Ip Adapter",
         "tags": [
           "ip-adapters"
+        ]
+      }
+    },
+    "/api/loras/folders": {
+      "put": {
+        "description": "Sets the user's own LoRA folders; answers every folder the index scans (the app's LoRA folder first).",
+        "operationId": "set_lora_folders_api_loras_folders_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoraFoldersUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response Set Lora Folders Api Loras Folders Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "A folder that is not a full path or does not exist"
+          }
+        },
+        "summary": "Set Lora Folders",
+        "tags": [
+          "loras"
+        ]
+      }
+    },
+    "/api/loras/scan": {
+      "post": {
+        "description": "Scans the LoRA folders (only new or changed files are read) and answers every LoRA file, which of\n`check_paths` are missing and the family of `model_path`.",
+        "operationId": "scan_loras_api_loras_scan_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoraScanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoraIndex"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Scan Loras",
+        "tags": [
+          "loras"
         ]
       }
     },

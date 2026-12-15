@@ -3,7 +3,8 @@ the local copies LocalModelFiles already knows about), and provider API tokens.
 
 - info(): every registered provider's ModelProviderInfo + the model folders (AppPaths.model_dirs()).
 - local_models(kind): the model files on disk (MODEL_FILE_SUFFIXES in the folder of their kind, sub-folders included),
-  each checkpoint with the pipeline family the runtime loads it as (pipeline_architecture: reads its header only).
+  each checkpoint with the pipeline family the runtime loads it as (pipeline_architecture: reads its header only); the
+  LoRAs are the LoRA index's (services/lora_index.py: every LoRA folder, each LoRA with the family it was made for).
 - search / get_version / find_by_hash: delegate to the provider, then set RemoteFile.local_path with
   LocalModelFiles.known_path(model.kind, file) (cheap: never hashes, so searching stays fast). find_by_hash accepts
   short provider hashes too (normalize_file_hash): the image library resolves the AutoV2 / AutoV3 hashes of images.
@@ -32,6 +33,7 @@ from ..settings import MODEL_FILE_SUFFIXES, MODEL_KIND_SUBDIRS, AppPaths
 from .backend_settings import BackendSettingsStore
 from .file_hashes import normalize_file_hash
 from .local_models import LocalModelFiles
+from .lora_index import LoraIndexService
 from .model_providers import ModelProviderRegistry
 from .runtime_adapter import pipeline_architecture
 
@@ -48,11 +50,13 @@ class ModelCatalogService:
         providers: ModelProviderRegistry,
         local_files: LocalModelFiles,
         settings: BackendSettingsStore,
+        loras: LoraIndexService,
     ) -> None:
         self._paths = paths
         self._providers = providers
         self._local_files = local_files
         self._settings = settings
+        self._loras = loras
 
     def info(self) -> ModelLibraryInfo:
         return ModelLibraryInfo(
@@ -67,6 +71,8 @@ class ModelCatalogService:
         return LocalModelIndex(models=[model for each in kinds for model in self._local_files_of(each)])
 
     def _local_files_of(self, kind: ModelKind) -> list[LocalModelFile]:
+        if kind == "lora":
+            return self._loras.local_files()
         folder = self._paths.model_dir(kind)
         found: list[LocalModelFile] = []
         for root, _dirnames, filenames in os.walk(folder):

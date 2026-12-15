@@ -3,8 +3,9 @@
 Two parts:
 - the runtime's torch-free API the services use, re-exported from here (importing it never loads torch: the runtime
   resolves its heavy names lazily): the OpenPose skeleton and its renderer, the canvas masks, the edit, ControlNet and
-  IP-Adapter requests, the annotators (onnxruntime is imported on the first detection), the inline LoRA syntax and the
-  checkpoint family detection; and the skeleton exported to the frontend (PoseSkeletonDefaults);
+  IP-Adapter requests, the annotators (onnxruntime is imported on the first detection), the inline LoRA syntax, the
+  checkpoint family detection and the safetensors tensor names (read from the header: the LoRA index tells a LoRA's
+  family from them); and the skeleton exported to the frontend (PoseSkeletonDefaults);
 - the generator (GeneratorPort over DiffusionGenerator, whose runtime classes load torch): its runtime names are
   imported by create_runtime_generator on the first generation (factory._default_generator_factory), and the
   annotators by create_runtime_annotators on the first detection. Tests never create them; they inject fakes.
@@ -17,7 +18,7 @@ from typing import TYPE_CHECKING
 
 from diffusion_lora_runtime.annotators import AnnotatorError, FaceBox, FaceDetector, PoseEstimator, PoseFigure
 from diffusion_lora_runtime.canvas import mask_from_ellipse, mask_from_strokes
-from diffusion_lora_runtime.checkpoint_inspection import pipeline_architecture
+from diffusion_lora_runtime.checkpoint_inspection import SafetensorsHeaderError, pipeline_architecture, read_safetensors_keys
 from diffusion_lora_runtime.openpose import BODY_COLORS, BODY_KEYPOINT_NAMES, BODY_LIMBS, render_openpose
 from diffusion_lora_runtime.prompt_lora import PromptLoRAResolutionError, extract_prompt_lora_specs, strip_prompt_lora_tags
 from diffusion_lora_runtime.schemas import (
@@ -58,12 +59,14 @@ __all__ = [
     "PoseSkeletonDefaults",
     "RuntimeAnnotators",
     "RuntimeGenerator",
+    "SafetensorsHeaderError",
     "create_runtime_annotators",
     "create_runtime_generator",
     "extract_prompt_lora_specs",
     "mask_from_ellipse",
     "mask_from_strokes",
     "pipeline_architecture",
+    "read_safetensors_keys",
     "render_openpose",
     "strip_prompt_lora_tags",
 ]

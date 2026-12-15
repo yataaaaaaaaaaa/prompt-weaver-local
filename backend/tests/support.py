@@ -53,6 +53,7 @@ from app.services.ip_adapters import (
     ip_adapter_file,
 )
 from app.services.local_models import LocalModelFiles
+from app.services.lora_index import LoraIndexService
 from app.services.model_catalog import ModelCatalogService
 from app.services.model_providers import (
     DownloadSource,
@@ -693,11 +694,13 @@ def image_library_service(paths: AppPaths, models: StubProvider, images: StubIma
     """The service over the stub providers, the real catalog (local files on the temp model folders) and real
     favorites on the temp data dir."""
     registry = ModelProviderRegistry([models])
+    settings = BackendSettingsStore(paths.settings_file)
     catalog = ModelCatalogService(
         paths=paths,
         providers=registry,
         local_files=LocalModelFiles(paths=paths, hashes=FileHashCache(paths.cache_dir / FILE_HASH_CACHE_NAME)),
-        settings=BackendSettingsStore(paths.settings_file),
+        settings=settings,
+        loras=LoraIndexService(paths=paths, settings=settings),
     )
     return ImageLibraryService(
         model_providers=registry,
