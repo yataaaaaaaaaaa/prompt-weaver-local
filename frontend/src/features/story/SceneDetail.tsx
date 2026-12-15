@@ -2,14 +2,16 @@
 // the heading, Close / Escape back to its card) with, top to bottom, its picture and variants (SceneIllustration), its
 // title and text (saved when the edit is done), its flow notes (beat, shot, setting, mood: plan the story, never part
 // of the prompt), its prompt (ScenePromptFields), then Duplicate and Delete. With nothing selected it says what to do.
-// Thin view over the story store; the drafts of the fields are the only local state.
-import { Field, Input, makeStyles, Textarea, tokens } from '@fluentui/react-components';
+// Thin view over the story store; the drafts of the fields are the only local state. The text and the flow notes are
+// the app's text field (src/ui/ExpandableTextarea.tsx: they grow with their text; a flow note is one line that wraps).
+import { Field, Input, makeStyles, tokens } from '@fluentui/react-components';
 import type { ScenePatch } from '../../api/types';
 import { BookOpenRegular, CursorClickRegular } from '@fluentui/react-icons';
 import type { Scene, Story } from '../../api/types';
 import { selectSelectedScene, selectSelectedStory, useStoryStore } from '../../stores/storyStore';
 import { DetailPanel } from '../../ui/DetailPanel';
 import { EmptyState } from '../../ui/EmptyState';
+import { ExpandableTextarea } from '../../ui/ExpandableTextarea';
 import { PaneSection } from '../../ui/PaneLayout';
 import { DeleteSceneButton, DuplicateSceneButton } from './SceneActions';
 import { SceneIllustration } from './SceneIllustration';
@@ -18,9 +20,6 @@ import { STORY_LABELS } from './storyLabels';
 import { useCommitField } from './useCommitField';
 
 const useStyles = makeStyles({
-	text: {
-		minHeight: '144px',
-	},
 	footer: {
 		display: 'flex',
 		gap: tokens.spacingHorizontalS,
@@ -49,7 +48,7 @@ function FlowNote({ story, scene, field, label, placeholder }: { story: Story; s
 	});
 	return (
 		<Field label={label}>
-			<Input {...props} placeholder={placeholder} />
+			<ExpandableTextarea {...props} label={label} multiline={false} minRows={1} maxRows={6} placeholder={placeholder} />
 		</Field>
 	);
 }
@@ -80,7 +79,7 @@ function SceneEditor({ story, scene }: { story: Story; scene: Scene }): JSX.Elem
 					<Input {...title} />
 				</Field>
 				<Field label={STORY_LABELS.sceneText}>
-					<Textarea {...text} className={styles.text} resize="vertical" placeholder="What happens in this scene?" />
+					<ExpandableTextarea {...text} label={STORY_LABELS.sceneText} minRows={6} maxRows={20} placeholder="What happens in this scene?" />
 				</Field>
 			</PaneSection>
 			<PaneSection title={STORY_LABELS.flow}>

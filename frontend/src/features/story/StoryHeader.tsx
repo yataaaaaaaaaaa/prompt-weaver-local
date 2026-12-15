@@ -3,7 +3,8 @@
 // and in a disclosure the synopsis and the style and tone notes: they plan the story, never part of a prompt), how far
 // and Delete story (red, after a confirmation; its outputs are kept; over the settings' top end corner, revealed while
 // they are hovered or focused; how far the story is illustrated is in the list of stories). A calm card surface. Thin
-// view over the story store; the disclosure's open state is local.
+// view over the story store; the disclosure's open state is local. The flow notes are the app's text field
+// (src/ui/ExpandableTextarea.tsx: they grow with their text; the logline is one line that wraps).
 import {
 	Accordion,
 	AccordionHeader,
@@ -14,7 +15,6 @@ import {
 	Input,
 	makeStyles,
 	mergeClasses,
-	Textarea,
 	tokens,
 	Tooltip,
 	useRestoreFocusTarget,
@@ -24,6 +24,7 @@ import { useState } from 'react';
 import type { Story, StoryPatch } from '../../api/types';
 import { useStoryStore } from '../../stores/storyStore';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
+import { ExpandableTextarea } from '../../ui/ExpandableTextarea';
 import { useActionClasses } from '../../ui/stateStyles';
 import { CastPicker } from './CastPicker';
 import { STORY_LABELS } from './storyLabels';
@@ -56,9 +57,6 @@ const useStyles = makeStyles({
 		gap: tokens.spacingVerticalS,
 		paddingBottom: tokens.spacingVerticalS,
 	},
-	note: {
-		minHeight: '72px',
-	},
 });
 
 type FlowNote = 'logline' | 'synopsis' | 'style_notes';
@@ -90,7 +88,7 @@ function StoryFlow({ story }: { story: Story }): JSX.Element {
 	return (
 		<>
 			<Field label={STORY_LABELS.logline} className={styles.wide}>
-				<Input {...logline} placeholder="The story in one sentence" />
+				<ExpandableTextarea {...logline} label={STORY_LABELS.logline} multiline={false} minRows={1} maxRows={4} placeholder="The story in one sentence" />
 			</Field>
 			<Accordion collapsible className={styles.wide}>
 				<AccordionItem value="flow">
@@ -100,10 +98,16 @@ function StoryFlow({ story }: { story: Story }): JSX.Element {
 					</AccordionHeader>
 					<AccordionPanel className={styles.flowPanel}>
 						<Field label={STORY_LABELS.synopsis}>
-							<Textarea {...synopsis} className={styles.note} resize="vertical" placeholder="What happens in the story" />
+							<ExpandableTextarea {...synopsis} label={STORY_LABELS.synopsis} minRows={3} maxRows={12} placeholder="What happens in the story" />
 						</Field>
 						<Field label={STORY_LABELS.styleNotes}>
-							<Textarea {...styleNotes} className={styles.note} resize="vertical" placeholder="e.g. soft watercolor, warm light, for children" />
+							<ExpandableTextarea
+								{...styleNotes}
+								label={STORY_LABELS.styleNotes}
+								minRows={3}
+								maxRows={12}
+								placeholder="e.g. soft watercolor, warm light, for children"
+							/>
 						</Field>
 					</AccordionPanel>
 				</AccordionItem>

@@ -23,7 +23,6 @@ import {
 	Switch,
 	Tab,
 	TabList,
-	Textarea,
 	tokens,
 	Tooltip,
 	Spinner,
@@ -49,6 +48,7 @@ import { formatWeight } from '../../domain/text';
 import { selectEditBlocker, selectOperationSupport, useEditStore } from '../../stores/editStore';
 import { useGenerationStore } from '../../stores/generationStore';
 import { space, surfaces } from '../../ui/design';
+import { ExpandableTextarea } from '../../ui/ExpandableTextarea';
 import { GroupHeader } from '../../ui/GroupHeader';
 import { labelWithInfo } from '../../ui/InfoTip';
 import { withShortcut } from '../../ui/keyboard';
@@ -569,7 +569,13 @@ function AdvancedSettings(): JSX.Element {
 							<Radio value="random" label="A new seed" />
 						</RadioGroup>
 						<Field label={EDIT_LABELS.negativePrompt}>
-							<Textarea resize="vertical" value={negativePrompt} onChange={(_event, data) => setNegativePrompt(data.value)} />
+							<ExpandableTextarea
+								label={EDIT_LABELS.negativePrompt}
+								minRows={2}
+								maxRows={10}
+								value={negativePrompt}
+								onChange={(_event, data) => setNegativePrompt(data.value)}
+							/>
 						</Field>
 						<div>
 							<Button size="small" appearance="subtle" icon={<ArrowResetRegular />} onClick={resetPrompt}>
@@ -635,7 +641,7 @@ export function EditPanel(): JSX.Element {
 				<EditNeeds />
 				<div className={styles.group}>
 					<GroupHeader title={EDIT_LABELS.prompt} info="Prefilled from the picture. The presets put their tags in it; edit it freely." />
-					<Textarea aria-label={EDIT_LABELS.prompt} resize="vertical" rows={5} value={prompt} onChange={(_event, data) => setPrompt(data.value)} />
+					<ExpandableTextarea label={EDIT_LABELS.prompt} minRows={5} maxRows={16} value={prompt} onChange={(_event, data) => setPrompt(data.value)} />
 				</div>
 				<AdvancedSettings />
 			</div>

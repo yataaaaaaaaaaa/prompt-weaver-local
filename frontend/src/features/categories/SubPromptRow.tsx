@@ -119,7 +119,8 @@ export function SubPromptRow({ categoryKey, promptKey }: SubPromptRowProps): JSX
 					value={subPrompt.text}
 					label="Sub-prompt"
 					placeholder="Click to edit"
-					rows={3}
+					minRows={3}
+					maxRows={10}
 					displayClassName={visualState ? textClasses[visualState] : undefined}
 					description={visualState ? STATE_COLORS[visualState].label : undefined}
 					onCommit={(text) => setSubPromptText(categoryKey, promptKey, text)}

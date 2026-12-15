@@ -3,8 +3,9 @@
 // per category, each replacing that category's pick; a lock of a category the characters pin is marked as replaced),
 // its LoRAs with their weights (after the characters' LoRAs; a scene's weight wins), its negative tags, its characters
 // (the story's by default, or its own: none at all is allowed) and its fixed seed (empty: a new seed for every
-// picture; the shuffle button in the field clears it). Every field saves when the edit is done. Thin view over the
-// story, categories and characters stores.
+// picture; the shuffle button in the field clears it). Every field saves when the edit is done; the tag fields are the
+// app's text field, one line that wraps (src/ui/ExpandableTextarea.tsx). Thin view over the story, categories and
+// characters stores.
 import {
 	Button,
 	Caption1,
@@ -33,6 +34,7 @@ import { CastPicker } from './CastPicker';
 import { STORY_LABELS } from './storyLabels';
 import { useCommitField } from './useCommitField';
 import { labelWithInfo } from '../../ui/InfoTip';
+import { ExpandableTextarea } from '../../ui/ExpandableTextarea';
 import { surfaces } from '../../ui/design';
 
 /** Separates a lock option's category name from its sub-prompt in the option value. */
@@ -92,7 +94,7 @@ function TagsField({ label, hint, tags, onCommit }: { label: string; hint: strin
 	});
 	return (
 		<Field label={labelWithInfo(label, hint)}>
-			<Input {...field} placeholder="Comma-separated tags" />
+			<ExpandableTextarea {...field} label={label} multiline={false} minRows={1} maxRows={6} placeholder="Comma-separated tags" />
 		</Field>
 	);
 }

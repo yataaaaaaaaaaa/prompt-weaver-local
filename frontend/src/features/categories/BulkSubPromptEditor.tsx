@@ -1,36 +1,22 @@
 // Bulk editor of a category's sub-prompts (entries separated by '\n|\n', the format of useBulkText).
-// Ctrl/Cmd+Enter or blur applies the text through applyBulkText; Escape cancels.
-import { Field, makeStyles, Textarea, tokens } from '@fluentui/react-components';
+// Ctrl/Cmd+Enter or leaving the field applies the text through applyBulkText; Escape cancels. The field is the app's
+// text field (src/ui/ExpandableTextarea.tsx): it grows with the text (the card grows with it while the editor is open)
+// and Alt+Enter or its Expand button opens the large editor on the draft.
+import { Field, makeStyles, tokens } from '@fluentui/react-components';
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { CategoryKey } from '../../domain/categories';
 import { useBulkText, useCategoriesStore } from '../../stores/categoriesStore';
+import { ExpandableTextarea } from '../../ui/ExpandableTextarea';
 
-// The editor fills the card body: the text area takes the height left by the label and the hint and scrolls inside.
-// It keeps a usable minimum height: a card with few sub-prompts grows (up to its maximum height) while it is open.
+/** The label of the bulk editor (its field and its large editor). */
+const BULK_LABEL = 'All sub-prompts';
+
 const useStyles = makeStyles({
 	root: {
-		display: 'flex',
-		flexDirection: 'column',
-		flex: '1 1 auto',
-		minHeight: 0,
 		paddingTop: tokens.spacingVerticalS,
 		paddingBottom: tokens.spacingVerticalS,
 		paddingLeft: tokens.spacingHorizontalS,
 		paddingRight: tokens.spacingHorizontalS,
-	},
-	field: {
-		flex: '1 1 auto',
-		minHeight: 0,
-		gridTemplateRows: 'auto 1fr auto',
-	},
-	textarea: {
-		height: '100%',
-		minHeight: '160px',
-		maxHeight: 'none',
-	},
-	textareaInput: {
-		height: '100%',
-		maxHeight: 'none',
 	},
 });
 
@@ -80,17 +66,13 @@ export function BulkSubPromptEditor({ categoryKey, onClose }: BulkSubPromptEdito
 
 	return (
 		<div className={styles.root}>
-			<Field
-				className={styles.field}
-				label="All sub-prompts"
-				hint="Separate sub-prompts with a line containing only '|'. Ctrl+Enter applies, Escape cancels."
-			>
-				<Textarea
+			<Field label={BULK_LABEL} hint="Separate sub-prompts with a line containing only '|'. Ctrl+Enter applies, Escape cancels.">
+				<ExpandableTextarea
 					ref={textareaRef}
-					className={styles.textarea}
-					textarea={{ className: styles.textareaInput }}
+					label={BULK_LABEL}
+					minRows={8}
+					maxRows={18}
 					value={draft}
-					resize="none"
 					onChange={(_event, data) => setDraft(data.value)}
 					onKeyDown={handleKeyDown}
 					onBlur={() => close(true)}

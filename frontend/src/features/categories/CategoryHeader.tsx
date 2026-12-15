@@ -111,7 +111,9 @@ export function CategoryHeader({ categoryKey, cardState, bodyId, nameRef, onEdit
 					label="Category name"
 					placeholder="Unnamed category"
 					variant="title"
-					rows={1}
+					minRows={1}
+					maxRows={4}
+					expandable={false}
 					displayClassName={cardState ? stateText[cardState] : undefined}
 					onCommit={(next) => renameCategory(categoryKey, next)}
 					onEditingChange={setEditingName}

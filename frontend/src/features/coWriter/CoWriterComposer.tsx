@@ -1,11 +1,13 @@
 // The co-writer's message box: Enter sends (Ctrl+Enter too), Shift+Enter starts a new line (Send's tooltip says so); while Codex answers, Send
 // becomes Stop (amber: it stops the answer and what it started, e.g. a scene generation) and the next message can
-// already be typed. The draft lives in the co-writer store (it survives a collapsed dock or another story).
-import { Button, makeStyles, mergeClasses, Spinner, Textarea, tokens, Tooltip } from '@fluentui/react-components';
+// already be typed. The draft lives in the co-writer store (it survives a collapsed dock or another story). The box is
+// the app's text field (src/ui/ExpandableTextarea.tsx: it grows with the message, Alt+Enter opens the large editor).
+import { Button, makeStyles, mergeClasses, Spinner, tokens, Tooltip } from '@fluentui/react-components';
 import { SendRegular, StopRegular } from '@fluentui/react-icons';
 import { useMemo, type KeyboardEvent } from 'react';
 import { conversationKey } from '../../domain/coWriter';
 import { selectConversation, useCodexStore } from '../../stores/codexStore';
+import { ExpandableTextarea } from '../../ui/ExpandableTextarea';
 import { useActionClasses } from '../../ui/stateStyles';
 import { CO_WRITER_LABELS } from './coWriterLabels';
 
@@ -15,12 +17,6 @@ const useStyles = makeStyles({
 		flexDirection: 'column',
 		gap: tokens.spacingVerticalS,
 		padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalL} ${tokens.spacingVerticalL}`,
-	},
-	input: {
-		width: '100%',
-		'& textarea': {
-			maxHeight: '160px',
-		},
 	},
 	actions: {
 		display: 'flex',
@@ -58,13 +54,12 @@ export function CoWriterComposer({ storyId }: { storyId: string | null }): JSX.E
 
 	return (
 		<div className={styles.root}>
-			<Textarea
-				className={styles.input}
-				aria-label={CO_WRITER_LABELS.message}
+			<ExpandableTextarea
+				label={CO_WRITER_LABELS.message}
 				placeholder="Ask Codex to write, revise or illustrate the story…"
 				value={draft}
-				resize="none"
-				rows={3}
+				minRows={3}
+				maxRows={8}
 				onChange={(_event, data) => setDraft(storyId, data.value)}
 				onKeyDown={onKeyDown}
 			/>

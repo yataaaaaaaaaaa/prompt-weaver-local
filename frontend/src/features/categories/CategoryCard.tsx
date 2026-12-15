@@ -4,7 +4,7 @@
 // toggle, name, count, state icon, commands; the handle and the commands revealed while the card is hovered or
 // focused: the card is their reveal host) and, unless the card is collapsed, its body: the activation text (when it
 // has one, or while it is being added from the card's menu), then the sub-prompt list (it scrolls inside the card,
-// whose height is bounded) or the bulk editor (ephemeral card mode). A reveal request of the board store for this card
+// whose height is bounded) or the bulk editor (ephemeral card mode; the card grows with it). A reveal request of the board store for this card
 // scrolls it into view inside the board (never the page) and focuses its name, or opens the name editor (a new
 // category).
 import { makeStyles, mergeClasses, tokens, useId } from '@fluentui/react-components';
@@ -24,7 +24,8 @@ import { InlineEditableText, type InlineEditableTextHandle } from './InlineEdita
 import { boardScrollerOf, scrollIntoContainer } from './scrollWithin';
 import { SubPromptList } from './SubPromptList';
 
-/** The tallest a card gets: longer sub-prompt lists scroll inside it. */
+/** The tallest a card gets: longer sub-prompt lists scroll inside it (the bulk editor's text field has its own
+ *  maximum: the card grows with it while it is open). */
 const CARD_MAX_HEIGHT = '400px';
 
 const useStyles = makeStyles({
@@ -38,6 +39,9 @@ const useStyles = makeStyles({
 		// The scroll margin keeps a revealed card clear of the board edges.
 		scrollMarginTop: tokens.spacingVerticalM,
 		scrollMarginBottom: tokens.spacingVerticalM,
+	},
+	bulkEditing: {
+		maxHeight: 'none',
 	},
 	body: {
 		display: 'flex',
@@ -111,7 +115,7 @@ function CategoryCardView({ categoryKey }: { categoryKey: CategoryKey }): JSX.El
 			aria-label={`${text} category`}
 			aria-description={cardState ? STATE_COLORS[cardState].label : undefined}
 			data-visual-state={cardState ?? undefined}
-			className={mergeClasses(surface.card, styles.card, cardState ? frame.card[cardState] : undefined)}
+			className={mergeClasses(surface.card, styles.card, bulkEditing && styles.bulkEditing, cardState ? frame.card[cardState] : undefined)}
 			{...revealHostProps('card')}
 		>
 			<CategoryHeader
@@ -137,7 +141,8 @@ function CategoryCardView({ categoryKey }: { categoryKey: CategoryKey }): JSX.El
 								label="Activation text"
 								placeholder="Activation text: comma-separated terms"
 								variant="caption"
-								rows={1}
+								minRows={1}
+								maxRows={6}
 								onCommit={(next) => setActivationText(categoryKey, next)}
 								onClose={(restoreFocus) => {
 									setActivationOpen(false);

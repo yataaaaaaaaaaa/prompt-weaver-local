@@ -17,7 +17,6 @@ import {
 	RadioGroup,
 	Spinner,
 	Switch,
-	Textarea,
 	tokens,
 } from '@fluentui/react-components';
 import { DismissRegular, SaveRegular } from '@fluentui/react-icons';
@@ -25,6 +24,7 @@ import { REFERENCE_DEFAULTS } from '../../api/defaults.gen';
 import type { ReferenceFocus } from '../../api/types';
 import { REFERENCE_FOCUS_LABELS, type CharacterForm } from '../../domain/characterDrafts';
 import { selectCharacter, useCharacterFormErrors, useCharactersStore } from '../../stores/charactersStore';
+import { ExpandableTextarea } from '../../ui/ExpandableTextarea';
 import { PaneSection } from '../../ui/PaneLayout';
 import { useActionClasses } from '../../ui/stateStyles';
 import { CharacterLorasField } from './CharacterLorasField';
@@ -98,9 +98,11 @@ function TagsField({ field, label, hint }: { field: TagsTextField; label: string
 	const updateForm = useCharactersStore((state) => state.updateForm);
 	return (
 		<Field label={labelWithInfo(label, hint)}>
-			<Textarea
+			<ExpandableTextarea
+				label={label}
+				minRows={2}
+				maxRows={10}
 				value={value}
-				resize="vertical"
 				onChange={(_event, data) => {
 					const patch: Partial<CharacterForm> = {};
 					patch[field] = data.value;

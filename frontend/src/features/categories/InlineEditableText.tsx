@@ -1,10 +1,13 @@
 // Click-to-edit text (category name, activation text, sub-prompt text). The one inline editor of the app:
-// display = a subtle Fluent Button showing the text; edit = a Fluent Textarea where
-// Enter commits, Shift+Enter inserts a newline, Escape cancels and blur commits.
+// display = a subtle Fluent Button showing the text; edit = the app's text field (src/ui/ExpandableTextarea.tsx: it
+// grows with the text from minRows to maxRows lines, and Alt+Enter or its Expand button opens the large editor on the
+// draft) where Enter commits, Shift+Enter inserts a newline, Escape cancels and leaving the field commits (the large
+// editor is part of the field: going there and back keeps the edit open).
 // Pure view: the draft is ephemeral UI state; the owner store receives the committed text through onCommit.
 // Its handle (ref) lets the card focus the text or open the editor (a revealed new category is named right away).
-import { Button, makeStyles, mergeClasses, Textarea, tokens } from '@fluentui/react-components';
+import { Button, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { ExpandableTextarea } from '../../ui/ExpandableTextarea';
 
 export type InlineEditableTextVariant = 'title' | 'body' | 'caption';
 
@@ -17,8 +20,11 @@ export type InlineEditableTextProps = {
 	/** Shown (subtle) when the value is empty. */
 	placeholder: string;
 	variant?: InlineEditableTextVariant;
-	/** Initial height of the editor. */
-	rows?: number;
+	/** The editor's fewest and most lines (it grows with the text in between, then scrolls). */
+	minRows?: number;
+	maxRows?: number;
+	/** Offers the large editor (not for a name). Default true. */
+	expandable?: boolean;
 	/** Extra classes of the display button (row state styling: src/ui/stateStyles.tsx text classes). */
 	displayClassName?: string;
 	/** Accessible description of the display button (e.g. the row's visual state label). */
@@ -76,7 +82,6 @@ const useStyles = makeStyles({
 	},
 	editor: {
 		width: '100%',
-		minWidth: 0,
 	},
 	// On the <textarea> itself (the element scrolled into view): its field border, its row and the list padding stay
 	// visible around it.
@@ -87,7 +92,7 @@ const useStyles = makeStyles({
 });
 
 export const InlineEditableText = forwardRef<InlineEditableTextHandle, InlineEditableTextProps>(function InlineEditableText(
-	{ value, onCommit, label, placeholder, variant = 'body', rows = 2, displayClassName, description, onClose, onEditingChange },
+	{ value, onCommit, label, placeholder, variant = 'body', minRows = 2, maxRows = 10, expandable = true, displayClassName, description, onClose, onEditingChange },
 	ref,
 ): JSX.Element {
 	const styles = useStyles();
@@ -170,15 +175,16 @@ export const InlineEditableText = forwardRef<InlineEditableTextHandle, InlineEdi
 
 	if (editing) {
 		return (
-			<Textarea
+			<ExpandableTextarea
 				ref={editorRef}
 				className={styles.editor}
-				textarea={{ className: mergeClasses(styles[variant], styles.editorInput) }}
-				aria-label={label}
+				textareaClassName={mergeClasses(styles[variant], styles.editorInput)}
+				label={label}
 				placeholder={placeholder}
 				value={draft}
-				rows={rows}
-				resize="vertical"
+				minRows={minRows}
+				maxRows={maxRows}
+				expandable={expandable}
 				onChange={(_event, data) => setDraft(data.value)}
 				onKeyDown={handleKeyDown}
 				onBlur={() => close(true, false)}

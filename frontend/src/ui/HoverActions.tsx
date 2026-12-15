@@ -11,8 +11,9 @@
 //   in the accessibility tree with its name, and focusing it reveals the whole group.
 // - State stays visible: a pressed toggle (aria-pressed="true", e.g. an active Lock or Skip), a trigger whose menu is
 //   open (aria-expanded="true") and a child marked with KEEP_VISIBLE_ATTRIBUTE stay shown at rest.
-// - Scopes: hosts and actions name their scope ('card' or 'row'), so hovering a card reveals the card's own actions,
-//   not those of every row inside it (rows reveal theirs when hovered themselves).
+// - Scopes: hosts and actions name their scope ('card', 'row' or 'field': a text field's own button, src/ui/
+//   ExpandableTextarea.tsx), so hovering a card reveals the card's own actions, not those of every row inside it (rows
+//   reveal theirs when hovered themselves).
 // - A host can show its actions permanently (revealHostProps(scope, true): e.g. the selected card).
 // - Overlay: `overlay` actions take no room at rest: they sit over the host (which must be positioned), and while they
 //   show, the content they cover fades out under them (the element with useRevealFade(scope, width)), so names and
@@ -26,8 +27,8 @@
 import { makeStyles, mergeClasses, tokens, type GriffelStyle } from '@fluentui/react-components';
 import { forwardRef, type CSSProperties, type HTMLAttributes } from 'react';
 
-export type RevealScope = 'card' | 'row';
-export const REVEAL_SCOPES: readonly RevealScope[] = ['card', 'row'];
+export type RevealScope = 'card' | 'row' | 'field';
+export const REVEAL_SCOPES: readonly RevealScope[] = ['card', 'row', 'field'];
 
 /** On a host: its scope. */
 export const REVEAL_HOST_ATTRIBUTE = 'data-reveal-host';
@@ -93,6 +94,7 @@ const useRevealStyles = makeStyles({
 	},
 	card: revealRules('card'),
 	row: revealRules('row'),
+	field: revealRules('field'),
 	// Inline actions keep a pressed toggle shown at rest (it is the state); overlay ones do not.
 	inline: { '& > [aria-pressed="true"]': SHOWN },
 	// `hidden` (the attribute alone loses to the display above).
@@ -109,6 +111,7 @@ const useRevealStyles = makeStyles({
 const useFadeStyles = makeStyles({
 	card: fadeRules('card'),
 	row: fadeRules('row'),
+	field: fadeRules('field'),
 });
 
 /** Props of a host: hovering it or focusing inside it reveals the HoverActions of the same scope it contains. */
