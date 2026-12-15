@@ -92,6 +92,51 @@ export function normalizeTextForMatch(text: string): string {
 	return text.replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
+/** The words of a label for matching: split at spaces and punctuation and at case changes ('ponyRealism_V22' ->
+ *  'pony', 'realism', 'v22'), lower-case. */
+function matchWords(label: string): string[] {
+	return label
+		.split(/[\s,·:()\-_./\\]+/)
+		.flatMap((word) => word.split(/(?<=[a-z0-9])(?=[A-Z])/))
+		.map((word) => word.toLowerCase())
+		.filter(Boolean);
+}
+
+/** `needle`'s characters appear in `text` in order ('pnyrlsm' in 'ponyrealism'). */
+function isSubsequence(needle: string, text: string): boolean {
+	let position = 0;
+	for (const character of text) {
+		if (character === needle[position]) {
+			position += 1;
+			if (position === needle.length) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+/** How well a search `needle` (normalizeTextForMatch, not empty) matches a label and its detail, best first: 0 the label
+ *  starts with it, 1 a word of the label does (words split at punctuation and case changes), 2 it is in the label, 3 it
+ *  is in the detail; with `fuzzy`, 4 its characters appear in order in the label. null: no match. The one search rank of
+ *  the app (the command palette, the LoRA picker). */
+export function rankTextMatch(label: string, detail: string, needle: string, { fuzzy = false }: { fuzzy?: boolean } = {}): number | null {
+	const text = normalizeTextForMatch(label);
+	if (text.startsWith(needle)) {
+		return 0;
+	}
+	if (matchWords(label).some((word) => word.startsWith(needle))) {
+		return 1;
+	}
+	if (text.includes(needle)) {
+		return 2;
+	}
+	if (normalizeTextForMatch(detail).includes(needle)) {
+		return 3;
+	}
+	return fuzzy && isSubsequence(needle, text) ? 4 : null;
+}
+
 /** Case/whitespace-insensitive substring test; an empty needle never matches. */
 export function textContains(haystack: string, needle: string): boolean {
 	const normalizedNeedle = normalizeTextForMatch(needle);

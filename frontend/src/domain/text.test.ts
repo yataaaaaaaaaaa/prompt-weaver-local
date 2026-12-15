@@ -13,6 +13,7 @@ import {
 	priorityToSortKey,
 	promptHasTag,
 	promptTagIds,
+	rankTextMatch,
 	sameKey,
 	splitActivationTerms,
 	splitPromptTags,
@@ -163,5 +164,23 @@ describe('editTags', () => {
 		expect(editTags(['storm', 'Night', 'waves'], { add: ['lightning', 'STORM', ' '], remove: ['night'] })).toEqual(['storm', 'waves', 'lightning']);
 		expect(editTags(['a'], {})).toEqual(['a']);
 		expect(editTags([], { add: ['long hair', 'Long-Hair'] })).toEqual(['long hair']);
+	});
+});
+
+describe('rankTextMatch', () => {
+	it('ranks the start of the label, a word of it, anywhere in it, then the detail', () => {
+		expect(rankTextMatch('ponyRealism_V22', '', 'pony')).toBe(0);
+		expect(rankTextMatch('ponyRealism_V22', '', 'realism')).toBe(1); // a case change
+		expect(rankTextMatch('ponyRealism_V22', '', 'v22')).toBe(1); // after '_'
+		expect(rankTextMatch('lina portrait', '', 'portrait')).toBe(1);
+		expect(rankTextMatch('ponyRealism_V22', '', 'ealism')).toBe(2);
+		expect(rankTextMatch('ponyRealism_V22', 'characters/anime', 'anime')).toBe(3);
+		expect(rankTextMatch('ponyRealism_V22', '', 'prv')).toBeNull();
+	});
+
+	it('matches the characters in order only when fuzzy', () => {
+		expect(rankTextMatch('ponyRealism_V22', '', 'pnyrlsm', { fuzzy: true })).toBe(4);
+		expect(rankTextMatch('ponyRealism_V22', '', 'pnyrlsm')).toBeNull();
+		expect(rankTextMatch('ponyRealism_V22', '', 'mslr', { fuzzy: true })).toBeNull();
 	});
 });

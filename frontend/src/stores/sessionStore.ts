@@ -21,6 +21,7 @@ import { useForbiddenRulesStore } from './forbiddenRulesStore';
 import { useGenerationSettingsStore } from './generationSettingsStore';
 import { useLayoutStore } from './layoutStore';
 import { useLibraryStore } from './libraryStore';
+import { useLoraIndexStore } from './loraIndexStore';
 import { useModelCatalogStore } from './modelCatalogStore';
 import { describeError, useNotificationsStore } from './notificationsStore';
 import { useOutputsStore } from './outputsStore';
@@ -47,8 +48,9 @@ export type SessionActions = {
 	 *  5. useTasksStore.connect() (the co-writer's events go to useCodexStore.applyEvent), then
 	 *     useModelCatalogStore.resumeInstalls() in the background (fire and forget: never fails or delays boot);
 	 *     setPersistErrorHandler -> notifications; phase 'ready'.
-	 *  Right after step 2, useCharactersStore.load() and useStoryStore.load() start in the background (fire and forget:
-	 *  they never fail or delay boot; a failure only sets that store's loadError, which its section shows). */
+	 *  Right after step 2, useCharactersStore.load() and useStoryStore.load() start in the background, and after step 3
+	 *  useLoraIndexStore.refresh() (the scan of the LoRA folders, the library's LoRA files checked); fire and forget:
+	 *  they never fail or delay boot; a failure only sets that store's error, which its views show. */
 	start: () => Promise<void>;
 	/** After 'failed': resets and runs start() again. */
 	retry: () => Promise<void>;
@@ -161,6 +163,8 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
 			void useStoryStore.getState().load();
 			setPersistErrorHandler(reportPersistError);
 			seedFromLegacy(payload);
+			// The LoRA folders are scanned meanwhile, the library's LoRA files checked (refresh never rejects either).
+			void useLoraIndexStore.getState().refresh();
 			const outputs = useOutputsStore.getState();
 			await outputs.initialize(payload.output_ids, outputs.currentId ?? payload.current_output_id);
 			useTasksStore.getState().connect({ onCodexEvent: (event) => useCodexStore.getState().applyEvent(event) });

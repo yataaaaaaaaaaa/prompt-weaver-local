@@ -1,7 +1,19 @@
 // File path helpers for paths picked in desktop dialogs (Windows and POSIX). Pure module.
 
 const SEPARATORS = /[/\\]+/;
+const SEPARATORS_GLOBAL = /[/\\]+/g;
 const DRIVE = /^[A-Za-z]:$/;
+
+/** Comparison key of a local path: separators unified, case ignored (Windows paths; the backend sends them with '\',
+ *  stored ones may use '/'). */
+export function pathKey(path: string): string {
+	return path.replace(SEPARATORS_GLOBAL, '/').toLowerCase();
+}
+
+/** Both paths name the same file (pathKey). */
+export function samePath(left: string, right: string): boolean {
+	return pathKey(left) === pathKey(right);
+}
 
 /** Last path segment ('D:\\models\\a.safetensors' -> 'a.safetensors'); the input when it has no segment. */
 export function basename(path: string): string {

@@ -4,6 +4,8 @@
 import type {
 	DownloadTaskEvent,
 	InstalledModel,
+	LoraIndex,
+	LoraIndexEntry,
 	ModelLibraryInfo,
 	ModelProviderInfo,
 	ModelSource,
@@ -260,3 +262,41 @@ export const EASYNEGATIVE_VERSION = remoteVersion({
 	default_file_id: EASYNEGATIVE_FILE.id,
 });
 export const EASYNEGATIVE = remoteModel({ ...DETAIL_TWEAKER, id: '7808', name: 'EasyNegative', kind: 'embedding', versions: [EASYNEGATIVE_VERSION] });
+
+// ---------------------------------------------------------------------------
+// LoRA index (backend services/lora_index.py)
+// ---------------------------------------------------------------------------
+
+export const LORA_FOLDER = 'D:\\models\\loras';
+
+/** An indexed LoRA file of LORA_FOLDER: `<sub_folder>\<name>.safetensors`. */
+export function loraIndexEntry(name: string, overrides: Partial<LoraIndexEntry> = {}): LoraIndexEntry {
+	const subFolder = overrides.sub_folder ?? '';
+	const fileName = `${name}.safetensors`;
+	return {
+		path: [LORA_FOLDER, ...(subFolder ? subFolder.split('/') : []), fileName].join('\\'),
+		name,
+		file_name: fileName,
+		folder: LORA_FOLDER,
+		sub_folder: subFolder,
+		size_bytes: 144 * 1024 * 1024,
+		modified_at: '2026-12-01T10:00:00Z',
+		architecture: null,
+		use_count: 0,
+		last_used_at: null,
+		...overrides,
+	};
+}
+
+export function loraIndex(entries: LoraIndexEntry[], overrides: Partial<LoraIndex> = {}): LoraIndex {
+	return {
+		folders: [{ path: LORA_FOLDER, builtin: true, exists: true, file_count: entries.length }],
+		entries,
+		missing_paths: [],
+		model_architecture: null,
+		scanned_at: '2026-12-15T10:00:00Z',
+		read_count: 0,
+		duration_ms: 12,
+		...overrides,
+	};
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { basename, dirname, stripExtension } from './paths';
+import { basename, dirname, pathKey, samePath, stripExtension } from './paths';
 
 describe('basename', () => {
 	it.each([
@@ -33,5 +33,13 @@ describe('stripExtension', () => {
 		expect(stripExtension('Shion.safetensors')).toBe('Shion');
 		expect(stripExtension('style.v2.safetensors')).toBe('style.v2');
 		expect(stripExtension('folder')).toBe('folder');
+	});
+});
+
+describe('pathKey / samePath', () => {
+	it('ignores the separators and the case', () => {
+		expect(pathKey('D:\\Models\\loras\\A.safetensors')).toBe('d:/models/loras/a.safetensors');
+		expect(samePath('D:\\Models\\loras\\A.safetensors', 'd:/models//LORAS/a.safetensors')).toBe(true);
+		expect(samePath('D:\\a.safetensors', 'D:\\b.safetensors')).toBe(false);
 	});
 });

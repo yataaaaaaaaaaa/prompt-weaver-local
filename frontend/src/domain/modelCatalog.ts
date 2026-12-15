@@ -6,7 +6,7 @@
 // - display names of installs: InstalledModel.name / DownloadTaskEvent.title;
 // - search defaults: MODEL_SEARCH_QUERY_DEFAULTS (generated from the backend ModelSearchQuery).
 import { MODEL_SEARCH_QUERY_DEFAULTS } from '../api/defaults.gen';
-import type { InstalledModel, ModelKind, ModelSearchQuery, ModelSort, RemoteFile, RemoteModel, RemoteModelVersion } from '../api/types';
+import type { InstalledModel, ModelArchitecture, ModelKind, ModelSearchQuery, ModelSort, RemoteFile, RemoteModel, RemoteModelVersion } from '../api/types';
 import { basename, stripExtension } from './paths';
 
 /** User-editable search filters (the rest of ModelSearchQuery: limit from the defaults, cursor from paging). */
@@ -183,6 +183,12 @@ export const MODEL_KIND_LABELS: Record<ModelKind, string> = {
 	checkpoint: 'Checkpoint',
 	lora: 'LoRA',
 	embedding: 'Embedding',
+};
+
+/** Every model family the runtime loads (ModelArchitecture) with its UI label (exhaustive). */
+export const ARCHITECTURE_LABELS: Record<ModelArchitecture, string> = {
+	sd15: 'SD 1.5',
+	sdxl: 'SDXL',
 };
 
 /** Every ModelSort with its UI label (exhaustive). */

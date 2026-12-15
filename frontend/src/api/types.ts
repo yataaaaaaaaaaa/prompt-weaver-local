@@ -64,6 +64,12 @@ export type ModelDirs = Schemas['ModelDirs'];
 export type BaseModelOption = Schemas['BaseModelOption'];
 export type ModelProviderInfo = Schemas['ModelProviderInfo'];
 export type ModelLibraryInfo = Schemas['ModelLibraryInfo'];
+
+// LoRA index (backend services/lora_index.py: the LoRA files of the LoRA folders)
+export type LoraIndex = Schemas['LoraIndex'];
+export type LoraIndexEntry = Schemas['LoraIndexEntry'];
+export type LoraFolder = Schemas['LoraFolder'];
+export type LoraScanRequest = Schemas['LoraScanRequest'];
 export type ModelSearchQuery = Schemas['ModelSearchQuery'];
 export type ModelSearchPage = Schemas['ModelSearchPage'];
 export type RemoteModel = Schemas['RemoteModel'];

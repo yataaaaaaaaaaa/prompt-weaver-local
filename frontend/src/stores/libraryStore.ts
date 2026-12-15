@@ -47,6 +47,10 @@ export type LibraryActions = {
 	addLoraFiles: () => Promise<void>;
 	/** Desktop folder dialog: adds a LoRA entry pointing at a directory and selects it (default weight). */
 	addLoraDirectory: () => Promise<void>;
+	/** Puts a LoRA file into the library without selecting it (the LoRA picker: src/stores/loraIndexStore.ts) and
+	 *  answers its entry id: the entry with the same path is reused (pathKey: case and separators ignored), else one is
+	 *  added like a picked file (addLoraPaths). */
+	addLoraFile: (path: string) => string;
 	/** Selects a known LoRA at the default weight (appended; no-op when already selected) or unselects it. */
 	setLoraSelected: (loraId: string, selected: boolean) => void;
 	clearSelectedLoras: () => void;
@@ -173,6 +177,13 @@ export const useLibraryStore = create<LibraryStore>()(
 							addLoras([path], 'directory');
 						}
 					}),
+				addLoraFile: (path) => {
+					const { loras, loraIds } = addLoraPaths(get().loras, [path], 'file');
+					if (loras !== get().loras) {
+						set({ loras });
+					}
+					return loraIds[0];
+				},
 				setLoraSelected: (loraId, selected) => {
 					const { loras, selectedLoras } = get();
 					const next = selected ? addLorasToSelection(selectedLoras, [loraId], { loras }) : selectedLoras.filter((item) => item.id !== loraId);

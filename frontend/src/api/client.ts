@@ -24,6 +24,8 @@ import type {
 	InstallJob,
 	InstallRequest,
 	InstallResponse,
+	LoraIndex,
+	LoraScanRequest,
 	AuxModelInstallResponse,
 	AuxModelStatus,
 	EditHistory,
@@ -145,6 +147,13 @@ export const api = {
 	cancelDownload: async (taskId: string): Promise<void> => {
 		await unwrap(http.POST('/api/downloads/{task_id}/cancel', { params: { path: { task_id: taskId } } }));
 	},
+
+	// LoRA index (backend app/routers/loras.py)
+	/** Scans the LoRA folders (only new or changed files are read): every LoRA file, the missing check_paths, the family
+	 *  of model_path. */
+	scanLoras: (request: LoraScanRequest): Promise<LoraIndex> => unwrap(http.POST('/api/loras/scan', { body: request })),
+	/** Sets the user's own LoRA folders; answers every folder the index scans (the app's LoRA folder first). */
+	setLoraFolders: (folders: string[]): Promise<string[]> => unwrap(http.PUT('/api/loras/folders', { body: { folders } })),
 
 	// Image library (backend app/routers/images.py)
 	searchImages: (query: ImageSearchQuery, signal?: AbortSignal): Promise<ImageSearchPage> =>

@@ -3,7 +3,7 @@
 // their sub-prompts, the characters, the stories and their scenes, the checkpoints and LoRAs of the library, an output by
 // its number. Pure: building the entries from those sources and ranking them for a query. What an entry does is
 // src/stores/commandPaletteStore.ts.
-import { normalizeTextForMatch } from './text';
+import { normalizeTextForMatch, rankTextMatch } from './text';
 
 export type PaletteTarget =
 	| { kind: 'section'; section: string }
@@ -68,8 +68,8 @@ export function outputIdQuery(query: string): string | null {
 	return match ? match[1].padStart(10, '0') : null;
 }
 
-/** The entries matching `query` (case and spaces ignored), best first (the label starts with it, then a word of the
- *  label does, then it is anywhere in the label or the detail; ties keep the display order), at most `limit`. An output
+/** The entries matching `query` (case and spaces ignored), best first (rankTextMatch: the label starts with it, then a
+ *  word of the label does, then it is anywhere in the label or the detail; ties keep the display order), at most `limit`. An output
  *  number that exists comes first. With an empty query: the sections and commands. */
 export function searchPalette(entries: readonly PaletteEntry[], sources: Pick<PaletteSources, 'outputIds'>, query: string, limit = 50): PaletteEntry[] {
 	const needle = normalizeTextForMatch(query);
@@ -88,15 +88,5 @@ export function searchPalette(entries: readonly PaletteEntry[], sources: Pick<Pa
 }
 
 function rankOf(item: PaletteEntry, needle: string): number | null {
-	const label = normalizeTextForMatch(item.label);
-	if (label.startsWith(needle)) {
-		return 0;
-	}
-	if (label.split(/[\s,·:()-]+/).some((word) => word.startsWith(needle))) {
-		return 1;
-	}
-	if (label.includes(needle)) {
-		return 2;
-	}
-	return normalizeTextForMatch(`${item.group} ${item.detail}`).includes(needle) ? 3 : null;
+	return rankTextMatch(item.label, `${item.group} ${item.detail}`, needle);
 }

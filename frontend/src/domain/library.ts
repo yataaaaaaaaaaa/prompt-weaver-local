@@ -4,7 +4,7 @@ import { GENERATION_DEFAULTS, LORA_WEIGHT_DEFAULTS } from '../api/defaults.gen';
 import type { InstalledModel, LoraWeight, LoRASpec, ModelKind, ModelSource, ModelSpec, TorchDType } from '../api/types';
 import { isRecord, positiveNumberOr, stringOr } from './guards';
 import { filterKnownLoras, loraAtDefaultWeight } from './loraSelection';
-import { basename, stripExtension } from './paths';
+import { basename, samePath, stripExtension } from './paths';
 import { uniqueKey, uniqueStrings } from './text';
 
 /** A picture size in pixels (default generation size of a new model entry). */
@@ -26,10 +26,6 @@ export type LibraryData = {
 // ---------------------------------------------------------------------------
 // Library entries from picked paths
 // ---------------------------------------------------------------------------
-
-function samePath(left: string, right: string): boolean {
-	return left.toLowerCase() === right.toLowerCase();
-}
 
 /** Adds a model for a checkpoint file or a Diffusers folder (an entry with the same path is reused).
  *  id = unique key of the file name (legacy ids: 'JANKUV5NSFWTrainedNoobai_v50.safetensors' ->
